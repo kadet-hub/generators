@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.2
+
+Built for KubeVirt 1.10.0. The CRD schemas of the kubevirt.io, pool.kubevirt.io, clone.kubevirt.io and snapshot.kubevirt.io groups are regenerated from v1.10.0's `validations_generated.go`; seven of the nine kinds change. New optional spec fields: the KubeVirt CR gains `spec.synchronizationPlacement`, `spec.configuration.emulationPolicy`, `spec.configuration.multiIOThreadAutoPolicy`, `spec.configuration.tlsConfiguration.groups` and the `crossClusterNetwork` and `decentralizedLiveMigrationDatapath` migration settings; the VirtualMachine, VirtualMachineInstance, VirtualMachineInstanceReplicaSet and VirtualMachinePool specs gain `emulationPolicy` and `virtualMachineState`; the VirtualMachineSnapshot gains `snapshotMode` and `overlayScratchSize`. The clone and restore schemas are byte for byte the same at v1.10.0. The fixtures use the `cirros-container-disk-demo:v1.10.0` image. This is a patch: no served kind the generator renders loses or newly rejects a field, the only removed fields are three entries of `status.changedBlockTracking.backupStatus.volumes` that the generator never renders, and every added field is optional or sits in a new optional subtree, so the rendered output is unchanged.
+
 ## 1.4.1
 
 Ships the Kubernetes 1.37.2 schemas of the built-in kinds the CSI driver uses instead of 1.37.1. kubernetes-json-schema has the same files for both releases, so validation and rendered output are unchanged.
