@@ -81,7 +81,7 @@ The generator now follows the kubernetes-csi releases.
 ## KubeVirt CR spec
 
 The KubeVirt CRD marks `spec` as required (`kubevirt.io/schemas/kubevirt_v1.json`,
-from KubeVirt 1.9.1), so the API server rejects a KubeVirt CR without it with
+from KubeVirt 1.10.0), so the API server rejects a KubeVirt CR without it with
 `spec: Required value`. No field inside `spec` is required, so an empty
 mapping deploys the operator with its defaults. The other kinds the generator
 renders always get a `spec` mapping built from their flat keys.
