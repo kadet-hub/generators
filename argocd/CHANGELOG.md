@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.0
+
+Built for Argo CD 3.6.3.
+
+- `install` renders the release manifest of Argo CD 3.6.3 instead of 3.6.1. Against 3.6.1 the manifest adds the `altssh.bitbucket.org` and `ssh.bitbucket.org` keys to `argocd-ssh-known-hosts-cm` and moves the Argo CD image to `quay.io/argoproj/argocd:v3.6.3`, pinned by digest; `ghcr.io/dexidp/dex` and `public.ecr.aws/docker/library/redis` stay at 3.6.1. The Application, ApplicationSet and AppProject CRDs are unchanged from 3.6.1, so the shipped schemas and the rendered output of an inventory without `install` are unchanged.
+- The lines the README cites in the upstream files are unchanged at v3.6.3, and their links move to that tag.
+
+Output of inventories without `install` is unchanged.
+
 ## 1.2.0
 
 Built for Argo CD 3.6.1.

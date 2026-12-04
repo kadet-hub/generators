@@ -13,9 +13,9 @@ from .. import install, inv, main
 ROOT = Path(__file__).resolve().parent.parent
 GOLDEN = Path(__file__).resolve().parent / "golden" / "install-cmp.yaml"
 CLUSTER_SCOPED = {"ClusterRole", "ClusterRoleBinding", "CustomResourceDefinition"}
-# The images of Argo CD 3.6.1's install.yaml with the digests their registries serve for these tags.
+# The images of Argo CD 3.6.3's install.yaml with the digests their registries serve for these tags.
 PINNED = {
-    "quay.io/argoproj/argocd:v3.6.1": "sha256:296e3d74f449b2ce45265613fcb68c18ed7366488360c8ea32f5f2a93d2e5c54",
+    "quay.io/argoproj/argocd:v3.6.3": "sha256:f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
     "ghcr.io/dexidp/dex:v2.46.0": "sha256:933fcd3f523338c847b88ef84a7145fb2fcb7b9917f08418612afeaaa2001777",
     "public.ecr.aws/docker/library/redis:8.10.1-alpine": "sha256:ef216d85ec44f4fdf7c0e6df2d1757a4734ed32fbb278cabd3181b5a27353b79",
 }
@@ -138,7 +138,7 @@ def test_edited_manifest_fails():
 def test_version_mismatch_fails():
     pin, install.INSTALL_VERSION = install.INSTALL_VERSION, "3.5.7"
     try:
-        fails("the CRDs in schemas/ are Argo CD 3.6.1, manifests/install.yaml is 3.5.7", install={})
+        fails("the CRDs in schemas/ are Argo CD 3.6.3, manifests/install.yaml is 3.5.7", install={})
     finally:
         install.INSTALL_VERSION = pin
 
