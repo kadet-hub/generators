@@ -618,7 +618,10 @@ class Container(BaseObj):
                 if ref_config and ref_config.get("versioned"):
                     ref_name += f"-{ref_config.get('hash')}"
 
-                self.root.envFrom.append({ref_type: {"name": ref_name}})
+                entry = {"name": ref_name}
+                if ref[ref_type].get("optional") is not None:
+                    entry["optional"] = ref[ref_type]["optional"]  # K8S-29
+                self.root.envFrom.append({ref_type: entry})
 
     def add_volume_mounts_from_configs(self):
         from kapitan.inputs.kadet import CompileError

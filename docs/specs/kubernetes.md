@@ -511,6 +511,31 @@ workload was considered. A chart names them independently, and velero
 `velero-server`. The two names a pod refers to already have their own
 keys, `service.service_name` and `service_account.name`.
 
+## Optional references in env_from
+
+The DefectDojo chart 1.9.74 loads the Secret `<release>-extrasecrets`
+into every container with `envFrom` and `optional: true`, because the
+Secret exists only when the value `extraSecrets` is set. Its initializer
+Job loads the Secret `<release>` the same way. An `env_from` item
+rendered only `name`, so a recipe of the chart either left out the flag,
+and the pods stayed in `CreateContainerConfigError` without the Secret,
+or dropped the reference. kadet-convert of kadet-hub/recipes lists the
+field as not mappable. `optional` is a field of `configMapRef` and
+`secretRef` alike (`ConfigMapEnvSource`, `SecretEnvSource` in
+`k8s.io/api` `core/v1` of Kubernetes 1.37.2).
+
+- K8S-29: An `env_from` item's `optional` MUST render as `optional` of
+  its `configMapRef` or `secretRef`, with the value the inventory sets.
+  An item without it, or with `null`, MUST render only `name`, as
+  before.
+
+  The main container, `additional_containers` and `init_containers`
+  render `env_from` through the same container code. A versioned
+  ConfigMap or Secret keeps its hashed name next to the flag.
+
+  - Test: `kubernetes/tests/test_components.py::test_env_from_optional`; fixture target `complete`; `manual:` Kapitan 0.36.3 compiles fixture targets `minimal` and `complete` without `optional` to the same output as 1.16.0
+  - Since: #256
+
 ## RBAC for one workload
 
 DEC-2: There is no generator mechanism for several roles per set of
@@ -647,6 +672,7 @@ because it already sits below `namespaces`.
 | Claim template name label | `kubernetes/base.py` (`WorkloadCommon.add_volume_claims`) |
 | Pod `shareProcessNamespace`, `topologySpreadConstraints` | `kubernetes/base.py` (`Workload.body`) |
 | Container args, tty, stdin, workingDir, unnamed ports | `kubernetes/base.py` (`Container.body`) |
+| Container `envFrom` | `kubernetes/base.py` (`Container.process_envs`) |
 | Routes, path redirects | `kubernetes/generators.py` (`_generate_routes`), `kubernetes/networking.py` (`GatewayRoute`) |
 | Webhook CA | `kubernetes/webhooks.py` (`_webhooks`) |
 | Webhook configuration names, labels | `kubernetes/webhooks.py` (`MutatingWebhookConfiguration`, `ValidatingWebhookConfiguration`) |

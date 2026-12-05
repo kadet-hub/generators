@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.18.0
+
+- An `env_from` item's `optional` renders as `optional` of its `configMapRef` or `secretRef`, on the main container, `additional_containers` and `init_containers`. A container then starts without that ConfigMap or Secret, as the DefectDojo chart 1.9.74 loads `<release>-extrasecrets` into every container.
+
+Output is unchanged for inventories without `optional`.
+
 ## 1.17.0
 
 - `webhook_labels` on a component labels its MutatingWebhookConfiguration and ValidatingWebhookConfigurations. The cert-controller of the External Secrets Operator 2.15.0 writes `caBundle` only into ValidatingWebhookConfigurations labelled `external-secrets.io/component: webhook`.

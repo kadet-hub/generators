@@ -88,6 +88,20 @@ def test_tty_and_stdin():  # K8S-16
         assert container["tty"] is False and "stdin" not in container, container
 
 
+def test_env_from_optional():  # K8S-29
+    env_from = {"extra": [{"secretRef": {"name": "web-extra", "optional": True}},
+                          {"configMapRef": {"name": "web-env", "optional": False}},
+                          {"secretRef": {"name": "web-plain"}},
+                          {"secretRef": {"name": "web-null", "optional": None}}]}
+    for container in pod_containers(env_from=env_from):
+        assert container["envFrom"] == [
+            {"secretRef": {"name": "web-extra", "optional": True}},
+            {"configMapRef": {"name": "web-env", "optional": False}},
+            {"secretRef": {"name": "web-plain"}},
+            {"secretRef": {"name": "web-null"}},
+        ], container
+
+
 def test_no_tty_or_stdin_renders_as_before():  # K8S-16
     for keys in ({}, {"tty": None, "stdin": None}):
         for container in pod_containers(**keys):

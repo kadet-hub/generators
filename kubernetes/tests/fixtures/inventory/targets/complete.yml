@@ -402,6 +402,12 @@ parameters:
         SESSION_KEY:
           secretKeyRef:
             key: session_key
+      # K8S-29: loaded only when the Secret exists
+      env_from:
+        extra:
+          - secretRef:
+              name: web-extra
+              optional: true
       config_maps:
         config:
           mount: /etc/web
