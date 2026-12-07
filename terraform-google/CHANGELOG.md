@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.6
+
+Pins hashicorp/google 8.12.0 instead of 8.10.0 in `providers.tf.json` and ships its provider schema extract under `schemas/terraform/`, so the catalog shows "Built for hashicorp/google 8.12.0". Of the seven resource types the generator emits, the release notes of 8.11.0 and 8.12.0 name `google_compute_router` and `google_compute_firewall`. `google_compute_router` deprecates the block `md5_authentication_keys`, which no longer has any effect, and marks its `key` as sensitive. The generator does not set the block. The `google_compute_firewall` fix concerns an update of `source_ranges` from `["0.0.0.0/0"]` to a single other range, and the generator renders no `0.0.0.0/0` source range. Between the two extracts the provider block also gains `design_center_custom_endpoint` and `saas_runtime_custom_endpoint`. Rendered output differs only in the provider version.
+
 ## 0.1.5
 
 Pins hashicorp/google 8.10.0 instead of 8.9.0 in `providers.tf.json` and ships its provider schema extract under `schemas/terraform/`, so the catalog shows "Built for hashicorp/google 8.10.0". The extracts of both versions are the same, and the 8.10.0 release notes name none of the seven resource types the generator emits. Rendered output differs only in the provider version.
