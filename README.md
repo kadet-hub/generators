@@ -58,8 +58,8 @@ generator a pull request changes. How to change a generator and get the change r
 
 The `upstream` workflow runs `tools/upstream.py` every Monday at 03:00 UTC and on
 dispatch. It compares each `schemas/sources.yaml` entry with the latest upstream
-release, opens or updates a pull request on `upstream/<generator>` for the groups
-whose schemas regenerate and pass `./check`, and an issue
+release, collects the groups whose schemas regenerate and pass `./check` in one
+pull request from `upstream/batch`, and opens an issue
 `[upstream] <generator>: <software> <version>` for the rest
 ([spec](docs/specs/upstream.md)).
 `GH_TOKEN=$(gh auth token) uv run --with pyyaml python3 tools/upstream.py --dry-run`

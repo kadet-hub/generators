@@ -1,6 +1,5 @@
 """Tests for tools/upstream.py (docs/specs/upstream.md); no network."""
 
-import base64
 import contextlib
 import io
 import json
@@ -373,7 +372,7 @@ class Crds(Repo):
             updates = upstream.outdated("gen")
         check = subprocess.CompletedProcess(["./check", "gen"], 0, stdout="check passed\n")
         with mock.patch.object(upstream, "run", lambda *cmd: None), mock.patch.object(subprocess, "run", return_value=check), contextlib.redirect_stdout(io.StringIO()):
-            upstream.act("gen", updates, {}, [], False)
+            upstream.act("gen", updates, [], [], False)
         self.assertEqual([p.name for p in (self.group / "crds").iterdir()], ["widgets.json"])
         self.assertIn('"replicas":{"type":"number"}', (self.group / "crds" / "widgets.json").read_text())
 
@@ -515,7 +514,7 @@ class Terraform(Repo):
         self.assertEqual(updates[0]["new"], [(TF_NEW, "1.1.0")])
         check = subprocess.CompletedProcess(["./check", "gen"], 0, stdout="check passed\n")
         with mock.patch.object(upstream, "run", lambda *cmd: None), mock.patch.object(subprocess, "run", return_value=check), contextlib.redirect_stdout(io.StringIO()):
-            upstream.act("gen", updates, {}, [], False)
+            upstream.act("gen", updates, [], [], False)
         self.assertEqual(sorted(p.name for p in self.tf.iterdir()), ["NOTICE", "example_cloud_1.1.0.json"])
         self.assertEqual((self.tf / "example_cloud_1.1.0.json").read_text(), extract("1.1.0"))
         self.assertIn(f"  version: 1.1.0\n  source: {TF_NEW}\n", self.sources.read_text())
@@ -526,7 +525,7 @@ class Terraform(Repo):
             updates = upstream.outdated("gen")
         calls, check = [], subprocess.CompletedProcess(["./check", "gen"], 0, stdout="check passed\n")
         with mock.patch.object(upstream, "run", lambda *cmd: calls.append(cmd)), mock.patch.object(subprocess, "run", return_value=check), contextlib.redirect_stdout(io.StringIO()):
-            upstream.act("gen", updates, {}, [], False)
+            upstream.act("gen", updates, [], [], False)
         self.assertEqual(init.read_text(), 'PROVIDER = {"source": "example/cloud", "version": "1.1.0"}\nREQUIRED = ">= 1.5.0"\n')
         self.assertEqual(readme.read_text(), "Pinned to **1.1.0**.\n\n- [cloud_bucket](https://registry.terraform.io/providers/example/cloud/1.1.0/docs/resources/bucket)\n")
         self.assertEqual(root.read_text(), "| [gen](gen/) | Cloud (example/cloud 1.1.0) |\n| [other](other/) | Other 1.0.0 |\n")
@@ -689,23 +688,24 @@ class Mixed(Repo):
             self.updates = upstream.outdated("gen")
 
     def act(self, check=None):
-        calls = []
+        calls, batch = [], []
         checker = mock.patch.object(subprocess, "run", return_value=check) if check else mock.patch.object(subprocess, "run", refuse)
         with mock.patch.object(upstream, "run", lambda *cmd: calls.append(cmd)), checker, contextlib.redirect_stdout(io.StringIO()) as log:
-            upstream.act("gen", self.updates, {}, [], check is None)
+            upstream.act("gen", self.updates, batch, [], check is None)
+            upstream.publish(batch, None, check is None)
         return calls, log.getvalue()
 
     def test_dry_run_proposes_a_pull_request_and_an_issue(self):
         calls, log = self.act()
         self.assertEqual(calls, [])
-        self.assertIn("gen: would open a pull request from upstream/gen if ./check passes: feat(gen): update schemas to Widgets 1.1.0", log)
+        self.assertIn("gen: would add to the pull request from upstream/batch if ./check passes: feat(gen): update schemas to Widgets 1.1.0", log)
         self.assertIn("gen: would open an issue: [upstream] gen: Gadgets 2.1.0", log)
 
     def test_passing_check_opens_both_and_bumps_only_the_regenerated_group(self):
         calls, _ = self.act(subprocess.CompletedProcess(["./check", "gen"], 0, stdout="check passed\n"))
-        self.assertEqual([c[:3] for c in calls[-2:]], [("gh", "pr", "create"), ("gh", "issue", "create")])
-        self.assertEqual(calls[-1][4], "[upstream] gen: Gadgets 2.1.0")
-        self.assertNotIn("Widgets", calls[-1][6])
+        self.assertEqual([c[:3] for c in calls[-3:]], [("gh", "issue", "create"), ("git", "push", "--force"), ("gh", "pr", "create")])
+        self.assertEqual(calls[-3][4], "[upstream] gen: Gadgets 2.1.0")
+        self.assertNotIn("Widgets", calls[-3][6])
         self.assertIn(f"  version: 1.1.0\n  source: {NEW}\n", self.sources.read_text())
         self.assertIn(f"  version: 2.0.0\n  source: {GO}\n", self.sources.read_text())
 
@@ -727,16 +727,19 @@ class Act(Repo):
         with contextlib.redirect_stdout(io.StringIO()):
             return upstream.outdated("gen")
 
-    def act(self, updates, prs=None, issues=(), dry_run=True):
+    def act(self, updates, pr=None, issues=(), dry_run=True):
+        batch = []
         with contextlib.redirect_stdout(io.StringIO()) as log:
-            upstream.act("gen", updates, prs or {}, list(issues), dry_run)
+            upstream.act("gen", updates, batch, list(issues), dry_run)
+            upstream.publish(batch, pr, dry_run)
         return log.getvalue()
 
     def test_dry_run_prints_the_pull_request_and_writes_nothing(self):
         before = {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
         with mock.patch.object(upstream, "run", refuse), mock.patch.object(subprocess, "run", refuse):
             log = self.act(self.updates())
-        self.assertIn("gen: would open a pull request from upstream/gen if ./check passes: feat(gen): update schemas to Widgets 1.1.0", log)
+        self.assertIn("gen: would add to the pull request from upstream/batch if ./check passes: feat(gen): update schemas to Widgets 1.1.0", log)
+        self.assertIn("would open a pull request from upstream/batch: feat(upstream): update schemas to the latest upstream releases", log)
         self.assertEqual(before, {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()})
 
     def test_dry_run_prints_the_issue(self):
@@ -748,21 +751,28 @@ class Act(Repo):
             current = dict(issue, title="[upstream] gen: Widgets 1.1.0", body=upstream.body(updates, None, False))
             self.assertIn("gen: issue #7 is up to date", self.act(updates, issues=[current]))
 
-    def test_open_pull_request_with_these_versions_is_left_alone(self):
-        updates = self.updates()
-        sources = upstream.bump_sources(self.sources.read_text(), updates[0])
-        self.web.pages[f"{upstream.REPO}contents/gen/schemas/sources.yaml?ref=upstream/gen"] = {"content": base64.b64encode(sources.encode()).decode()}
-        with mock.patch.object(upstream, "run", refuse), mock.patch.object(subprocess, "run", refuse):
-            self.assertIn("gen: pull request #3 already proposes these versions", self.act(updates, prs={"upstream/gen": {"number": 3}}, dry_run=False))
+    def test_open_pull_request_without_new_updates_is_left_alone(self):
+        with mock.patch.object(upstream, "run", refuse), mock.patch.object(subprocess, "run", refuse), contextlib.redirect_stdout(io.StringIO()) as log:
+            upstream.publish([], {"number": 3}, False)
+        self.assertIn("pull request #3 already proposes these versions", log.getvalue())
+
+    def test_run_on_top_of_the_open_pull_request_pushes_and_comments(self):
+        calls = []
+        check = subprocess.CompletedProcess(["./check", "gen"], 0, stdout="check passed\n")
+        with mock.patch.object(upstream, "run", lambda *cmd: calls.append(cmd)), mock.patch.object(subprocess, "run", return_value=check):
+            self.act(self.updates(), pr={"number": 3}, dry_run=False)
+        self.assertEqual(calls[2], ("git", "push", "origin", "upstream/batch"))
+        self.assertEqual(calls[3][:4], ("gh", "pr", "comment", "3"))
+        self.assertIn("## gen", calls[3][5])
 
     def test_passing_check_opens_a_pull_request_with_the_bumped_files(self):
         calls = []
         check = subprocess.CompletedProcess(["./check", "gen"], 0, stdout="check passed\n")
         with mock.patch.object(upstream, "run", lambda *cmd: calls.append(cmd)), mock.patch.object(subprocess, "run", return_value=check):
             self.act(self.updates(), dry_run=False)
-        self.assertEqual([c[:2] for c in calls], [("git", "checkout"), ("git", "add"), ("git", "commit"), ("git", "push"), ("gh", "pr")])
-        self.assertEqual(calls[3], ("git", "push", "--force", "origin", "upstream/gen"))
-        self.assertEqual(calls[4][:3], ("gh", "pr", "create"))
+        self.assertEqual([c[:2] for c in calls], [("git", "add"), ("git", "commit"), ("git", "push"), ("gh", "pr")])
+        self.assertEqual(calls[2], ("git", "push", "--force", "origin", "upstream/batch"))
+        self.assertEqual(calls[3][:3], ("gh", "pr", "create"))
         self.assertIn(f"  version: 1.1.0\n  source: {NEW}\n", self.sources.read_text())
         self.assertEqual((self.root / "gen" / "README.md").read_text(), "Built for Widgets 1.1.0.\n")
         self.assertIn('"type": "number"', (self.group / "widget_v1alpha1.json").read_text())

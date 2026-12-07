@@ -10,7 +10,6 @@ open or update, without writing anything, ./check included.
 """
 
 import argparse
-import base64
 import copy
 import json
 import os
@@ -25,6 +24,8 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 API = "https://api.github.com/"
 REPO = API + "repos/{owner}/{repo}/"  # gh fills in the repository of ROOT
+BRANCH = "upstream/batch"  # UPD-3: one pull request per run
+PR_TITLE = "feat(upstream): update schemas to the latest upstream releases"
 GITHUB = re.compile(r"https://github\.com/([^/]+/[^/]+)/(tree|blob)/([^/]+)/(.+)")
 TERRAFORM = re.compile(r"https://registry\.terraform\.io/providers/([^/]+/[^/]+)/([^/]+)")
 ANNOTATIONS = ("$id", "$schema", "title", "description")
@@ -387,19 +388,15 @@ def run(*cmd):
     return subprocess.run(cmd, cwd=ROOT, check=True, capture_output=True, text=True).stdout.strip()
 
 
-def propose(gen, updates, pr, dry_run):
-    """UPD-3 for the groups that regenerate; the tail of a failing ./check, their cause then, else None."""
-    branch = f"upstream/{gen}"
+def propose(gen, updates, batch, dry_run):
+    """UPD-3: a commit on BRANCH for the groups that regenerate, noted in batch; the tail of a failing ./check, their cause then, else None."""
     sources = (ROOT / gen / "schemas" / "sources.yaml").read_text()
     for u in updates:
         sources = bump_sources(sources, u)
-    title, change = pr_title(gen, updates), f"pull request #{pr['number']}" if pr else "a pull request"
-    if pr and base64.b64decode(json.loads(get(f"{REPO}contents/{gen}/schemas/sources.yaml?ref={branch}"))["content"]).decode() == sources:
-        print(f"{gen}: {change} already proposes these versions")
-        return None
+    title = pr_title(gen, updates)
     if dry_run:
-        print(f"{gen}: would {'update' if pr else 'open'} {change} from {branch} if ./check passes: {title}")
-        print(body(updates, None, True))
+        print(f"{gen}: would add to the pull request from {BRANCH} if ./check passes: {title}")
+        batch.append((gen, updates, None))
         return None
     for u in updates:
         for name, text in u["files"].items():
@@ -423,17 +420,32 @@ def propose(gen, updates, pr, dry_run):
         for u in updates:
             u["cause"] = "`./check` fails"
         return tail
-    run("git", "checkout", "-B", branch)
     run("git", "add", "--", gen, "README.md")
     run("git", "commit", "-m", title)
-    run("git", "push", "--force", "origin", branch)
-    text = body(updates, tail, True)
-    if pr:
-        run("gh", "pr", "edit", str(pr["number"]), "--title", title, "--body", text)
-    else:
-        run("gh", "pr", "create", "--base", "main", "--head", branch, "--title", title, "--body", text)
-    print(f"{gen}: {'updated' if pr else 'opened'} {change}: {title}")
+    batch.append((gen, updates, tail))
+    print(f"{gen}: added to {BRANCH}: {title}")
     return None
+
+
+def publish(batch, pr, dry_run):
+    """UPD-3: one pull request from BRANCH for the run; a run on top of its open one pushes and comments."""
+    change = f"pull request #{pr['number']}" if pr else "a pull request"
+    if not batch:
+        if pr:
+            print(f"{change} already proposes these versions")
+        return
+    text = "\n".join(f"## {gen}\n\n{body(updates, tail, True)}" for gen, updates, tail in batch)
+    if dry_run:
+        print(f"would {'update' if pr else 'open'} {change} from {BRANCH}: {PR_TITLE}")
+        print(text)
+    elif pr:
+        run("git", "push", "origin", BRANCH)
+        run("gh", "pr", "comment", str(pr["number"]), "--body", text)
+        print(f"updated {change}: {', '.join(gen for gen, _, _ in batch)}")
+    else:
+        run("git", "push", "--force", "origin", BRANCH)  # a branch left by a closed pull request
+        run("gh", "pr", "create", "--base", "main", "--head", BRANCH, "--title", PR_TITLE, "--body", text)
+        print(f"opened {change}: {', '.join(gen for gen, _, _ in batch)}")
 
 
 def report(gen, updates, tail, issues, dry_run):
@@ -454,11 +466,11 @@ def report(gen, updates, tail, issues, dry_run):
         print(f"{gen}: opened an issue: {title}")
 
 
-def act(gen, updates, prs, issues, dry_run):
-    """A pull request for the groups that regenerate, an issue for the rest (UPD-3, UPD-4)."""
+def act(gen, updates, batch, issues, dry_run):
+    """The batch pull request for the groups that regenerate, an issue for the rest (UPD-3, UPD-4)."""
     tail = None
     if ready := [u for u in updates if not u["cause"]]:
-        tail = propose(gen, ready, prs.get(f"upstream/{gen}"), dry_run)
+        tail = propose(gen, ready, batch, dry_run)
     if rest := [u for u in updates if u["cause"]]:
         report(gen, rest, tail, issues, dry_run)
 
@@ -470,19 +482,27 @@ def main():
     pulls = json.loads(get(f"{REPO}pulls?state=open&per_page=100"))
     prs = {p["head"]["ref"]: p for p in pulls if (p["head"]["repo"] or {}).get("full_name") == p["base"]["repo"]["full_name"]}
     issues = [i for i in json.loads(get(f"{REPO}issues?state=open&per_page=100")) if "pull_request" not in i]
-    base = run("git", "rev-parse", "HEAD")
-    failed = []
+    pr, batch, failed = prs.get(BRANCH), [], []
+    if not args.dry_run:  # on top of the open pull request, whose generators are then up to date
+        if pr:
+            run("git", "fetch", "origin", BRANCH)
+        run("git", "checkout", "-B", BRANCH, *(["FETCH_HEAD"] if pr else []))
     for sources in sorted(ROOT.glob("*/schemas/sources.yaml")):
         gen = sources.parts[-3]
         try:
             if updates := outdated(gen):
-                act(gen, updates, prs, issues, args.dry_run)
+                act(gen, updates, batch, issues, args.dry_run)
         except (subprocess.CalledProcessError, OSError, ValueError, KeyError, yaml.YAMLError) as e:
             print(f"{gen}: failed: {e} {getattr(e, 'stderr', '') or ''}", file=sys.stderr)
             failed.append(gen)
         finally:
             if not args.dry_run:
-                run("git", "checkout", "-f", "--detach", base)
+                run("git", "checkout", "-f", BRANCH)
+    try:
+        publish(batch, pr, args.dry_run)
+    except (subprocess.CalledProcessError, OSError) as e:
+        print(f"{BRANCH}: failed: {e} {getattr(e, 'stderr', '') or ''}", file=sys.stderr)
+        failed.append(BRANCH)
     if failed:
         print("failed: " + ", ".join(failed), file=sys.stderr)
     return 1 if failed else 0

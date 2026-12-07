@@ -155,16 +155,27 @@ and CHANGELOG entry before merging.
 ## Pull requests and issues
 
 - UPD-3: For the groups of a generator that regenerate, the workflow MUST
-  open one pull request, or update its open one, on branch
-  `upstream/<generator>`, if `./check` passes with them.
+  add one commit to the branch `upstream/batch` if `./check` passes with
+  them, and MUST open one pull request from that branch per run, or push
+  to its open one.
 
-  The pull request changes those groups' schema and CRD files, their
+  A generator's commit changes those groups' schema and CRD files, their
   `version` and `source` in `sources.yaml`, and their versions in the
   README's "Built for" line. It does not bump the generator version or
-  edit the CHANGELOG. The body lists each group's version before and after
-  and the tail of `./check`. An open pull request that already proposes
-  these versions is left alone; a newer release force-pushes the branch,
-  replacing commits pushed to it.
+  edit the CHANGELOG. The body has one section per generator with each
+  group's version before and after and the tail of `./check`.
+
+  While the pull request is open, a run starts from its branch. A
+  generator it already proposes is up to date there, commits pushed to the
+  branch stay, and a newer release becomes a new commit on top, with its
+  section as a comment on the pull request. Without an open pull request
+  the branch starts from `main` and is force-pushed. A run with
+  `--dry-run` compares the checkout it runs in, not the open branch.
+
+  One pull request per generator left 22 open at once on 2026-12-07. Under
+  the `main` ruleset every merge left the others behind, and updating
+  each one dismissed its approval, so each merge cost a review round of
+  every other one.
 
   For a Terraform provider the pull request MUST also move the provider
   pin in the generator's code, so that `./check` validates the fixtures
@@ -179,7 +190,7 @@ and CHANGELOG entry before merging.
   - Test: `tools/test_upstream.py`
     (`test_pull_request_moves_the_provider_pin`); manual: dispatch the
     workflow
-  - Since: #39, #61, #160
+  - Since: #39, #61, #160; one pull request per run: #263
 
 - UPD-4: For the groups of a generator whose newer release cannot be
   proposed in a pull request, the workflow MUST open one issue, or update
@@ -202,7 +213,7 @@ The pull request of UPD-3 proves only that the regenerated schemas accept
 the generator's fixtures. It does not show whether the README, the code or
 the fixtures still describe the new release, and it cannot see behaviour
 that upstream changed outside the CRDs. The maintainer reviews it in the
-order below and pushes the result to the `upstream/<generator>` branch.
+order below and pushes the result to the `upstream/batch` branch.
 A push does not start a new neat-bot review, so the maintainer requests
 neat-bot again afterwards.
 
@@ -405,7 +416,7 @@ None.
 | Script | `tools/upstream.py`, tests `tools/test_upstream.py`, run by the `check` workflow when `tools/` or `.github/` changes |
 | Workflow | `.github/workflows/upstream.yml`, cron weekly Monday 03:00 UTC, `workflow_dispatch` |
 | Terraform image | `TERRAFORM_IMAGE` in the registry's `.github/workflows/tf-schema-verify.yml` on `main`, run with docker |
-| Branch | `upstream/<generator>` |
+| Branch | `upstream/batch` |
 | Issue title | `[upstream] <generator>: <software> <version>` |
 | Secrets | `APP_CLIENT_ID`, `APP_PRIVATE_KEY` (GitHub App) in the environment `upstream`, deployment branch `main` only |
 | Rulesets, environment | `branches`, `upstream branches`, `renovate branches`, `tag creation` and the environment `upstream`, declared in the organisation's Terraform configuration |
