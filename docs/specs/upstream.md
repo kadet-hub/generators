@@ -190,7 +190,7 @@ and CHANGELOG entry before merging.
   - Test: `tools/test_upstream.py`
     (`test_pull_request_moves_the_provider_pin`); manual: dispatch the
     workflow
-  - Since: #39, #61, #160
+  - Since: #39, #61, #160; one pull request per run: #263
 
 - UPD-4: For the groups of a generator whose newer release cannot be
   proposed in a pull request, the workflow MUST open one issue, or update
