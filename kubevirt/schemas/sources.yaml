@@ -37,26 +37,26 @@ cdi.kubevirt.io:
   license: Apache-2.0
 snapshot.storage.k8s.io:
   software: Kubernetes CSI external-snapshotter
-  version: 8.7.0
-  source: https://github.com/kubernetes-csi/external-snapshotter/tree/v8.7.0/client/config/crd
+  version: 8.7.1
+  source: https://github.com/kubernetes-csi/external-snapshotter/tree/v8.7.1/client/config/crd
   license: Apache-2.0
 core:
   software: Kubernetes
-  version: 1.37.2
-  source: https://github.com/yannh/kubernetes-json-schema/tree/e0c72a1bc5f409d1685c0e1323460c8a98cd7459/v1.37.2-standalone-strict
+  version: 1.37.3
+  source: https://github.com/yannh/kubernetes-json-schema/tree/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict
   license: Apache-2.0
 apps:
   software: Kubernetes
-  version: 1.37.2
-  source: https://github.com/yannh/kubernetes-json-schema/tree/e0c72a1bc5f409d1685c0e1323460c8a98cd7459/v1.37.2-standalone-strict
+  version: 1.37.3
+  source: https://github.com/yannh/kubernetes-json-schema/tree/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict
   license: Apache-2.0
 rbac.authorization.k8s.io:
   software: Kubernetes
-  version: 1.37.2
-  source: https://github.com/yannh/kubernetes-json-schema/tree/e0c72a1bc5f409d1685c0e1323460c8a98cd7459/v1.37.2-standalone-strict
+  version: 1.37.3
+  source: https://github.com/yannh/kubernetes-json-schema/tree/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict
   license: Apache-2.0
 storage.k8s.io:
   software: Kubernetes
-  version: 1.37.2
-  source: https://github.com/yannh/kubernetes-json-schema/tree/e0c72a1bc5f409d1685c0e1323460c8a98cd7459/v1.37.2-standalone-strict
+  version: 1.37.3
+  source: https://github.com/yannh/kubernetes-json-schema/tree/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict
   license: Apache-2.0
