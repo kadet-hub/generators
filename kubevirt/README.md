@@ -211,7 +211,7 @@ The cluster's admin kubeconfig, which Cluster API Provider KubeVirt stores in th
 
 #### Snapshot controller
 
-`snapshot_controller: true` renders the VolumeSnapshotClass, VolumeSnapshotContent and VolumeSnapshot CRDs and the snapshot-controller with its RBAC into the tenant cluster, after `client/config/crd` and `deploy/kubernetes/snapshot-controller` of [external-snapshotter v8.7.0](https://github.com/kubernetes-csi/external-snapshotter/tree/v8.7.0), the release of the csi-snapshotter sidecar. The KubeVirt CSI driver keeps copies of these files in `deploy/tenant/base`, but applies them only in its e2e setup, and they still name controller v8.6.0. The CRDs are the files in `schemas/snapshot.storage.k8s.io/crds/`, which the gate installs to check the output and the upstream workflow regenerates on a new release.
+`snapshot_controller: true` renders the VolumeSnapshotClass, VolumeSnapshotContent and VolumeSnapshot CRDs and the snapshot-controller with its RBAC into the tenant cluster, after `client/config/crd` and `deploy/kubernetes/snapshot-controller` of [external-snapshotter v8.7.1](https://github.com/kubernetes-csi/external-snapshotter/tree/v8.7.1), the release of the csi-snapshotter sidecar. The KubeVirt CSI driver keeps copies of these files in `deploy/tenant/base`, but applies them only in its e2e setup, and they still name controller v8.6.0. The CRDs are the files in `schemas/snapshot.storage.k8s.io/crds/`, which the gate installs to check the output and the upstream workflow regenerates on a new release.
 
 One key covers CRDs and controller, because RKE2 ships both as charts, and k3s v1.37.1+k3s1, kind v1.37.0 and kubeadm ship neither. Leave it off where a snapshot-controller already runs, since a second one in another namespace does not share its leader lease. The VolumeGroupSnapshot CRDs are not rendered, as the driver does not implement group snapshots, so the controller waits 30 seconds for them at start and then turns that feature off.
 
@@ -241,7 +241,7 @@ In `<namespace>/` plain `kubectl apply -R` also creates the Secret `kubevirt-csi
 | `allowVolumeExpansion: true` | StorageClass | The driver and its resizer sidecar expand volumes, and KubeVirt 1.9 grows the disk of a running VM (`ExpandDisks` is GA); upstream's test setup sets it too. The infra storage class has to allow expansion as well. |
 | default class only with `default: true` | StorageClass, VolumeSnapshotClass | Upstream marks its StorageClass default, which takes over PVCs without `storageClassName` when the tenant has another default. |
 | `namespace` instead of `kube-system` | snapshot-controller | Its leader-election Role grants create, update and delete on every Lease in its namespace, which in `kube-system` includes the leader leases of kube-controller-manager and kube-scheduler. |
-| image v8.7.0 | snapshot-controller | Upstream's manifest at the v8.7.0 tag still names v8.6.0, because upstream bumps it only after a release. v8.7.0 is the release of the CRDs and of csi-snapshotter. |
+| image v8.7.1 | snapshot-controller | Upstream's manifest at the v8.7.1 tag still names v8.6.0, because upstream bumps it only after a release. v8.7.1 is the release of the CRDs and of csi-snapshotter. |
 | `runAsNonRoot` with UID and GID 1001, seccomp `RuntimeDefault`, no capabilities, read-only root filesystem | snapshot-controller | Upstream sets no security context, and the image runs as UID 0 unless the pod sets one. 1001 is the controller's UID. |
 
 #### Example
@@ -281,4 +281,4 @@ parameters:
 
 ## Schemas
 
-`schemas/` holds the CRD schemas of KubeVirt 1.9.1 and CDI 1.66.1, the three `snapshot.storage.k8s.io` CRDs of external-snapshotter 8.7.0 with the VolumeSnapshotClass schema, and the Kubernetes 1.37.2 schemas of the built-in kinds the CSI driver uses (all Apache-2.0); `schemas/sources.yaml` lists the pinned sources.
+`schemas/` holds the CRD schemas of KubeVirt 1.9.1 and CDI 1.66.1, the three `snapshot.storage.k8s.io` CRDs of external-snapshotter 8.7.1 with the VolumeSnapshotClass schema, and the Kubernetes 1.37.3 schemas of the built-in kinds the CSI driver uses (all Apache-2.0); `schemas/sources.yaml` lists the pinned sources.

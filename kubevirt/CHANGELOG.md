@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.2
+
+Renders the csi-snapshotter sidecar and the snapshot-controller at external-snapshotter v8.7.1 by digest instead of v8.7.0, and ships the Kubernetes 1.37.3 schemas of the built-in kinds the CSI driver uses instead of 1.37.2. The `snapshot.storage.k8s.io` CRDs and the Kubernetes schemas are the same files as before. v8.7.1 changes only dependencies and release tooling, so the RBAC, the snapshot-controller manifests and the flags the generator passes are unchanged, and the README links to them move to the v8.7.1 tag. Rendered output changes in the two image references. Inventories without `csi` render the same output.
+
 ## 1.4.1
 
 Ships the Kubernetes 1.37.2 schemas of the built-in kinds the CSI driver uses instead of 1.37.1. kubernetes-json-schema has the same files for both releases, so validation and rendered output are unchanged.
