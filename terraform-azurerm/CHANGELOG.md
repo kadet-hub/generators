@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.6
+
+Pins hashicorp/azurerm 5.15.0 instead of 5.13.0 in `providers.tf.json` and ships its provider schema extract under `schemas/terraform/`, so the catalog shows "Built for hashicorp/azurerm 5.15.0". Of the seven resource types the generator emits, the release notes of 5.14.0 and 5.15.0 name only `azurerm_virtual_network`. It gains the optional `advertised_gateway_prefixes`, which the generator does not set and which is the only resource schema difference between the two extracts. The other differences are wording of provider descriptions. `storage_container_resource.go` is the same file at 5.13.0 and 5.15.0, so containers still go through Azure Resource Manager, and the README states this for 5.15.0. Rendered output differs only in the provider version.
+
 ## 0.1.5
 
 Pins hashicorp/azurerm 5.13.0 instead of 5.12.0 in `providers.tf.json` and ships its provider schema extract under `schemas/terraform/`, so the catalog shows "Built for hashicorp/azurerm 5.13.0". Of the seven resource types the generator emits, the 5.13.0 release notes name only `azurerm_storage_account`. It gains the optional `smb_oauth_enabled`, which the generator does not set and which is the only difference between the two extracts. Its `customer_managed_key` check now also accepts `FileStorage` accounts on the `V2` billing model, and the generator emits `StorageV2` accounts without a customer-managed key. Of the resource sources of the seven types only `storage_account_resource.go` changes, for these two entries. Rendered output differs only in the provider version.
