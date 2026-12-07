@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.1
+
+Ships the Kubernetes 1.37.3 Secret schema instead of 1.37.2. kubernetes-json-schema has the same file for both releases, so validation is unchanged.
+
+The default component images move from Kubernetes 1.37.2 to 1.37.3, the newest patch of the Kubernetes version Talos 1.14.5 defaults to, each by digest. Inventories that set a component image render as before. Inventories that set none render the 1.37.3 images.
+
 ## 1.5.0
 
 - `cluster.serviceAccount.accepted` with `issuers` and `audiences` becomes `accepted` of `KubeServiceAccountConfig`, so tokens of an earlier control plane endpoint stay valid after the endpoint moves. The compile fails when the key is set without `serviceAccount.key` or `controlPlane.endpoint`. Output is unchanged for inventories without the key.
