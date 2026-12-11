@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.0.0
+
+Built for Kyverno 1.20.0. The sections of the legacy `kyverno.io` kinds are removed, because Kyverno 1.20.0 denies creates and updates of ClusterPolicy, Policy, ClusterCleanupPolicy, CleanupPolicy and PolicyException (`kyverno.io/v2`) (kyverno#17535) and no longer executes the stored ones (kyverno#18164, kyverno#18187, kyverno#18195).
+
+- A non-empty `cluster_policies`, `policies`, `policy_exceptions`, `cluster_cleanup_policies` or `cleanup_policies` section stops the compile with a `ValueError` that names the section, the `policies.kyverno.io` section to use and the migration guide. 1.1.4 rendered them as `kyverno.io/v1` and `kyverno.io/v2`. Empty or absent sections are accepted. Kyverno names ImageValidatingPolicy for `verifyImages` rules as well, which this generator has no section for.
+- The classes and helpers of these kinds, their CRDs and schemas under `schemas/kyverno.io/` with the NOTICE, and the `kyverno.io` entry of `schemas/sources.yaml` are removed. At 1.20.0 these CRDs only gained the annotation `helm.sh/resource-policy: keep`.
+- Schemas of the `policies.kyverno.io` kinds, in the CRDs of every served version and in the `v1beta1` schemas: ValidatingPolicy, NamespacedValidatingPolicy, MutatingPolicy and NamespacedMutatingPolicy gain `spec.autogen.podControllers.enabled` and a description of `controllers`, also under `status.autogen.configs`. PolicyException gains `spec.validations`, compensating controls that Kyverno honours only for exceptions that reference a ValidatingPolicy (kyverno#17690); it has no flat key and is set under `spec`. GeneratingPolicy, DeletingPolicy and their namespaced variants are unchanged.
+- The README drops the keys, shorthand, defaults and deprecated-key mappings of the legacy kinds with the note on `=` anchors in rule patterns, and documents the `ValueError` with the replacement sections. `v1beta1` is still the storage version of the `policies.kyverno.io` kinds at 1.20.0, so the generator keeps emitting it.
+- README links: the links pinned to v1.19.2 move to v1.20.0 where the cited lines are unchanged. The links into kyverno/api move to the commit that Kyverno 1.20.0 builds against; the cited lines are unchanged except `reportResult` in `policy_exception.go`, which moved down by nine lines for the new `validations` field. The links into `api/kyverno/v1`, `pkg/engine/api/engineresponse.go` and `pkg/validation/policy` are removed with the claims about the legacy kinds. The first and last file are gone at 1.20.0, and the cited lines of `engineresponse.go` changed when Kyverno removed its `kyverno.io` handling (kyverno#18265).
+- Rendered output is unchanged for inventories that use only the `policies.kyverno.io` sections.
+
 ## 1.1.4
 
 Built for Kyverno 1.19.2. The ClusterPolicy and Policy schemas and CRDs gain an optional `filter` on `imageExtractors` entries, in rules and in the autogen status; `image_extractors` passes it through. The `policies.kyverno.io` schemas are unchanged. Rendered output is unchanged. The upstream lines the README cites are unchanged at v1.19.2, and their links move to that tag.
