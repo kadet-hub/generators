@@ -1,8 +1,14 @@
 # Changelog
 
-## 1.4.2
+## 1.4.3
 
 Renders the csi-snapshotter sidecar and the snapshot-controller at external-snapshotter v8.7.1 by digest instead of v8.7.0, and ships the Kubernetes 1.37.3 schemas of the built-in kinds the CSI driver uses instead of 1.37.2. The `snapshot.storage.k8s.io` CRDs and the Kubernetes schemas are the same files as before. v8.7.1 changes only dependencies and release tooling, so the RBAC, the snapshot-controller manifests and the flags the generator passes are unchanged, and the README links to them move to the v8.7.1 tag. Rendered output changes in the two image references. Inventories without `csi` render the same output.
+
+## 1.4.2
+
+Built for KubeVirt 1.10.0. The CRD schemas of the kubevirt.io, pool.kubevirt.io, clone.kubevirt.io and snapshot.kubevirt.io groups are regenerated from v1.10.0's `validations_generated.go`; seven of the nine kinds change. New optional spec fields: the KubeVirt CR gains `spec.synchronizationPlacement`, `spec.configuration.emulationPolicy`, `spec.configuration.multiIOThreadAutoPolicy`, `spec.configuration.tlsConfiguration.groups` and the `crossClusterNetwork` and `decentralizedLiveMigrationDatapath` migration settings; the VirtualMachine, VirtualMachineInstance, VirtualMachineInstanceReplicaSet and VirtualMachinePool specs gain `emulationPolicy` and `virtualMachineState`; the VirtualMachineSnapshot gains `snapshotMode` and `overlayScratchSize`. The clone and restore schemas are byte for byte the same at v1.10.0. The fixtures use the `cirros-container-disk-demo:v1.10.0` image. The only removed fields are three entries of `status.changedBlockTracking.backupStatus.volumes` that the generator never renders, and every added field is optional or sits in a new optional subtree.
+
+KubeVirt 1.10.0 rejects a LUN with `reservation: true` on any bus but SCSI. A LUN with `reservation: true` and no `bus` in the template of a VirtualMachinePool therefore renders `bus: scsi` instead of `virtio`. Output of other inventories is unchanged.
 
 ## 1.4.1
 
