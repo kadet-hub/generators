@@ -2,10 +2,11 @@
 
 ## 1.3.0
 
-Built for Argo CD 3.6.4.
+Built for Argo CD 3.6.6.
 
-- `install` renders the release manifest of Argo CD 3.6.4 instead of 3.6.1. Against 3.6.1 the manifest adds the `altssh.bitbucket.org` and `ssh.bitbucket.org` keys to `argocd-ssh-known-hosts-cm` and moves the Argo CD image to `quay.io/argoproj/argocd:v3.6.4`, pinned by digest; the dex and redis images stay where they were. The Application, ApplicationSet and AppProject CRDs are identical to 3.6.1, so the shipped schemas are unchanged and an inventory without `install` renders as before.
-- The README's links to upstream move to the `v3.6.4` tag. Of the files they cite, only `docs/operator-manual/argocd-cm.yaml` differs between the two tags, and its change is at line 438, past the cited lines (`#L417-L418`), so every link names the content it describes.
+- `install` renders the release manifest of Argo CD 3.6.6 instead of 3.6.1. Against 3.6.1 the manifest adds the `altssh.bitbucket.org` and `ssh.bitbucket.org` keys to `argocd-ssh-known-hosts-cm` and moves the Argo CD image to `quay.io/argoproj/argocd:v3.6.6`, pinned by digest; the dex and redis images stay where they were. The Application, ApplicationSet and AppProject CRDs are identical to 3.6.1, so the shipped schemas are unchanged and an inventory without `install` renders as before.
+- The README's links to upstream move to the `v3.6.6` tag. Of the files they cite, only `docs/operator-manual/argocd-cm.yaml` differs between the two tags, and its change is at line 438, past the cited lines (`#L417-L418`), so every link names the content it describes.
+- Argo CD 3.6.6 bundles Helm 4.3.3, a security release ([GHSA-93vf-7wpc-3qjq](https://github.com/helm/helm/security/advisories/GHSA-93vf-7wpc-3qjq)). It refuses a chart whose `values.schema.json` references an external schema. An Application that renders such a chart fails until the chart is changed or `spec.source.helm.skipSchemaValidation` is true.
 
 Output of inventories without `install` is unchanged.
 

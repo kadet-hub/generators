@@ -13,17 +13,17 @@ from yaml import safe_load, safe_load_all
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-# ACD-3: manifests/install.yaml is INSTALL_SOURCE from the line after its third
-# "---" to the end; the three CRDs before it come from schemas/argoproj.io/crds.
-INSTALL_VERSION = "3.6.4"
-INSTALL_SOURCE = "https://raw.githubusercontent.com/argoproj/argo-cd/79451a971995f2e3d61cb6dd222755f78c172afd/manifests/install.yaml"
-INSTALL_SHA256 = "3a529247d58ec20ca0010cac028f91ec6f2737670bd6759ccc152dc4cf070fdf"
+# ACD-3: manifests/install.yaml is INSTALL_SOURCE (SHA-256 5c6cc5d6f5ceb096106c593680ef0b99c49e70a0186bc8cd6f8c8ea868025d5e)
+# from the line after its third "---" to the end; the three CRDs before it come from schemas/argoproj.io/crds.
+INSTALL_VERSION = "3.6.6"
+INSTALL_SOURCE = "https://raw.githubusercontent.com/argoproj/argo-cd/3d73af9026d331c8f939192cf76d7114dd39d8b7/manifests/install.yaml"
+INSTALL_SHA256 = "907f15c7ea6d435dc62f9f0bdf6f0b60d5d45910394455e2617c72bcca3862ed"
 
 # ACD-2, IMG-1: every image of the manifest, pinned by tag and digest.
 INSTALL_IMAGES = {
     image.partition("@")[0]: image
     for image in (
-        "quay.io/argoproj/argocd:v3.6.4@sha256:49f36ec5292e8009ef43e6404bdc123d59c0d52f992f9a6c9ec85e011a735121",
+        "quay.io/argoproj/argocd:v3.6.6@sha256:f9e5538c04b2939ba54b4b880af4eeefd5cd8a87b4c64c8eb7bafb2e7fa057dc",
         "ghcr.io/dexidp/dex:v2.46.0@sha256:933fcd3f523338c847b88ef84a7145fb2fcb7b9917f08418612afeaaa2001777",
         "public.ecr.aws/docker/library/redis:8.10.1-alpine@sha256:ef216d85ec44f4fdf7c0e6df2d1757a4734ed32fbb278cabd3181b5a27353b79",
     )
