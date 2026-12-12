@@ -1,0 +1,130 @@
+"""Unit tests of the external-secrets generator (docs/specs/external-secrets.md); command in the spec's implementation inventory."""
+
+from box import Box
+
+from .. import inv, main
+
+PREFIX = {"namespace_key_prefix": "platform/dev"}
+
+
+def render(**config):
+    inv["parameters"] = Box(namespace="a", generators={"external_secrets": config})
+    return {key: obj.root.to_dict() for key, obj in main({}).root.items()}
+
+
+def error(**config):
+    """The message a compile of config fails with."""
+    try:
+        render(**config)
+    except ValueError as e:
+        return str(e)
+    raise AssertionError(f"compiled: {config}")
+
+
+def push(*keys, **spec):
+    data = [{"match": {"remoteRef": {"remoteKey": key}}} for key in keys]
+    return {"store": "backend", "refresh_interval": "1h", "spec": {"selector": {"secret": {"name": "db"}}, "data": data, **spec}}
+
+
+def test_push_secret():
+    selector = {"generatorRef": {"apiVersion": "generators.external-secrets.io/v1alpha1", "kind": "Password", "name": "hex"}}
+    out = render(pushsecrets={"db": push("a/db", selector=selector, updatePolicy="IfNotExists")})
+    assert set(out) == {"a/db-ps"}
+    resource = out["a/db-ps"]
+    assert (resource["apiVersion"], resource["kind"]) == ("external-secrets.io/v1alpha1", "PushSecret")
+    assert resource["metadata"] == {"name": "db", "namespace": "a", "labels": {"name": "db"}}
+    assert resource["spec"] == {
+        "secretStoreRefs": [{"kind": "SecretStore", "name": "backend"}],
+        "refreshInterval": "1h",
+        "updatePolicy": "IfNotExists",
+        "selector": selector,
+        "data": [{"match": {"remoteRef": {"remoteKey": "a/db"}}}],
+    }
+
+
+def test_push_secret_cluster_store():
+    entry = {**push("a/db"), "store": None, "cluster_store": "shared"}
+    out = render(pushsecrets={"db": entry})
+    assert out["a/db-ps"]["spec"]["secretStoreRefs"] == [{"kind": "ClusterSecretStore", "name": "shared"}]
+
+
+def test_push_secret_needs_refresh_interval():
+    message = error(pushsecrets={"db": {**push("a/db"), "refresh_interval": None}})
+    assert message.startswith("external-secrets PushSecret 'db': 'refresh_interval' is required")
+
+
+def test_push_secret_cluster_store_denied():
+    refs = [{"name": "backend"}, {"kind": "ClusterSecretStore", "name": "shared"}]
+    for entry in (
+        {**push("a/db"), "store": None, "cluster_store": "shared"},
+        {**push("a/db", secretStoreRefs=refs), "store": None},
+    ):
+        message = error(deny_cluster_scoped=True, pushsecrets={"db": entry})
+        assert message == "external-secrets PushSecret 'db': ClusterSecretStore reference denied by deny_cluster_scoped"
+    assert render(deny_cluster_scoped=True, pushsecrets={"db": push("a/db")})
+
+
+def test_push_secret_cluster_generator_denied():
+    def entry(kind):
+        ref = {"apiVersion": "generators.external-secrets.io/v1alpha1", "kind": kind, "name": "hex"}
+        return push("a/db", selector={"generatorRef": ref})
+
+    message = error(deny_cluster_scoped=True, pushsecrets={"db": entry("ClusterGenerator")})
+    assert message == "external-secrets PushSecret 'db': ClusterGenerator reference denied by deny_cluster_scoped"
+    for config in (
+        {"deny_cluster_scoped": True, "pushsecrets": {"db": entry("Password")}},
+        {"pushsecrets": {"db": entry("ClusterGenerator")}},
+    ):
+        out = render(**config)
+        assert out["a/db-ps"]["spec"]["selector"] == config["pushsecrets"]["db"]["spec"]["selector"]
+
+
+def test_password():
+    spec = {"length": 32, "symbols": 0, "noUpper": False, "allowRepeat": True, "encoding": "hex"}
+    out = render(passwords={"hex": {"spec": spec}})
+    assert out == {"a/hex-pw": {
+        "apiVersion": "generators.external-secrets.io/v1alpha1",
+        "kind": "Password",
+        "metadata": {"name": "hex", "namespace": "a", "labels": {"name": "hex"}},
+        "spec": spec,
+    }}
+
+
+def test_password_needs_spec():
+    assert error(passwords={"hex": {}}) == "external-secrets Password 'hex': 'spec' is required"
+
+
+def test_external_secret_from_generator():
+    spec = {"dataFrom": [{"sourceRef": {"generatorRef": {"kind": "Password", "name": "hex"}}}]}
+    out = render(**PREFIX, externalsecrets={"db": {"refresh_interval": "0", "spec": spec}})
+    assert out["a/db-es"]["apiVersion"] == "external-secrets.io/v1"
+    assert out["a/db-es"]["spec"] == {"refreshInterval": "0", **spec}
+
+
+def test_remote_key_inside_prefix():
+    key = "platform/dev/a/db"
+    out = render(**PREFIX, pushsecrets={"db": push(key, dataTo=[{"remoteKey": "platform/dev/a/all"}])})
+    assert out["a/db-ps"]["spec"]["data"][0]["match"]["remoteRef"]["remoteKey"] == key
+
+
+def test_remote_key_outside_prefix():
+    inside = "platform/dev/a/db"
+    for key in (
+        "platform/dev/b/x",
+        "platform/dev/ab/x",
+        "platform/dev/a/../b/x",
+        "platform/dev/a/x/../../b/x",
+        "platform/dev/a/..",
+        "x/platform/dev/a/db",
+    ):
+        reason = f"'db': remote key '{key}' must start with 'platform/dev/a/' and must not contain '..'"
+        for entry in (push(inside, key), push(inside, dataTo=[{"remoteKey": inside}, {"remoteKey": key}])):
+            assert error(**PREFIX, pushsecrets={"db": entry}) == f"external-secrets PushSecret {reason}"
+        entry = {"refresh_interval": "1h", "spec": {"data": [{"remoteRef": {"key": key}}]}}
+        assert error(**PREFIX, externalsecrets={"db": entry}) == f"external-secrets ExternalSecret {reason}"
+
+
+def test_data_to_without_remote_key():
+    entry = push(dataTo=[{"storeRef": {"name": "backend"}}])
+    assert render(pushsecrets={"db": entry})
+    assert "dataTo without remoteKey cannot be checked" in error(**PREFIX, pushsecrets={"db": entry})

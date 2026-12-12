@@ -11,7 +11,7 @@ Kapitan kadet generators published on [kadet-hub](https://kadet-hub.org).
 | [cloudnative-pg](cloudnative-pg/) ([catalog](https://kadet-hub.org/generators/cloudnative-pg/)) | CloudNativePG Clusters, Databases, Poolers and backups through the Barman Cloud Plugin, with upstream sizing and backup defaults and checks for name and reference collisions |
 | [crossplane](crossplane/) ([catalog](https://kadet-hub.org/generators/crossplane/)) | Crossplane v2 Providers and Functions pinned by tag or digest, CompositeResourceDefinitions and pipeline Compositions with derived names and type refs, and provider ProviderConfigs referencing credentials by Secret name |
 | [docker](docker/) ([catalog](https://kadet-hub.org/generators/docker/)) | Dockerfiles, including multi-stage builds, with package-manager detection from the base image and package install ordered before the non-root user, and a Docker Compose file from the kubernetes generator's components that fails on keys without a Compose counterpart |
-| [external-secrets](external-secrets/) ([catalog](https://kadet-hub.org/generators/external-secrets/)) | External Secrets Operator SecretStores, ClusterSecretStores and ExternalSecrets |
+| [external-secrets](external-secrets/) ([catalog](https://kadet-hub.org/generators/external-secrets/)) | External Secrets Operator SecretStores, ClusterSecretStores, ExternalSecrets, PushSecrets and Password generators |
 | [flux](flux/) ([catalog](https://kadet-hub.org/generators/flux/)) | Flux GitRepositories, OCIRepositories, HelmRepositories, Kustomizations and HelmReleases, with Flux's recommended intervals and a source shorthand that wires consumers to their sources |
 | [grafana](grafana/) ([catalog](https://kadet-hub.org/generators/grafana/)) | Grafana Operator instances, dashboards, folders, datasources, alert rules, contact points, notification policies and more, with instance selector defaults |
 | [ironcore](ironcore/) ([catalog](https://kadet-hub.org/generators/ironcore/)) | IronCore Machines, Volumes, Networks, NetworkInterfaces, VirtualIPs, LoadBalancers, NAT gateways and NetworkPolicies, with ipFamilies derived from IPs and no public exposure by default |
@@ -58,8 +58,8 @@ generator a pull request changes. How to change a generator and get the change r
 
 The `upstream` workflow runs `tools/upstream.py` every Monday at 03:00 UTC and on
 dispatch. It compares each `schemas/sources.yaml` entry with the latest upstream
-release, opens or updates a pull request on `upstream/<generator>` for the groups
-whose schemas regenerate and pass `./check`, and an issue
+release, collects the groups whose schemas regenerate and pass `./check` in one
+pull request from `upstream/batch`, and opens an issue
 `[upstream] <generator>: <software> <version>` for the rest
 ([spec](docs/specs/upstream.md)).
 `GH_TOKEN=$(gh auth token) uv run --with pyyaml python3 tools/upstream.py --dry-run`
