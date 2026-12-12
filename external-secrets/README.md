@@ -39,7 +39,7 @@ All keys live under `parameters.generators.external_secrets`.
 | Key | Scope | Description |
 |---|---|---|
 | `namespace` | generator | Default namespace for namespaced kinds. Falls back to `parameters.namespace`, then `default`. |
-| `deny_cluster_scoped` | generator | `true` fails the compile on any ClusterSecretStore, ClusterExternalSecret, or `secretStoreRef` or `secretStoreRefs` item of kind ClusterSecretStore. |
+| `deny_cluster_scoped` | generator | `true` fails the compile on any ClusterSecretStore, ClusterExternalSecret, `secretStoreRef` or `secretStoreRefs` item of kind ClusterSecretStore, or PushSecret `selector.generatorRef` of kind ClusterGenerator. |
 | `namespace_key_prefix` | generator | Every `data[].remoteRef.key` and `dataFrom[].extract.key` of an ExternalSecret, and every `data[].match.remoteRef.remoteKey` and `dataTo[].remoteKey` of a PushSecret, must start with `<prefix>/<namespace>/` and must not contain a `..` segment. `dataFrom[].find`, `dataTo` without `remoteKey` and ClusterExternalSecret fail the compile because their keys cannot be checked per namespace. |
 | `secretstores.<name>` | resource | SecretStore. `spec` is required and passed through. |
 | `clustersecretstores.<name>` | resource | ClusterSecretStore. `spec` is required and passed through. |

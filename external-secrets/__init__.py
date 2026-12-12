@@ -145,6 +145,12 @@ def _secret_spec(
         raise _error(
             kind, name, "ClusterSecretStore reference denied by deny_cluster_scoped"
         )
+    if push and generator_config.get("deny_cluster_scoped"):
+        generator_ref = (target.get("selector") or {}).get("generatorRef") or {}
+        if generator_ref.get("kind") == "ClusterGenerator":
+            raise _error(
+                kind, name, "ClusterGenerator reference denied by deny_cluster_scoped"
+            )
 
     prefix = generator_config.get("namespace_key_prefix")
     if prefix:

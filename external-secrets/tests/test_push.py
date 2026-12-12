@@ -64,6 +64,21 @@ def test_push_secret_cluster_store_denied():
     assert render(deny_cluster_scoped=True, pushsecrets={"db": push("a/db")})
 
 
+def test_push_secret_cluster_generator_denied():
+    def entry(kind):
+        ref = {"apiVersion": "generators.external-secrets.io/v1alpha1", "kind": kind, "name": "hex"}
+        return push("a/db", selector={"generatorRef": ref})
+
+    message = error(deny_cluster_scoped=True, pushsecrets={"db": entry("ClusterGenerator")})
+    assert message == "external-secrets PushSecret 'db': ClusterGenerator reference denied by deny_cluster_scoped"
+    for config in (
+        {"deny_cluster_scoped": True, "pushsecrets": {"db": entry("Password")}},
+        {"pushsecrets": {"db": entry("ClusterGenerator")}},
+    ):
+        out = render(**config)
+        assert out["a/db-ps"]["spec"]["selector"] == config["pushsecrets"]["db"]["spec"]["selector"]
+
+
 def test_password():
     spec = {"length": 32, "symbols": 0, "noUpper": False, "allowRepeat": True, "encoding": "hex"}
     out = render(passwords={"hex": {"spec": spec}})

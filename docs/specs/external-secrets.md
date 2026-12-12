@@ -47,6 +47,15 @@ them.
   - Test: `external-secrets/tests/test_push.py::test_push_secret_cluster_store_denied`
   - Since: this change
 
+- ESO-7: `deny_cluster_scoped` MUST fail the compile on a PushSecret whose
+  `selector.generatorRef` has kind ClusterGenerator.
+
+  Without the flag the reference renders unchanged. A reference to a
+  namespaced generator such as Password compiles with the flag as well.
+
+  - Test: `external-secrets/tests/test_push.py::test_push_secret_cluster_generator_denied`
+  - Since: this change
+
 ## Generating passwords
 
 - ESO-3: An entry of `passwords` MUST render a Password
@@ -103,17 +112,17 @@ overwrite, so a key that cannot be checked is refused.
 
 ## Open questions
 
-- OQ-1: `deny_cluster_scoped` looks at `secretStoreRef` and
-  `secretStoreRefs` only. A `sourceRef.storeRef` of kind ClusterSecretStore
-  in `data` or `dataFrom` of an ExternalSecret has always passed, and a
-  `generatorRef` of kind ClusterGenerator passes too. Refusing them could
-  fail inventories that compile today, so it is left for a separate change.
+- OQ-1: In an ExternalSecret `deny_cluster_scoped` looks at
+  `secretStoreRef` only. A `sourceRef.storeRef` of kind ClusterSecretStore
+  in `data` or `dataFrom` and a `dataFrom[].sourceRef.generatorRef` of kind
+  ClusterGenerator have always passed. Refusing them could fail inventories
+  that compile today, so it is left for a separate change.
 
 ## Implementation inventory
 
 | Item | Value |
 |---|---|
-| PushSecret and shorthands | `external-secrets/__init__.py` (`_secret_spec`, ESO-1, ESO-2) |
+| PushSecret and shorthands | `external-secrets/__init__.py` (`_secret_spec`, ESO-1, ESO-2, ESO-7) |
 | Password | `external-secrets/__init__.py` (`_required_spec`, ESO-3) |
 | Remote keys | `external-secrets/__init__.py` (`_remote_keys`, `_check_remote_keys`, ESO-5, ESO-6) |
 | Operator behaviour | External Secrets Operator 2.15.0: `providers/v1/vault/client_push.go`, `pkg/controllers/pushsecret/pushsecret_controller.go`, `generators/v1/password/password.go`; `hashicorp/vault/api` 1.23.0, `api/client.go` (`NewRequest`) |
