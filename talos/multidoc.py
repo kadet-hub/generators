@@ -2,7 +2,7 @@
 
 Each translator pops the legacy keys it handles from the v1alpha1 machine
 and cluster sections and returns the replacement documents. The mapping
-follows the legacy bridges of Talos v1.14.5
+follows the legacy bridges of Talos v1.14.7
 (pkg/machinery/config/types/v1alpha1/v1alpha1_*_bridge.go) and the
 documents `talosctl gen config` writes at that release, so a translated
 config behaves like the legacy one. Values the legacy path defaulted
@@ -22,7 +22,7 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
-# Newest patch of constants.DefaultKubernetesVersion (1.37.1) at Talos v1.14.5 (TAL-4).
+# Kubernetes 1.37.2, a patch release of Talos v1.14.7's DefaultKubernetesVersion 1.37.1 (TAL-4, IMG-3).
 IMAGES = {
     "kubelet": "ghcr.io/siderolabs/kubelet:v1.37.2@sha256:d80d3843530cfae376a0814f73bcc4ac70e32bc157de777b38a90f33b82d1111",
     "apiServer": "registry.k8s.io/kube-apiserver:v1.37.2@sha256:3e563afb5cb5b72a10bac7012698dd09f5a42bde7d22de8d7d3c12e654df86b4",
@@ -309,7 +309,7 @@ def _cel_string(value: str) -> str:
 
 
 def _disk_match(install: dict) -> str:
-    """CEL expression of v1alpha1 InstallConfig.DiskMatchExpression at v1.14.5."""
+    """CEL expression of v1alpha1 InstallConfig.DiskMatchExpression at v1.14.7."""
     disk = install.get("disk")
     if disk:
         if disk.startswith("/dev/disk/"):
@@ -457,7 +457,7 @@ def _machine_docs(node: str, machine: dict, features: dict, node_cfg: dict) -> l
     machine.pop("env", None)
     servers = (machine.get("time") or {}).get("servers") or []
     # Legacy servers mix NTP hosts and PTP devices (/dev/...); TimeSyncConfig takes
-    # either ntp or ptp, and Talos v1.14.5 rejects PTP devices in ntp.servers.
+    # either ntp or ptp, and Talos v1.14.7 rejects PTP devices in ntp.servers.
     ptp = [s for s in servers if str(s).startswith("/dev/")]
     if ptp and len(ptp) < len(servers):
         _keep(node, "machine.time (NTP servers and PTP devices together)")
