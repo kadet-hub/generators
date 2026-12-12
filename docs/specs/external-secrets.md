@@ -36,7 +36,7 @@ them.
     `::test_push_secret_cluster_store`,
     `::test_push_secret_needs_refresh_interval`; fixture targets
     `complete` and `policy`
-  - Since: this change
+  - Since: #267
 
 - ESO-2: `deny_cluster_scoped` MUST fail the compile on a PushSecret with a
   ClusterSecretStore in `secretStoreRefs`.
@@ -45,7 +45,7 @@ them.
   that does not match an item of `secretStoreRefs`.
 
   - Test: `external-secrets/tests/test_push.py::test_push_secret_cluster_store_denied`
-  - Since: this change
+  - Since: #267
 
 - ESO-7: `deny_cluster_scoped` MUST fail the compile on a PushSecret whose
   `selector.generatorRef` has kind ClusterGenerator.
@@ -54,7 +54,7 @@ them.
   namespaced generator such as Password compiles with the flag as well.
 
   - Test: `external-secrets/tests/test_push.py::test_push_secret_cluster_generator_denied`
-  - Since: this change
+  - Since: #267
 
 ## Generating passwords
 
@@ -69,7 +69,7 @@ them.
 
   - Test: `external-secrets/tests/test_push.py::test_password`,
     `::test_password_needs_spec`; fixture target `complete`
-  - Since: this change
+  - Since: #267
 
 - ESO-4: A generator reference in `dataFrom[].sourceRef` of an
   ExternalSecret or in `selector` of a PushSecret MUST render unchanged. An
@@ -78,7 +78,7 @@ them.
 
   - Test: `external-secrets/tests/test_push.py::test_external_secret_from_generator`,
     `::test_push_secret`; fixture target `complete`
-  - Since: this change
+  - Since: #267
 
 ## Remote keys
 
@@ -99,7 +99,7 @@ overwrite, so a key that cannot be checked is refused.
 
   - Test: `external-secrets/tests/test_push.py::test_remote_key_outside_prefix`,
     `::test_remote_key_inside_prefix`; fixture target `policy`
-  - Since: this change
+  - Since: #267
 
 - ESO-6: With `namespace_key_prefix`, a `dataTo` item without `remoteKey`
   MUST fail the compile.
@@ -108,7 +108,7 @@ overwrite, so a key that cannot be checked is refused.
   Secret, which the compile does not know.
 
   - Test: `external-secrets/tests/test_push.py::test_data_to_without_remote_key`
-  - Since: this change
+  - Since: #267
 
 ## Open questions
 
@@ -125,6 +125,6 @@ overwrite, so a key that cannot be checked is refused.
 | PushSecret and shorthands | `external-secrets/__init__.py` (`_secret_spec`, ESO-1, ESO-2, ESO-7) |
 | Password | `external-secrets/__init__.py` (`_required_spec`, ESO-3) |
 | Remote keys | `external-secrets/__init__.py` (`_remote_keys`, `_check_remote_keys`, ESO-5, ESO-6) |
-| Operator behaviour | External Secrets Operator 2.15.0: `providers/v1/vault/client_push.go`, `pkg/controllers/pushsecret/pushsecret_controller.go`, `generators/v1/password/password.go`; `hashicorp/vault/api` 1.23.0, `api/client.go` (`NewRequest`) |
+| Operator behaviour | External Secrets Operator 2.14.0: `providers/v1/vault/client_push.go`, `pkg/controllers/pushsecret/pushsecret_controller.go`, `generators/v1/password/password.go`; `hashicorp/vault/api` 1.23.0, `api/client.go` (`NewRequest`) |
 | Unit tests | `external-secrets/tests/test_push.py` with `conftest.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider --import-mode=importlib external-secrets/tests` (bytecode in the tree fails SEC-5; the directory name is no Python identifier) |
 | Fixture | `external-secrets/tests/fixtures`, targets `minimal`, `complete` and `policy` |
