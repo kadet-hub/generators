@@ -29,3 +29,4 @@ request, as its first commit.
 | [certmanager.md](certmanager.md) | certmanager generator (`CM-`) |
 | [argocd.md](argocd.md) | argocd generator (`ACD-`) |
 | [docker.md](docker.md) | docker generator (`DKR-`) |
+| [external-secrets.md](external-secrets.md) | external-secrets generator (`ESO-`) |
