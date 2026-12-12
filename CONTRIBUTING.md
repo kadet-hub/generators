@@ -67,8 +67,8 @@ PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' 
 
 Bytecode in the tree fails the gate's scan, hence `PYTHONDONTWRITEBYTECODE`.
 The tests of `ocm` and `mutate` run from their own directory, and those of
-`opentelemetry-operator` need `--import-mode=importlib`, as their spec or
-test file says.
+`opentelemetry-operator` and `external-secrets` need
+`--import-mode=importlib`, as their spec or test file says.
 
 A change to `tools/` or `.github/` also runs the tests of the upstream
 tool, as CI does:

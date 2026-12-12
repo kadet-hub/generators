@@ -1,8 +1,8 @@
 """External Secrets Operator resource generators for Kapitan.
 
-Renders external-secrets.io/v1 SecretStore, ClusterSecretStore,
-ExternalSecret and ClusterExternalSecret. Provider blocks pass through
-unchanged; see README.md for the inventory contract.
+Renders SecretStore, ClusterSecretStore, ExternalSecret,
+ClusterExternalSecret, PushSecret and the Password generator. Provider blocks
+pass through unchanged; see README.md for the inventory contract.
 """
 
 from __future__ import annotations
@@ -15,13 +15,18 @@ from kapitan.inputs.kadet import BaseObj, inventory
 from . import k8s
 
 
-__version__ = "1.0.6"
+__version__ = "1.1.0"
 
 logger = logging.getLogger(__name__)
 
 inv = inventory()
 
 API_VERSION = "external-secrets.io/v1"
+# Kinds that upstream does not serve as API_VERSION.
+_API_VERSIONS = {
+    "PushSecret": "external-secrets.io/v1alpha1",
+    "Password": "generators.external-secrets.io/v1alpha1",
+}
 
 _OMEGACONF_TYPES: tuple[type, ...]
 try:
@@ -65,7 +70,7 @@ class ExternalSecretsResource(k8s.Base):
     def new(self) -> None:
         self.need("config")
         self.need("spec")
-        self.kwargs.apiVersion = API_VERSION
+        self.kwargs.apiVersion = _API_VERSIONS.get(self.kwargs.kind, API_VERSION)
         super().new()
 
     def body(self) -> None:
@@ -78,19 +83,11 @@ class ExternalSecretsResource(k8s.Base):
         self.root.spec = self.kwargs.spec
 
 
-def _store_spec(kind: str, name: str, config: dict) -> dict:
+def _required_spec(kind: str, name: str, config: dict) -> dict:
     spec = config.get("spec")
     if not spec:
         raise _error(kind, name, "'spec' is required")
     return spec
-
-
-# Flat inventory key -> ExternalSecret spec key. Flat keys win over `spec`.
-_FLAT_KEY_MAP = {
-    "store": "secretStoreRef",
-    "cluster_store": "secretStoreRef",
-    "refresh_interval": "refreshInterval",
-}
 
 
 def _secret_spec(
@@ -105,7 +102,17 @@ def _secret_spec(
     if store and cluster_store:
         raise _error(kind, name, "set either 'store' or 'cluster_store', not both")
 
-    for flat_key, crd_key in _FLAT_KEY_MAP.items():
+    # A PushSecret takes a list of stores.
+    push = kind == "PushSecret"
+    store_key = "secretStoreRefs" if push else "secretStoreRef"
+
+    # Flat inventory key -> spec key. Flat keys win over `spec`.
+    flat_key_map = {
+        "store": store_key,
+        "cluster_store": store_key,
+        "refresh_interval": "refreshInterval",
+    }
+    for flat_key, crd_key in flat_key_map.items():
         if config.get(flat_key) is not None and crd_key in target:
             logger.warning(
                 "Flat key '%s' overrides spec passthrough '%s' for %s '%s'",
@@ -116,9 +123,11 @@ def _secret_spec(
             )
 
     if store:
-        target["secretStoreRef"] = {"kind": "SecretStore", "name": store}
+        ref = {"kind": "SecretStore", "name": store}
+        target[store_key] = [ref] if push else ref
     elif cluster_store:
-        target["secretStoreRef"] = {"kind": "ClusterSecretStore", "name": cluster_store}
+        ref = {"kind": "ClusterSecretStore", "name": cluster_store}
+        target[store_key] = [ref] if push else ref
 
     if config.get("refresh_interval") is not None:
         target["refreshInterval"] = config["refresh_interval"]
@@ -129,14 +138,19 @@ def _secret_spec(
             "'refresh_interval' is required (or set allow_default_refresh: true)",
         )
 
-    store_kind = (target.get("secretStoreRef") or {}).get("kind")
-    if (
-        generator_config.get("deny_cluster_scoped")
-        and store_kind == "ClusterSecretStore"
+    refs = target.get(store_key) or {}
+    if generator_config.get("deny_cluster_scoped") and any(
+        ref.get("kind") == "ClusterSecretStore" for ref in (refs if push else [refs])
     ):
         raise _error(
             kind, name, "ClusterSecretStore reference denied by deny_cluster_scoped"
         )
+    if push and generator_config.get("deny_cluster_scoped"):
+        generator_ref = (target.get("selector") or {}).get("generatorRef") or {}
+        if generator_ref.get("kind") == "ClusterGenerator":
+            raise _error(
+                kind, name, "ClusterGenerator reference denied by deny_cluster_scoped"
+            )
 
     prefix = generator_config.get("namespace_key_prefix")
     if prefix:
@@ -151,7 +165,21 @@ def _secret_spec(
     return spec
 
 
-def _check_remote_keys(kind: str, name: str, spec: dict, required: str) -> None:
+def _remote_keys(kind: str, name: str, spec: dict) -> list:
+    if kind == "PushSecret":
+        keys = [
+            ((item.get("match") or {}).get("remoteRef") or {}).get("remoteKey")
+            for item in spec.get("data") or []
+        ]
+        for item in spec.get("dataTo") or []:
+            if not item.get("remoteKey"):
+                raise _error(
+                    kind,
+                    name,
+                    "dataTo without remoteKey cannot be checked against namespace_key_prefix",
+                )
+            keys.append(item["remoteKey"])
+        return keys
     keys = [(item.get("remoteRef") or {}).get("key") for item in spec.get("data") or []]
     for item in spec.get("dataFrom") or []:
         if "find" in item:
@@ -162,7 +190,11 @@ def _check_remote_keys(kind: str, name: str, spec: dict, required: str) -> None:
             )
         if "extract" in item:
             keys.append(item["extract"].get("key"))
-    for key in keys:
+    return keys
+
+
+def _check_remote_keys(kind: str, name: str, spec: dict, required: str) -> None:
+    for key in _remote_keys(kind, name, spec):
         if key is None:
             continue
         if not key.startswith(required) or ".." in key.split("/"):
@@ -190,6 +222,8 @@ def main(input_params: dict | None = None) -> BaseObj:
         ("clustersecretstores", "ClusterSecretStore", "css", False),
         ("externalsecrets", "ExternalSecret", "es", True),
         ("clusterexternalsecrets", "ClusterExternalSecret", "ces", False),
+        ("pushsecrets", "PushSecret", "ps", True),
+        ("passwords", "Password", "pw", True),
     )
     for section, kind, suffix, namespaced in sections:
         for key, config in (generator_config.get(section) or {}).items():
@@ -202,8 +236,8 @@ def main(input_params: dict | None = None) -> BaseObj:
             namespace = (
                 config.get("namespace", default_namespace) if namespaced else None
             )
-            if kind.endswith("SecretStore"):
-                spec = _store_spec(kind, name, config)
+            if kind.endswith("SecretStore") or kind == "Password":
+                spec = _required_spec(kind, name, config)
             else:
                 spec = _secret_spec(kind, name, config, generator_config, namespace)
             output_key = (

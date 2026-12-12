@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0
+
+Renders PushSecret from `pushsecrets` and the Password generator from `passwords`. `namespace_key_prefix` also applies to the remote keys of a PushSecret and `deny_cluster_scoped` to its stores and to a ClusterGenerator in its `selector`. The README shows an ExternalSecret and a PushSecret that read a generator. Ships the schemas and CRDs of both kinds at External Secrets Operator 2.14.0. Output of inventories without the new keys is unchanged.
+
 ## 1.0.6
 
 Built for External Secrets Operator 2.14.0. The SecretStore and ClusterSecretStore schemas and CRDs rewrite six CEL rules on mutually exclusive provider fields (`crd` auth, `onepasswordSDK`, `openBao` auth and CA) from a filtered list to a sum of `has()` terms with the same limits. The ExternalSecret and ClusterExternalSecret CRDs change only in their controller-gen annotation. Validation and rendered output are unchanged.
