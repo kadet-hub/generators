@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.0
+
+Built for Talos 1.14.7.
+
+- The default installer image moves to `factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.7`, the one `talosctl gen config` 1.14.7 writes, pinned by digest. The rendered output changes for every node that does not set `install.image`.
+- The Kubernetes component images stay at 1.37.2: Talos 1.14.7 names 1.37.1 as `constants.DefaultKubernetesVersion`, as 1.14.5 did. Newer patches of the 1.37 line come as default-image updates of their own (IMG-3).
+- The Talos schemas are unchanged. Upstream's `config.schema.json` is the same file at v1.14.5 and v1.14.7, so validation is unchanged.
+
 ## 1.5.0
 
 - `cluster.serviceAccount.accepted` with `issuers` and `audiences` becomes `accepted` of `KubeServiceAccountConfig`, so tokens of an earlier control plane endpoint stay valid after the endpoint moves. The compile fails when the key is set without `serviceAccount.key` or `controlPlane.endpoint`. Output is unchanged for inventories without the key.
