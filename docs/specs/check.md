@@ -132,11 +132,11 @@ signatures with `freshclam`, or warns and scans with the shipped database.
   Each suite runs with the command of its spec's implementation inventory,
   with pytest, kapitan and omegaconf pinned. ocm and mutate import their
   modules by top-level name, so their suites run from the generator's
-  directory, and ocm's also needs jsonschema. opentelemetry-operator runs
-  with `--import-mode=importlib`, because its directory name is no Python
-  identifier. `PYTHONDONTWRITEBYTECODE=1` and `-p no:cacheprovider` keep
-  bytecode and the pytest cache out of the tree, which the scan of the
-  following `./check` would fail (SEC-5).
+  directory, and ocm's also needs jsonschema. opentelemetry-operator and
+  external-secrets run with `--import-mode=importlib`, because their
+  directory names are no Python identifiers. `PYTHONDONTWRITEBYTECODE=1`
+  and `-p no:cacheprovider` keep bytecode and the pytest cache out of the
+  tree, which the scan of the following `./check` would fail (SEC-5).
 
   - Test: manual: the job log names each suite it runs
     (`unit tests: <generator>`); a broken assert fails the step; a pull

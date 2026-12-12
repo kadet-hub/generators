@@ -7,3 +7,8 @@ external-secrets.io:
   version: 2.15.0
   source: https://github.com/external-secrets/external-secrets/tree/v2.15.0/config/crds/bases
   license: Apache-2.0
+generators.external-secrets.io:
+  software: External Secrets Operator
+  version: 2.15.0
+  source: https://github.com/external-secrets/external-secrets/tree/v2.15.0/config/crds/bases
+  license: Apache-2.0
