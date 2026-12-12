@@ -358,12 +358,14 @@ def _default_pool_pod_anti_affinity(instance: str) -> dict[str, Any]:
 def _apply_disk_bus_defaults(devices: dict[str, Any]) -> None:
     """Default disk and LUN bus to virtio when not explicitly set.
 
+    KubeVirt 1.10.0 accepts a LUN with a persistent reservation only on SCSI.
     CD-ROMs are left to KubeVirt, which rejects virtio for them.
     """
     for disk in devices.get("disks", []):
         for device_key in ("disk", "lun"):
             if device_key in disk:
-                disk[device_key].setdefault("bus", "virtio")
+                device = disk[device_key]
+                device.setdefault("bus", "scsi" if device.get("reservation") else "virtio")
 
 
 def _apply_vm_pool_defaults(vmt: dict, pool_name: str, config: dict) -> None:

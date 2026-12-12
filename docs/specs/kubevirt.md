@@ -92,6 +92,19 @@ renders always get a `spec` mapping built from their flat keys.
   - Test: `./check kubevirt` (fixture `minimal`, QA-7 schema check)
   - Since: #104
 
+## Disk bus in VM pools
+
+A VirtualMachinePool template gets `bus: virtio` on disks and LUNs that name
+no bus. KubeVirt 1.10.0 rejects a LUN with `reservation: true` on any bus but
+SCSI (`validateReservationBus` in `pkg/storage/admitters/disks.go`).
+
+- KV-5: A LUN with `reservation: true` and no `bus` in the template of a
+  VirtualMachinePool MUST render `bus: scsi`. A `bus` in the inventory MUST
+  render unchanged.
+
+  - Test: `kubevirt/tests/test_disk_bus.py`
+  - Since: #259
+
 ## Implementation inventory
 
 | Item | Value |
@@ -102,4 +115,6 @@ renders always get a `spec` mapping built from their flat keys.
 | Docs | `kubevirt/README.md`, section Prerequisites under CSI driver; section Driver image |
 | Fixture | `kubevirt/tests/fixtures`, targets `csi-tenant`, `csi-infra` |
 | Code | `kubevirt/__init__.py` (`KubeVirt.body`, `spec` default) |
+| Code | `kubevirt/__init__.py` (`_apply_disk_bus_defaults`, KV-5) |
+| Unit tests | `kubevirt/tests/test_disk_bus.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider kubevirt/tests` |
 | Fixture | `kubevirt/tests/fixtures`, target `minimal` (`kubevirt_operators.kubevirt` without `spec`) |
