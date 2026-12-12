@@ -1,5 +1,5 @@
 name: external-secrets
-description: Renders External Secrets Operator SecretStores, ClusterSecretStores and ExternalSecrets from inventory parameters.
+description: Renders External Secrets Operator SecretStores, ClusterSecretStores, ExternalSecrets, PushSecrets and Password generators from inventory parameters.
 tags: [kubernetes, operators, security]
 license: Apache-2.0
 owners: [3042152]
