@@ -40,3 +40,20 @@ parameters:
             dataFrom:
               - extract:
                   key: platform/dev/thanos/s3
+      pushsecrets:
+        thanos-objstore-config:
+          store: backend
+          refresh_interval: 1h
+          spec:
+            selector:
+              secret:
+                name: thanos-objstore-config
+            data:
+              - match:
+                  secretKey: access_key
+                  remoteRef:
+                    remoteKey: platform/dev/thanos/access_key
+            dataTo:
+              - storeRef:
+                  name: backend
+                remoteKey: platform/dev/thanos/s3

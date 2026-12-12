@@ -64,7 +64,7 @@ jobs:
               ocm) (cd ocm && "${pytest[@]}" --with jsonschema==4.26.0 python3 -m pytest -q -p no:cacheprovider tests) ;;
               mutate) (cd mutate && "${pytest[@]}" python3 -m pytest -q -p no:cacheprovider tests) ;;
               # the directory name is no Python identifier
-              opentelemetry-operator) "${pytest[@]}" python3 -m pytest -q -p no:cacheprovider --import-mode=importlib "$d/tests" ;;
+              opentelemetry-operator | external-secrets) "${pytest[@]}" python3 -m pytest -q -p no:cacheprovider --import-mode=importlib "$d/tests" ;;
               *) "${pytest[@]}" python3 -m pytest -q -p no:cacheprovider "$d/tests" ;;
             esac
           done
