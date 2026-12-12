@@ -1,5 +1,6 @@
 # Complete: every kind, Vault, OpenBao (via the vault provider) and Conjur,
-# both secretStoreRef shorthands, template passthrough, labels/annotations.
+# both secretStoreRef shorthands, template passthrough, labels/annotations,
+# a hex password generated once into OpenBao and read back or used directly.
 classes: []
 
 parameters:
@@ -131,6 +132,61 @@ parameters:
             dataFrom:
               - extract:
                   key: registry/pull
+        app-db:
+          store: openbao-backend
+          refresh_interval: 1h
+          spec:
+            data:
+              - secretKey: password
+                remoteRef:
+                  key: platform/app-db
+                  property: password
+        session-key:
+          refresh_interval: "0"
+          spec:
+            dataFrom:
+              - sourceRef:
+                  generatorRef:
+                    apiVersion: generators.external-secrets.io/v1alpha1
+                    kind: Password
+                    name: hex
+      passwords:
+        hex:
+          spec:
+            length: 32
+            symbols: 0
+            noUpper: false
+            allowRepeat: true
+            encoding: hex
+      pushsecrets:
+        app-db:
+          store: openbao-backend
+          refresh_interval: 1h
+          spec:
+            updatePolicy: IfNotExists
+            selector:
+              generatorRef:
+                apiVersion: generators.external-secrets.io/v1alpha1
+                kind: Password
+                name: hex
+            data:
+              - match:
+                  secretKey: password
+                  remoteRef:
+                    remoteKey: platform/app-db
+                    property: password
+        registry-pull:
+          cluster_store: shared-vault
+          allow_default_refresh: true
+          spec:
+            selector:
+              secret:
+                name: registry-pull
+            dataTo:
+              - storeRef:
+                  kind: ClusterSecretStore
+                  name: shared-vault
+                remoteKey: registry/pull
       clusterexternalsecrets:
         ca-bundle:
           cluster_store: shared-vault
