@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.3
+
+Built for RabbitMQ Cluster Operator 2.23.3 and Messaging Topology Operator 1.20.6. The RabbitmqCluster schema and CRD change in two places. `spec.override.statefulSet.spec.template.spec.evictionResponders` takes at most 10 items, each `name` needs at least one character and each `priority` is an integer from 0 to 100000. `status.replicas` is new, and the CRD now serves the `scale` subresource. The other `rabbitmq.com` schemas and CRDs are unchanged. ConfigMaps and Secrets are checked against the Kubernetes 1.37.3 schemas instead of 1.37.2, which are the same files. Messaging Topology Operator 1.20.6 changes only build files. The upstream files the README cites are unchanged at the new tags, except `rabbitmqcluster_types.go`, which gains the scale-subresource marker and comments and keeps the CRD defaults the README names. Their links move to those tags. Rendered output is unchanged.
+
 ## 1.1.2
 
 ConfigMaps and Secrets are checked against the Kubernetes 1.37.2 schemas instead of 1.37.1, which are the same files. Rendered output is unchanged.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1
+
+Built for OpenTelemetry Operator 0.164.0. The OpenTelemetryCollector CRD no longer serves `v1alpha1`, which the generator does not render. The OpenTelemetryCollector and TargetAllocator schemas and CRDs drop the default `ca.crt` of `mtls.tls.certificateAuthorityCertificate.configMap.key`, because the operator applies it when the key is omitted. The Instrumentation schema is unchanged. The upstream lines the README cites support the same claims at v0.164.0. Their links move to that tag, and three line ranges in the webhook and the collector controller move to the lines where the same code now is. Rendered output of existing inventories is unchanged.
+
 ## 1.2.0
 
 Built for OpenTelemetry Operator 0.162.0. The Instrumentation schema and CRD gain `php` and `ruby` auto-instrumentation. New flat keys `php` and `ruby` on instrumentations set them. The OpenTelemetryCollector schema and CRD bound `volumeClaimTemplates[].status.healthStatus.healthConditions`, a status field the generator does not set. Rendered output of existing inventories is unchanged. The upstream lines the README cites are unchanged at v0.162.0, and their links move to that tag.

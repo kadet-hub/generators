@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.18.1
+
+Ships the Kubernetes 1.37.3 schemas of the built-in kinds instead of 1.37.2. kubernetes-json-schema has the same files for both releases, so validation and rendered output are unchanged.
+
 ## 1.18.0
 
 - An `env_from` item's `optional` renders as `optional` of its `configMapRef` or `secretRef`, on the main container, `additional_containers` and `init_containers`. A container then starts without that ConfigMap or Secret, as the DefectDojo chart 1.9.74 loads `<release>-extrasecrets` into every container.

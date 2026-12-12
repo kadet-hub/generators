@@ -91,7 +91,7 @@ default and supports 1.37.2.
 
   The digest is the multi-arch index digest of the tag. Each default is
   one string literal `<repository>:<tag>@sha256:<digest>`. The targeted
-  release is Talos 1.14.5, so the component images are Kubernetes 1.37.2.
+  release is Talos 1.14.5, so the component images are Kubernetes 1.37.3.
 
   - Test: `talos/tests/test_multidoc.py::test_no_images_unchanged`;
     manual: `talosctl gen config` of v1.14.5 writes the same installer

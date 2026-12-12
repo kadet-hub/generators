@@ -2,7 +2,7 @@
 
 Published on kadet-hub: pin a released version by digest from its [catalog](https://kadet-hub.org/generators/velero/) page.
 
-Kapitan kadet generator for [Velero](https://velero.io/) resources (`velero.io/v1`). Built for Velero 1.18.4.
+Kapitan kadet generator for [Velero](https://velero.io/) resources (`velero.io/v1`). Built for Velero 1.19.0.
 
 - **Backup**: one-shot backup of cluster resources and volumes
 - **Schedule**: cron-driven Backup
@@ -65,19 +65,19 @@ The generator fills in two fields when the inventory sets them neither as a flat
 
 | Field | Default | Reason |
 |---|---|---|
-| BackupStorageLocation `default` | `true` if `backup_storage_locations` has exactly one entry | Backups without `storageLocation` go to the location marked default. Without one, Velero falls back to a location named `default` through the server flag [`--default-backup-storage-location`](https://github.com/velero-io/velero/blob/v1.18.4/pkg/cmd/server/config/config.go#L238), which is deprecated for removal in v2.0, and the [controller](https://github.com/velero-io/velero/blob/v1.18.4/pkg/controller/backup_storage_location_controller.go#L299-L301) warns that no default is set. See [locations](https://velero.io/docs/v1.18/locations/). |
-| Schedule `template` | `{}` | The CRD requires it. An empty template backs up all namespaces ([Schedule API](https://velero.io/docs/v1.18/api-types/schedule/)). |
+| BackupStorageLocation `default` | `true` if `backup_storage_locations` has exactly one entry | Backups without `storageLocation` go to the location marked default. Without one, Velero falls back to a location named `default` through the server flag [`--default-backup-storage-location`](https://github.com/velero-io/velero/blob/v1.19.0/pkg/cmd/server/config/config.go#L243), which is deprecated for removal in v2.0, and the [controller](https://github.com/velero-io/velero/blob/v1.19.0/pkg/controller/backup_storage_location_controller.go#L299-L301) warns that no default is set. See [locations](https://velero.io/docs/v1.19/locations/). |
+| Schedule `template` | `{}` | The CRD requires it. An empty template backs up all namespaces ([Schedule API](https://velero.io/docs/v1.19/api-types/schedule/)). |
 
 Set `default: false` on the single location when another location, for example one from the Velero Helm chart, is the default. If two locations are marked default, Velero keeps the one created last.
 
-All other unset keys are not emitted, so the [Velero server flags](https://github.com/velero-io/velero/blob/v1.18.4/pkg/cmd/server/config/config.go#L233-L255) decide: `ttl` 720h, `defaultVolumesToFsBackup` and `snapshotMoveData` off, `backupSyncPeriod` and `validationFrequency` 1m. These keys are deliberately left without a generator default:
+All other unset keys are not emitted, so the [Velero server flags](https://github.com/velero-io/velero/blob/v1.19.0/pkg/cmd/server/config/config.go#L238-L260) decide: `ttl` 720h, `defaultVolumesToFsBackup` and `snapshotMoveData` off, `backupSyncPeriod` and `validationFrequency` 1m. These keys are deliberately left without a generator default:
 
-- `use_owner_references_in_backup` stays unset (`false`). With `true`, deleting the Schedule deletes its backups ([Schedule API](https://velero.io/docs/v1.18/api-types/schedule/)).
-- `prefix` is not derived. Velero needs a dedicated bucket or a prefix ([locations](https://velero.io/docs/v1.18/locations/)), and changing the prefix of a location in use hides its existing backups.
+- `use_owner_references_in_backup` stays unset (`false`). With `true`, deleting the Schedule deletes its backups ([Schedule API](https://velero.io/docs/v1.19/api-types/schedule/)).
+- `prefix` is not derived. Velero needs a dedicated bucket or a prefix ([locations](https://velero.io/docs/v1.19/locations/)), and changing the prefix of a location in use hides its existing backups.
 - `config` keys of the AWS plugin are not derived from `s3Url`. `s3ForcePathStyle: "true"` is for path-style services such as MinIO and then requires `region` ([plugin v1.14.4](https://github.com/vmware-tanzu/velero-plugin-for-aws/blob/v1.14.4/backupstoragelocation.md)). `config` values are strings: write `"true"`, not `true`.
-- VolumeSnapshotLocations get no default: with one location per provider, Velero uses it automatically ([locations](https://velero.io/docs/v1.18/locations/)).
+- VolumeSnapshotLocations get no default: with one location per provider, Velero uses it automatically ([locations](https://velero.io/docs/v1.19/locations/)).
 
-`schedule` is a five-field cron expression. Prefix it with `CRON_TZ=<IANA zone>` to keep the run time across daylight saving changes ([backup reference](https://velero.io/docs/v1.18/backup-reference/)).
+`schedule` is a five-field cron expression. Prefix it with `CRON_TZ=<IANA zone>` to keep the run time across daylight saving changes ([backup reference](https://velero.io/docs/v1.19/backup-reference/)).
 
 ### Example
 
