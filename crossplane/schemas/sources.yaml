@@ -4,16 +4,16 @@
 # allOf/anyOf/oneOf/not branches. Unknown fields in the output therefore fail.
 apiextensions.crossplane.io:
   software: Crossplane
-  version: 2.4.3
-  source: https://github.com/crossplane/crossplane/tree/v2.4.3/cluster/crds
+  version: 2.5.0
+  source: https://github.com/crossplane/crossplane/tree/v2.5.0/cluster/crds
   license: Apache-2.0
 pkg.crossplane.io:
   software: Crossplane
-  version: 2.4.3
-  source: https://github.com/crossplane/crossplane/tree/v2.4.3/cluster/crds
+  version: 2.5.0
+  source: https://github.com/crossplane/crossplane/tree/v2.5.0/cluster/crds
   license: Apache-2.0
 aws.m.upbound.io:
   software: Crossplane Provider AWS
-  version: 2.9.0
-  source: https://github.com/crossplane-contrib/provider-upjet-aws/blob/v2.9.0/package/crds/aws.m.upbound.io_providerconfigs.yaml https://github.com/crossplane-contrib/provider-upjet-aws/blob/v2.9.0/package/crds/aws.m.upbound.io_clusterproviderconfigs.yaml
+  version: 2.10.0
+  source: https://github.com/crossplane-contrib/provider-upjet-aws/blob/v2.10.0/package/crds/aws.m.upbound.io_providerconfigs.yaml https://github.com/crossplane-contrib/provider-upjet-aws/blob/v2.10.0/package/crds/aws.m.upbound.io_clusterproviderconfigs.yaml
   license: Apache-2.0

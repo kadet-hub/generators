@@ -125,6 +125,6 @@ overwrite, so a key that cannot be checked is refused.
 | PushSecret and shorthands | `external-secrets/__init__.py` (`_secret_spec`, ESO-1, ESO-2, ESO-7) |
 | Password | `external-secrets/__init__.py` (`_required_spec`, ESO-3) |
 | Remote keys | `external-secrets/__init__.py` (`_remote_keys`, `_check_remote_keys`, ESO-5, ESO-6) |
-| Operator behaviour | External Secrets Operator 2.14.0: `providers/v1/vault/client_push.go`, `pkg/controllers/pushsecret/pushsecret_controller.go`, `generators/v1/password/password.go`; `hashicorp/vault/api` 1.23.0, `api/client.go` (`NewRequest`) |
+| Operator behaviour | External Secrets Operator 2.15.0: `providers/v1/vault/client_push.go`, `pkg/controllers/pushsecret/pushsecret_controller.go`, `generators/v1/password/password.go`; `hashicorp/vault/api` 1.23.0, `api/client.go` (`NewRequest`) |
 | Unit tests | `external-secrets/tests/test_push.py` with `conftest.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider --import-mode=importlib external-secrets/tests` (bytecode in the tree fails SEC-5; the directory name is no Python identifier) |
 | Fixture | `external-secrets/tests/fixtures`, targets `minimal`, `complete` and `policy` |

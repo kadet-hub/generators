@@ -860,6 +860,12 @@
           "optional": true,
           "type": "string"
          },
+         "continuum": {
+          "description": "Use this to override the default service endpoint URL",
+          "description_kind": "plain",
+          "optional": true,
+          "type": "string"
+         },
          "controltower": {
           "description": "Use this to override the default service endpoint URL",
           "description_kind": "plain",
@@ -2980,6 +2986,20 @@
         "optional": true,
         "type": "string"
        },
+       "igw_firewall": {
+        "computed": true,
+        "description_kind": "plain",
+        "type": [
+         "list",
+         [
+          "object",
+          {
+           "firewall_arn": "string",
+           "status": "string"
+          }
+         ]
+        ]
+       },
        "instance_id": {
         "computed": true,
         "description_kind": "plain",
@@ -4356,6 +4376,11 @@
         "optional": true,
         "type": "bool"
        },
+       "network_firewall_connectivity_type": {
+        "computed": true,
+        "description_kind": "plain",
+        "type": "string"
+       },
        "outpost_arn": {
         "description_kind": "plain",
         "optional": true,
@@ -4534,6 +4559,21 @@
         "computed": true,
         "description_kind": "plain",
         "type": "string"
+       },
+       "network_firewall_association": {
+        "computed": true,
+        "description_kind": "plain",
+        "type": [
+         "list",
+         [
+          "object",
+          {
+           "firewall_arn": "string",
+           "firewall_mode": "string",
+           "firewall_onboarding_status": "string"
+          }
+         ]
+        ]
        },
        "owner_id": {
         "computed": true,

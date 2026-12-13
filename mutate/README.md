@@ -182,4 +182,4 @@ Templating, regular expressions on the rendered text, Python hooks, rendering ch
 
 ## Output
 
-The files of the earlier entry, the changed ones rewritten, and the files `move` writes. The manifest carries the `kubernetes` tag; `schemas/` holds the Kubernetes 1.37.2 schemas of the kinds in the fixture output (Deployment, Service, ConfigMap, Pod, HorizontalPodAutoscaler).
+The files of the earlier entry, the changed ones rewritten, and the files `move` writes. The manifest carries the `kubernetes` tag; `schemas/` holds the Kubernetes 1.37.3 schemas of the kinds in the fixture output (Deployment, Service, ConfigMap, Pod, HorizontalPodAutoscaler).

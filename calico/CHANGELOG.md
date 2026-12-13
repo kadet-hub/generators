@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.5
+
+Built for Calico 3.33.1 (Tigera operator 1.44.1). The Installation schema changes only the description of `flexVolumePath`. The BGPPeer schema has a rewritten `peerIP` rule. The NetworkPolicy and GlobalNetworkPolicy schemas limit `serviceAccounts.names` items to 253 characters in the DNS-1123 subdomain pattern and `serviceAccounts.selector` to 1024 characters. The upstream files the README and code cite are identical at v1.44.1, except `core_controller.go`, where only the `FlexVolumePath` defaults changed, and their links move to that tag. The ImageSet fixture and the README example use the image digests of v3.33.1. Rendered output is unchanged.
+
 ## 1.1.4
 
 Republished so the artefact carries the repository's LICENSE, which the kadet-hub registry adds to every artefact it builds since kadet-hub/registry#418. The artefacts of 1.1.3 and earlier have no LICENSE although they declare Apache-2.0. Rendered output is unchanged.

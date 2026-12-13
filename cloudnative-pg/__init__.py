@@ -12,7 +12,7 @@ from typing import Any
 
 from kapitan.inputs.kadet import BaseObj, CompileError, inventory
 
-__version__ = "1.1.2"
+__version__ = "1.1.3"
 
 logger = logging.getLogger(__name__)
 
@@ -127,7 +127,7 @@ def cluster(name: str, namespace: str, config: dict) -> dict:
     deprecated = [
         field
         for field, used in (
-            ("backup.barmanObjectStore (removed in CloudNativePG 1.31.0)", in_tree),
+            ("backup.barmanObjectStore (removed in CloudNativePG 1.32.0)", in_tree),
             ("monitoring.enablePodMonitor", (spec.get("monitoring") or {}).get("enablePodMonitor")),
         )
         if used

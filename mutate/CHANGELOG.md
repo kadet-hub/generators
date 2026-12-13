@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2
+
+Ships the Kubernetes 1.37.3 schemas of the fixture kinds instead of 1.37.2. kubernetes-json-schema has the same files for both releases, so validation and output are unchanged.
+
 ## 0.2.1
 
 `move` now resolves symbolic links before it checks `to`. A `to` that reaches a compile entry's `output_path` or leaves the target's compile directory through a link fails the compile, as the same path written without the link already did.

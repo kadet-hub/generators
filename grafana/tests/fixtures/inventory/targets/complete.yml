@@ -28,7 +28,7 @@ parameters:
 
       instances:
         main:
-          image: docker.io/grafana/grafana:13.1.3
+          image: docker.io/grafana/grafana:13.2.4
           labels:
             dashboards: grafana
           annotations:

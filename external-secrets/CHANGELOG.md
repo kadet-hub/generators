@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+Built for External Secrets Operator 2.15.0. The SecretStore and ClusterSecretStore schemas and CRDs reword the descriptions of the `nebiusmysterybox` provider fields for its new name, Nebius SecretStash. The field names are unchanged. The schemas and CRDs of ExternalSecret, ClusterExternalSecret, PushSecret and Password are unchanged. Validation and rendered output are unchanged.
+
 ## 1.1.0
 
 Renders PushSecret from `pushsecrets` and the Password generator from `passwords`. `namespace_key_prefix` also applies to the remote keys of a PushSecret and `deny_cluster_scoped` to its stores and to a ClusterGenerator in its `selector`. The README shows an ExternalSecret and a PushSecret that read a generator. Ships the schemas and CRDs of both kinds at External Secrets Operator 2.14.0. Output of inventories without the new keys is unchanged.

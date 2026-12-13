@@ -21,13 +21,13 @@
        ]
       },
       "client_certificate": {
-       "description": "Base64 encoded PKCS#12 certificate bundle to use when authenticating as a Service Principal using a Client Certificate",
+       "description": "Base64 encoded PKCS#12 certificate bundle to use when authenticating as a Service Principal using a Client Certificate.",
        "description_kind": "plain",
        "optional": true,
        "type": "string"
       },
       "client_certificate_password": {
-       "description": "The password associated with the Client Certificate. For use when authenticating as a Service Principal using a Client Certificate",
+       "description": "The password associated with the Client Certificate. For use when authenticating as a Service Principal using a Client Certificate.",
        "description_kind": "plain",
        "optional": true,
        "type": "string"
@@ -180,7 +180,7 @@
        "type": "bool"
       },
       "use_oidc": {
-       "description": "Allow OpenID Connect to be used for authentication",
+       "description": "Allow OpenID Connect to be used for authentication.",
        "description_kind": "plain",
        "optional": true,
        "type": "bool"
@@ -191,13 +191,13 @@
        "block": {
         "attributes": {
          "persist_id_on_create_before_polling_for_completion": {
-          "description": "Whether to set the resource ID into state before polling asynchronous operations for completion. Defaults to `false`.",
+          "description": "Whether to set the resource ID into state before polling asynchronous operations for completion.",
           "description_kind": "plain",
           "optional": true,
           "type": "bool"
          },
          "skip_import_check_on_create_and_allow_overwriting_existing_resources": {
-          "description": "Whether to skip the import check and allow the provider to overwrite existing remote resources if present. Defaults to `false`.",
+          "description": "Whether to skip the import check and allow the provider to overwrite existing remote resources if present.",
           "description_kind": "plain",
           "optional": true,
           "type": "bool"
@@ -270,7 +270,7 @@
           "block": {
            "attributes": {
             "force_delete": {
-             "description": "When enabled, the managed resource group that contains the Unity Catalog data will be forcibly deleted when the workspace is destroyed, regardless of contents.",
+             "description": "When enabled, the managed Resource Group that contains the Unity Catalog data will be forcibly deleted when the workspace is destroyed, regardless of contents.",
              "description_kind": "plain",
              "optional": true,
              "type": "bool"
@@ -290,7 +290,7 @@
              "type": "bool"
             },
             "preflight_enabled": {
-             "description": "Should the AzureRM Provider call the Azure Preflight Validation API at plan time to check the request payload for each Preflight-supported resource is valid. Note: requires valid credentials and external Azure API access at plan-time.",
+             "description": "Should the AzureRM Provider call the Azure Preflight Validation API at plan time to check the request payload for each Preflight-supported resource is valid? Note: requires valid credentials and external Azure API access at plan-time.",
              "description_kind": "plain",
              "optional": true,
              "type": "bool"
@@ -302,7 +302,7 @@
              "type": "string"
             },
             "resource_providers": {
-             "description": "Should the AzureRM Provider validate Resource Provider arguments against the list of supported Resource Providers? When enabled, invalid resource providers are caught at plan time; when disabled, they are caught at apply time.",
+             "description": "Should the AzureRM Provider validate Resource Provider arguments against the list of supported Resource Providers? When enabled, invalid Resource Providers are caught at plan time; when disabled, they are caught at apply time.",
              "description_kind": "plain",
              "optional": true,
              "type": "bool"
@@ -316,67 +316,67 @@
           "block": {
            "attributes": {
             "purge_soft_delete_on_destroy": {
-             "description": "When enabled soft-deleted `azurerm_key_vault` resources will be permanently deleted (e.g purged), when destroyed",
+             "description": "When enabled soft-deleted `azurerm_key_vault` resources will be permanently deleted (e.g. purged), when destroyed.",
              "description_kind": "plain",
              "optional": true,
              "type": "bool"
             },
             "purge_soft_deleted_certificates_on_destroy": {
-             "description": "When enabled soft-deleted `azurerm_key_vault_certificate` resources will be permanently deleted (e.g purged), when destroyed",
+             "description": "When enabled soft-deleted `azurerm_key_vault_certificate` resources will be permanently deleted (e.g. purged), when destroyed.",
              "description_kind": "plain",
              "optional": true,
              "type": "bool"
             },
             "purge_soft_deleted_hardware_security_module_keys_on_destroy": {
-             "description": "When enabled soft-deleted `azurerm_key_vault_managed_hardware_security_module_key` resources will be permanently deleted (e.g purged), when destroyed",
+             "description": "When enabled soft-deleted `azurerm_key_vault_managed_hardware_security_module_key` resources will be permanently deleted (e.g. purged), when destroyed.",
              "description_kind": "plain",
              "optional": true,
              "type": "bool"
             },
             "purge_soft_deleted_hardware_security_modules_on_destroy": {
-             "description": "When enabled soft-deleted `azurerm_key_vault_managed_hardware_security_module` resources will be permanently deleted (e.g purged), when destroyed",
+             "description": "When enabled soft-deleted `azurerm_key_vault_managed_hardware_security_module` resources will be permanently deleted (e.g. purged), when destroyed.",
              "description_kind": "plain",
              "optional": true,
              "type": "bool"
             },
             "purge_soft_deleted_keys_on_destroy": {
-             "description": "When enabled soft-deleted `azurerm_key_vault_key` resources will be permanently deleted (e.g purged), when destroyed",
+             "description": "When enabled soft-deleted `azurerm_key_vault_key` resources will be permanently deleted (e.g. purged), when destroyed.",
              "description_kind": "plain",
              "optional": true,
              "type": "bool"
             },
             "purge_soft_deleted_secrets_on_destroy": {
-             "description": "When enabled soft-deleted `azurerm_key_vault_secret` resources will be permanently deleted (e.g purged), when destroyed",
+             "description": "When enabled soft-deleted `azurerm_key_vault_secret` resources will be permanently deleted (e.g. purged), when destroyed.",
              "description_kind": "plain",
              "optional": true,
              "type": "bool"
             },
             "recover_soft_deleted_certificates": {
-             "description": "When enabled soft-deleted `azurerm_key_vault_certificate` resources will be restored, instead of creating new ones",
+             "description": "When enabled soft-deleted `azurerm_key_vault_certificate` resources will be restored, instead of creating new ones.",
              "description_kind": "plain",
              "optional": true,
              "type": "bool"
             },
             "recover_soft_deleted_hardware_security_module_keys": {
-             "description": "When enabled soft-deleted `azurerm_key_vault_managed_hardware_security_module_key` resources will be restored, instead of creating new ones",
+             "description": "When enabled soft-deleted `azurerm_key_vault_managed_hardware_security_module_key` resources will be restored, instead of creating new ones.",
              "description_kind": "plain",
              "optional": true,
              "type": "bool"
             },
             "recover_soft_deleted_key_vaults": {
-             "description": "When enabled soft-deleted `azurerm_key_vault` resources will be restored, instead of creating new ones",
+             "description": "When enabled soft-deleted `azurerm_key_vault` resources will be restored, instead of creating new ones.",
              "description_kind": "plain",
              "optional": true,
              "type": "bool"
             },
             "recover_soft_deleted_keys": {
-             "description": "When enabled soft-deleted `azurerm_key_vault_key` resources will be restored, instead of creating new ones",
+             "description": "When enabled soft-deleted `azurerm_key_vault_key` resources will be restored, instead of creating new ones.",
              "description_kind": "plain",
              "optional": true,
              "type": "bool"
             },
             "recover_soft_deleted_secrets": {
-             "description": "When enabled soft-deleted `azurerm_key_vault_secret` resources will be restored, instead of creating new ones",
+             "description": "When enabled soft-deleted `azurerm_key_vault_secret` resources will be restored, instead of creating new ones.",
              "description_kind": "plain",
              "optional": true,
              "type": "bool"
@@ -429,13 +429,13 @@
           "block": {
            "attributes": {
             "delete_backups_on_backup_vault_destroy": {
-             "description": "When enabled, backups will be deleted when the `azurerm_netapp_backup_vault` resource is destroyed",
+             "description": "When enabled, backups will be deleted when the `azurerm_netapp_backup_vault` resource is destroyed.",
              "description_kind": "plain",
              "optional": true,
              "type": "bool"
             },
             "prevent_volume_destruction": {
-             "description": "When enabled, the volume will not be destroyed, safeguarding from severe data loss",
+             "description": "When enabled, the volume will not be destroyed, safeguarding from severe data loss.",
              "description_kind": "plain",
              "optional": true,
              "type": "bool"
@@ -2238,6 +2238,14 @@
      "block": {
       "attributes": {
        "address_space": {
+        "description_kind": "plain",
+        "optional": true,
+        "type": [
+         "set",
+         "string"
+        ]
+       },
+       "advertised_gateway_prefixes": {
         "description_kind": "plain",
         "optional": true,
         "type": [

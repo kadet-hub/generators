@@ -2,7 +2,7 @@
 
 Published on [kadet-hub](https://kadet-hub.org/generators/cloudnative-pg/): pin a released version by digest from its [catalog](https://kadet-hub.org/generators/cloudnative-pg/) page.
 
-Kapitan kadet generator for [CloudNativePG](https://cloudnative-pg.io/) PostgreSQL clusters. Built for CloudNativePG 1.30.1 and the Barman Cloud Plugin 0.15.1. It renders Cluster, Database, Pooler, ScheduledBackup and Backup (`postgresql.cnpg.io/v1`) and the plugin's ObjectStore (`barmancloud.cnpg.io/v1`). PodMonitors come from the prometheus-operator generator, see [Monitoring](#monitoring). Backups go through the [Barman Cloud Plugin](https://cloudnative-pg.io/plugin-barman-cloud/), which replaces the in-tree `barmanObjectStore` deprecated since CloudNativePG 1.26. The operator, the plugin and the Secrets with object store credentials are installed separately.
+Kapitan kadet generator for [CloudNativePG](https://cloudnative-pg.io/) PostgreSQL clusters. Built for CloudNativePG 1.30.2 and the Barman Cloud Plugin 0.16.0. It renders Cluster, Database, Pooler, ScheduledBackup and Backup (`postgresql.cnpg.io/v1`) and the plugin's ObjectStore (`barmancloud.cnpg.io/v1`). PodMonitors come from the prometheus-operator generator, see [Monitoring](#monitoring). Backups go through the [Barman Cloud Plugin](https://cloudnative-pg.io/plugin-barman-cloud/), which replaces the in-tree `barmanObjectStore` deprecated since CloudNativePG 1.26. The operator, the plugin and the Secrets with object store credentials are installed separately.
 
 ## Usage
 
@@ -47,7 +47,7 @@ parameters:
           retention_policy: 30d
       clusters:
         app-db:
-          image_name: ghcr.io/cloudnative-pg/postgresql:18.6-system-trixie
+          image_name: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie
           storage: 50Gi
           backup:
             object_store: app-db-store
@@ -99,11 +99,11 @@ Shorthands:
 |---|---|
 | `cluster: <name>` | `cluster: {name: <name>}` |
 | Cluster `storage: <size>`, `wal_storage: <size>` | `storage: {size: <size>}`, `walStorage: {size: <size>}` |
-| Cluster `backup: {object_store: <store>, server_name: <name>}` | a `plugins` entry `barman-cloud.cloudnative-pg.io` with `isWALArchiver: true` and the parameters `barmanObjectName` and, if set, `serverName`, as in the plugin's [usage guide](https://github.com/cloudnative-pg/plugin-barman-cloud/blob/v0.15.1/web/docs/usage.md#configuring-wal-archiving); other plugins stay |
+| Cluster `backup: {object_store: <store>, server_name: <name>}` | a `plugins` entry `barman-cloud.cloudnative-pg.io` with `isWALArchiver: true` and the parameters `barmanObjectName` and, if set, `serverName`, as in the plugin's [usage guide](https://github.com/cloudnative-pg/plugin-barman-cloud/blob/v0.16.0/web/docs/usage.md#configuring-wal-archiving); other plugins stay |
 | Pooler `pool_mode: <mode>` | `pgbouncer.poolMode: <mode>` |
-| ScheduledBackup five-field `schedule` | a leading `0` seconds field; CloudNativePG uses a six-field cron ([backup.md](https://github.com/cloudnative-pg/cloudnative-pg/blob/v1.30.1/docs/src/backup.md#cron-schedule)) |
+| ScheduledBackup five-field `schedule` | a leading `0` seconds field; CloudNativePG uses a six-field cron ([backup.md](https://github.com/cloudnative-pg/cloudnative-pg/blob/v1.30.2/docs/src/backup.md#cron-schedule)) |
 
-When a major PostgreSQL upgrade changes `image_name`, change `backup.server_name` with it, so the new major version archives to a new path ([postgres_upgrades.md](https://github.com/cloudnative-pg/cloudnative-pg/blob/v1.30.1/docs/src/postgres_upgrades.md)).
+When a major PostgreSQL upgrade changes `image_name`, change `backup.server_name` with it, so the new major version archives to a new path ([postgres_upgrades.md](https://github.com/cloudnative-pg/cloudnative-pg/blob/v1.30.2/docs/src/postgres_upgrades.md)).
 
 ### Defaults
 
@@ -111,19 +111,19 @@ The generator fills these only where the inventory leaves them unset:
 
 | Kind | Default | Why |
 |---|---|---|
-| Cluster | `instances: 3` | A primary and two standbys, as in [cluster-example.yaml](https://github.com/cloudnative-pg/cloudnative-pg/blob/v1.30.1/docs/src/samples/cluster-example.yaml); the CRD default of 1 has no failover. |
+| Cluster | `instances: 3` | A primary and two standbys, as in [cluster-example.yaml](https://github.com/cloudnative-pg/cloudnative-pg/blob/v1.30.2/docs/src/samples/cluster-example.yaml); the CRD default of 1 has no failover. |
 | Database | `name: <entry key>` | `spec.name`, the PostgreSQL database name, is required by the CRD. |
-| Pooler | `pgbouncer: {}` | Required by the CRD, which defaults `poolMode` to `session` ([connection_pooling.md](https://github.com/cloudnative-pg/cloudnative-pg/blob/v1.30.1/docs/src/connection_pooling.md)). |
-| ScheduledBackup, Backup | `method: plugin`, `pluginConfiguration: {name: barman-cloud.cloudnative-pg.io}` | The CRD default `barmanObjectStore` is deprecated since 1.26 ([backup.md](https://github.com/cloudnative-pg/cloudnative-pg/blob/v1.30.1/docs/src/backup.md#backup-methods)); `pluginConfiguration` is set only for `method: plugin`. |
-| ScheduledBackup | `backupOwnerReference: self` | The Backups it creates are deleted with it; the CRD default `none` is the legacy behaviour ([backup.md](https://github.com/cloudnative-pg/cloudnative-pg/blob/v1.30.1/docs/src/backup.md#backup-owner-reference-specbackupownerreference)). |
+| Pooler | `pgbouncer: {}` | Required by the CRD, which defaults `poolMode` to `session` ([connection_pooling.md](https://github.com/cloudnative-pg/cloudnative-pg/blob/v1.30.2/docs/src/connection_pooling.md)). |
+| ScheduledBackup, Backup | `method: plugin`, `pluginConfiguration: {name: barman-cloud.cloudnative-pg.io}` | The CRD default `barmanObjectStore` is deprecated since 1.26 ([backup.md](https://github.com/cloudnative-pg/cloudnative-pg/blob/v1.30.2/docs/src/backup.md#backup-methods)); `pluginConfiguration` is set only for `method: plugin`. |
+| ScheduledBackup | `backupOwnerReference: self` | The Backups it creates are deleted with it; the CRD default `none` is the legacy behaviour ([backup.md](https://github.com/cloudnative-pg/cloudnative-pg/blob/v1.30.2/docs/src/backup.md#backup-owner-reference-specbackupownerreference)). |
 
-A Cluster without `storage` size or a `pvcTemplate` storage request fails the compile, since the operator's admission rejects it. A `backup` without `object_store` fails, and so does an ObjectStore with `configuration.serverName`, which the plugin requires empty ([parameters.md](https://github.com/cloudnative-pg/plugin-barman-cloud/blob/v0.15.1/web/docs/parameters.md)). A Pooler named like its Cluster or the Cluster's `-rw`, `-ro` or `-r` Service fails, since the Pooler's Service of the same name would patch the Cluster's; name it like the upstream `pooler-example-rw`. A Cluster whose `backup.object_store` is an ObjectStore of this inventory in another namespace fails, since the plugin reads it from the Cluster's namespace. A Backup or ScheduledBackup using the Barman Cloud Plugin for a Cluster of this inventory without the plugin fails, and so does `backup` together with `spec.backup.barmanObjectStore`, which the webhook rejects. The in-tree `barmanObjectStore`, removed in CloudNativePG 1.31.0 ([release notes](https://github.com/cloudnative-pg/cloudnative-pg/blob/v1.30.1/docs/src/release_notes/v1.30.md)), and `monitoring.enablePodMonitor` still pass through, with a warning. Database `owner`, ObjectStore `configuration.destinationPath` and ScheduledBackup `schedule` have no default and fail schema validation when missing.
+A Cluster without `storage` size or a `pvcTemplate` storage request fails the compile, since the operator's admission rejects it. A `backup` without `object_store` fails, and so does an ObjectStore with `configuration.serverName`, which the plugin requires empty ([parameters.md](https://github.com/cloudnative-pg/plugin-barman-cloud/blob/v0.16.0/web/docs/parameters.md)). A Pooler named like its Cluster or the Cluster's `-rw`, `-ro` or `-r` Service fails, since the Pooler's Service of the same name would patch the Cluster's; name it like the upstream `pooler-example-rw`. A Cluster whose `backup.object_store` is an ObjectStore of this inventory in another namespace fails, since the plugin reads it from the Cluster's namespace. A Backup or ScheduledBackup using the Barman Cloud Plugin for a Cluster of this inventory without the plugin fails, and so does `backup` together with `spec.backup.barmanObjectStore`, which the webhook rejects. The in-tree `barmanObjectStore`, removed starting from CloudNativePG 1.32.0 ([backup.md](https://github.com/cloudnative-pg/cloudnative-pg/blob/v1.30.2/docs/src/backup.md#backup-methods)), and `monitoring.enablePodMonitor` still pass through, with a warning. Database `owner`, ObjectStore `configuration.destinationPath` and ScheduledBackup `schedule` have no default and fail schema validation when missing.
 
-Pooler `instances` stays at the CRD default of 1. Nothing grants access or exposure by default: `enableSuperuserAccess` stays at the CRD default `false`, the Cluster and Pooler Services stay `ClusterIP`, and a LoadBalancer or extra service is set through `managed.services` or `service_template`. Without `image_name` the operator picks its default image, `ghcr.io/cloudnative-pg/postgresql:18.6-system-trixie` at 1.30.1, and an operator upgrade can change it. ObjectStore `retention_policy` has no default, so backups are kept until you set one. A Backup is an immutable one-shot request; keep it in the inventory only until it has run.
+Pooler `instances` stays at the CRD default of 1. Nothing grants access or exposure by default: `enableSuperuserAccess` stays at the CRD default `false`, the Cluster and Pooler Services stay `ClusterIP`, and a LoadBalancer or extra service is set through `managed.services` or `service_template`. Without `image_name` the operator picks its default image, `ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie` at 1.30.2, and an operator upgrade can change it. ObjectStore `retention_policy` has no default, so backups are kept until you set one. A Backup is an immutable one-shot request; keep it in the inventory only until it has run.
 
 ### Monitoring
 
-CloudNativePG 1.30 deprecates `monitoring.enablePodMonitor` in favour of a PodMonitor you own ([monitoring.md](https://github.com/cloudnative-pg/cloudnative-pg/blob/v1.30.1/docs/src/monitoring.md)). Render it with the [prometheus-operator](https://kadet-hub.org/generators/prometheus-operator/) generator in the Cluster's namespace; it must select `cnpg.io/cluster: <name>` and scrape port `metrics`. For `app-db`:
+CloudNativePG 1.30 deprecates `monitoring.enablePodMonitor` in favour of a PodMonitor you own ([monitoring.md](https://github.com/cloudnative-pg/cloudnative-pg/blob/v1.30.2/docs/src/monitoring.md)). Render it with the [prometheus-operator](https://kadet-hub.org/generators/prometheus-operator/) generator in the Cluster's namespace; it must select `cnpg.io/cluster: <name>` and scrape port `metrics`. For `app-db`:
 
 ```yaml
 parameters:
@@ -171,4 +171,4 @@ parameters:
 | `<namespace>/<name>-backup` | `postgresql.cnpg.io/v1` Backup |
 | `<namespace>/<name>-objectstore` | `barmancloud.cnpg.io/v1` ObjectStore |
 
-`v1` is the only served version and the storage version of every kind at CloudNativePG 1.30.1 and the Barman Cloud Plugin 0.15.1; none is deprecated. The compiled output is validated against the upstream CRD schemas in `schemas/`.
+`v1` is the only served version and the storage version of every kind at CloudNativePG 1.30.2 and the Barman Cloud Plugin 0.16.0; none is deprecated. The compiled output is validated against the upstream CRD schemas in `schemas/`.

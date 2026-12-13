@@ -2,20 +2,20 @@
 # closed like kubeconform strict mode: every node with properties gets
 # additionalProperties: false, except preserve-unknown-fields nodes, maps and
 # allOf/anyOf/oneOf/not branches. Unknown fields in the output therefore fail.
-# Versions are the controller releases that Flux 2.9.6 pins in
-# https://github.com/fluxcd/flux2/tree/v2.9.6/manifests/bases.
+# Versions are the controller releases that Flux 2.10.1 pins in
+# https://github.com/fluxcd/flux2/tree/v2.10.1/manifests/bases.
 source.toolkit.fluxcd.io:
   software: Flux source-controller
-  version: 1.10.1
-  source: https://github.com/fluxcd/source-controller/tree/v1.10.1/config/crd/bases
+  version: 1.10.2
+  source: https://github.com/fluxcd/source-controller/tree/v1.10.2/config/crd/bases
   license: Apache-2.0
 kustomize.toolkit.fluxcd.io:
   software: Flux kustomize-controller
-  version: 1.10.1
-  source: https://github.com/fluxcd/kustomize-controller/tree/v1.10.1/config/crd/bases
+  version: 1.10.2
+  source: https://github.com/fluxcd/kustomize-controller/tree/v1.10.2/config/crd/bases
   license: Apache-2.0
 helm.toolkit.fluxcd.io:
   software: Flux helm-controller
-  version: 1.7.1
-  source: https://github.com/fluxcd/helm-controller/tree/v1.7.1/config/crd/bases
+  version: 1.7.2
+  source: https://github.com/fluxcd/helm-controller/tree/v1.7.2/config/crd/bases
   license: Apache-2.0

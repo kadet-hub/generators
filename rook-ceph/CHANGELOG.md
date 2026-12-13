@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.5
+
+Built for Rook 1.21.3. The schemas and CRDs gain CephCluster `storage.osdUpdateFailureDomain`, which limits parallel OSD updates to OSDs in one CRUSH bucket of that type. The `spec` passthrough and the flat key `storage` set it. CephObjectStore `sharedPools.poolPlacements[].storageClasses` accepts 32 entries instead of 10. The probe override fields of CephCluster, CephFilesystem, CephNFS and CephObjectStore now state that Rook takes only the timing and thresholds and ignores an `exec`, `httpGet`, `tcpSocket` or `grpc` handler. The generator sets no probe. The remaining schema changes are descriptions. Rendered output of existing inventories is unchanged. The upstream files the README cites are unchanged at v1.21.3, `spec.go` included at the same lines, and their links move to that tag. The compile error for a missing Ceph image now names Rook v1.21.3. The example Ceph image is still `quay.io/ceph/ceph:v20.2.4`. The release notes of 1.21.3 remove or reject no kind or version.
+
 ## 1.0.4
 
 Built for Rook 1.21.2. Its `deploy/examples/crds.yaml` is the same file as at 1.21.1, so the shipped schemas and CRDs and the rendered output are unchanged. The upstream files the README cites are unchanged at v1.21.2 apart from `spec.go`, where the cited code is the same but now at lines 198 to 204. Their links move to that tag. The example Ceph image is still `quay.io/ceph/ceph:v20.2.4`.

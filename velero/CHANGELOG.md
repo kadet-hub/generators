@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.4
+
+Built for Velero 1.19.0. The schemas and CRDs gain `backupType` (`Full` or `Incremental`), `metadata.annotations` and `uploaderConfig.parallelBlocksUpload` on Backup and on the Schedule `template`, and `allowExistingVolumeMismatch`, `csiSnapshotTimeout`, `existingVolumeDataPolicy`, `skipDefaultResourceModifier` and `uploaderConfig.deleteExtraFiles` on Restore. The `spec` passthrough sets them. The CRDs also gain the short names `bak`, `sched` and `rst` and printer columns, which the generator does not set. Rendered output of existing inventories is unchanged. Velero 1.19.0 ignores `spec.config.credentialsFile` of a BackupStorageLocation and a VolumeSnapshotLocation and reads `spec.credential` instead. The generator sets only `credential`, but `config` passes through as written. The release also removes the Restic path of fs-backup, which the generator does not render. The README links to the Velero source and docs move to v1.19.0 and v1.19. The cited lines of `config.go` are unchanged but now sit at lines 243 and 238 to 260, those of `backup_storage_location_controller.go` are at the same lines, and the cited docs statements hold.
+
 ## 1.0.3
 
 Republished so the artefact carries the repository's LICENSE, which the kadet-hub registry adds to every artefact it builds since kadet-hub/registry#418. The artefacts of 1.0.2 and earlier have no LICENSE although they declare Apache-2.0. Rendered output is unchanged.
