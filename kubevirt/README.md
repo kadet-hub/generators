@@ -241,7 +241,7 @@ In `<namespace>/` plain `kubectl apply -R` also creates the Secret `kubevirt-csi
 | `allowVolumeExpansion: true` | StorageClass | The driver and its resizer sidecar expand volumes, and KubeVirt 1.9 grows the disk of a running VM (`ExpandDisks` is GA); upstream's test setup sets it too. The infra storage class has to allow expansion as well. |
 | default class only with `default: true` | StorageClass, VolumeSnapshotClass | Upstream marks its StorageClass default, which takes over PVCs without `storageClassName` when the tenant has another default. |
 | `namespace` instead of `kube-system` | snapshot-controller | Its leader-election Role grants create, update and delete on every Lease in its namespace, which in `kube-system` includes the leader leases of kube-controller-manager and kube-scheduler. |
-| image v8.7.1 | snapshot-controller | The release of the CRDs and of csi-snapshotter. Upstream bumps the image in [its manifest](https://github.com/kubernetes-csi/external-snapshotter/blob/v8.7.1/deploy/kubernetes/snapshot-controller/setup-snapshot-controller.yaml#L37) only after a release. |
+| image v8.7.1 | snapshot-controller | The release of the CRDs and of csi-snapshotter. Upstream bumps the image in its manifest only after a release, so [the one at the v8.7.1 tag](https://github.com/kubernetes-csi/external-snapshotter/blob/v8.7.1/deploy/kubernetes/snapshot-controller/setup-snapshot-controller.yaml#L37) still names v8.6.0. |
 | `runAsNonRoot` with UID and GID 1001, seccomp `RuntimeDefault`, no capabilities, read-only root filesystem | snapshot-controller | Upstream sets no security context, and the image runs as UID 0 unless the pod sets one. 1001 is the controller's UID. |
 
 #### Example
