@@ -29,12 +29,12 @@
               "type": "object"
             },
             "-Xms": {
-              "description": "-Xms option to to the JVM.",
+              "description": "Configures the -Xms JVM option.",
               "pattern": "^[0-9]+[mMgG]?$",
               "type": "string"
             },
             "-Xmx": {
-              "description": "-Xmx option to to the JVM.",
+              "description": "Configures the -Xmx JVM option.",
               "pattern": "^[0-9]+[mMgG]?$",
               "type": "string"
             },
