@@ -42,21 +42,21 @@ snapshot.storage.k8s.io:
   license: Apache-2.0
 core:
   software: Kubernetes
-  version: 1.37.3
-  source: https://github.com/yannh/kubernetes-json-schema/tree/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict
+  version: 1.37.4
+  source: https://github.com/yannh/kubernetes-json-schema/tree/8f3a9bddccbbf525cf0ec3580f752659011e1fa8/v1.37.4-standalone-strict
   license: Apache-2.0
 apps:
   software: Kubernetes
-  version: 1.37.3
-  source: https://github.com/yannh/kubernetes-json-schema/tree/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict
+  version: 1.37.4
+  source: https://github.com/yannh/kubernetes-json-schema/tree/8f3a9bddccbbf525cf0ec3580f752659011e1fa8/v1.37.4-standalone-strict
   license: Apache-2.0
 rbac.authorization.k8s.io:
   software: Kubernetes
-  version: 1.37.3
-  source: https://github.com/yannh/kubernetes-json-schema/tree/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict
+  version: 1.37.4
+  source: https://github.com/yannh/kubernetes-json-schema/tree/8f3a9bddccbbf525cf0ec3580f752659011e1fa8/v1.37.4-standalone-strict
   license: Apache-2.0
 storage.k8s.io:
   software: Kubernetes
-  version: 1.37.3
-  source: https://github.com/yannh/kubernetes-json-schema/tree/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict
+  version: 1.37.4
+  source: https://github.com/yannh/kubernetes-json-schema/tree/8f3a9bddccbbf525cf0ec3580f752659011e1fa8/v1.37.4-standalone-strict
   license: Apache-2.0
