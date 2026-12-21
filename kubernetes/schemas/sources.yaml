@@ -7,68 +7,68 @@
 # cloud.google.com BackendConfig has no published CRD file and ships no schema.
 core:
   software: Kubernetes
-  version: 1.37.4
-  source: https://github.com/yannh/kubernetes-json-schema/tree/8f3a9bddccbbf525cf0ec3580f752659011e1fa8/v1.37.4-standalone-strict
+  version: 1.38.0
+  source: https://github.com/yannh/kubernetes-json-schema/tree/d1c4696e4196b30341bd6831f1eaead0585ce936/v1.38.0-standalone-strict
   license: Apache-2.0
 admissionregistration.k8s.io:
   software: Kubernetes
-  version: 1.37.4
-  source: https://github.com/yannh/kubernetes-json-schema/tree/8f3a9bddccbbf525cf0ec3580f752659011e1fa8/v1.37.4-standalone-strict
+  version: 1.38.0
+  source: https://github.com/yannh/kubernetes-json-schema/tree/d1c4696e4196b30341bd6831f1eaead0585ce936/v1.38.0-standalone-strict
   license: Apache-2.0
 apiregistration.k8s.io:
   software: Kubernetes
-  version: 1.37.4
-  source: https://github.com/yannh/kubernetes-json-schema/tree/8f3a9bddccbbf525cf0ec3580f752659011e1fa8/v1.37.4-standalone-strict
+  version: 1.38.0
+  source: https://github.com/yannh/kubernetes-json-schema/tree/d1c4696e4196b30341bd6831f1eaead0585ce936/v1.38.0-standalone-strict
   license: Apache-2.0
 apps:
   software: Kubernetes
-  version: 1.37.4
-  source: https://github.com/yannh/kubernetes-json-schema/tree/8f3a9bddccbbf525cf0ec3580f752659011e1fa8/v1.37.4-standalone-strict
+  version: 1.38.0
+  source: https://github.com/yannh/kubernetes-json-schema/tree/d1c4696e4196b30341bd6831f1eaead0585ce936/v1.38.0-standalone-strict
   license: Apache-2.0
 autoscaling:
   software: Kubernetes
-  version: 1.37.4
-  source: https://github.com/yannh/kubernetes-json-schema/tree/8f3a9bddccbbf525cf0ec3580f752659011e1fa8/v1.37.4-standalone-strict
+  version: 1.38.0
+  source: https://github.com/yannh/kubernetes-json-schema/tree/d1c4696e4196b30341bd6831f1eaead0585ce936/v1.38.0-standalone-strict
   license: Apache-2.0
 batch:
   software: Kubernetes
-  version: 1.37.4
-  source: https://github.com/yannh/kubernetes-json-schema/tree/8f3a9bddccbbf525cf0ec3580f752659011e1fa8/v1.37.4-standalone-strict
+  version: 1.38.0
+  source: https://github.com/yannh/kubernetes-json-schema/tree/d1c4696e4196b30341bd6831f1eaead0585ce936/v1.38.0-standalone-strict
   license: Apache-2.0
 networking.k8s.io:
   software: Kubernetes
-  version: 1.37.4
-  source: https://github.com/yannh/kubernetes-json-schema/tree/8f3a9bddccbbf525cf0ec3580f752659011e1fa8/v1.37.4-standalone-strict
+  version: 1.38.0
+  source: https://github.com/yannh/kubernetes-json-schema/tree/d1c4696e4196b30341bd6831f1eaead0585ce936/v1.38.0-standalone-strict
   license: Apache-2.0
 node.k8s.io:
   software: Kubernetes
-  version: 1.37.4
-  source: https://github.com/yannh/kubernetes-json-schema/tree/8f3a9bddccbbf525cf0ec3580f752659011e1fa8/v1.37.4-standalone-strict
+  version: 1.38.0
+  source: https://github.com/yannh/kubernetes-json-schema/tree/d1c4696e4196b30341bd6831f1eaead0585ce936/v1.38.0-standalone-strict
   license: Apache-2.0
 policy:
   software: Kubernetes
-  version: 1.37.4
-  source: https://github.com/yannh/kubernetes-json-schema/tree/8f3a9bddccbbf525cf0ec3580f752659011e1fa8/v1.37.4-standalone-strict
+  version: 1.38.0
+  source: https://github.com/yannh/kubernetes-json-schema/tree/d1c4696e4196b30341bd6831f1eaead0585ce936/v1.38.0-standalone-strict
   license: Apache-2.0
 rbac.authorization.k8s.io:
   software: Kubernetes
-  version: 1.37.4
-  source: https://github.com/yannh/kubernetes-json-schema/tree/8f3a9bddccbbf525cf0ec3580f752659011e1fa8/v1.37.4-standalone-strict
+  version: 1.38.0
+  source: https://github.com/yannh/kubernetes-json-schema/tree/d1c4696e4196b30341bd6831f1eaead0585ce936/v1.38.0-standalone-strict
   license: Apache-2.0
 scheduling.k8s.io:
   software: Kubernetes
-  version: 1.37.4
-  source: https://github.com/yannh/kubernetes-json-schema/tree/8f3a9bddccbbf525cf0ec3580f752659011e1fa8/v1.37.4-standalone-strict
+  version: 1.38.0
+  source: https://github.com/yannh/kubernetes-json-schema/tree/d1c4696e4196b30341bd6831f1eaead0585ce936/v1.38.0-standalone-strict
   license: Apache-2.0
 storage.k8s.io:
   software: Kubernetes
-  version: 1.37.4
-  source: https://github.com/yannh/kubernetes-json-schema/tree/8f3a9bddccbbf525cf0ec3580f752659011e1fa8/v1.37.4-standalone-strict
+  version: 1.38.0
+  source: https://github.com/yannh/kubernetes-json-schema/tree/d1c4696e4196b30341bd6831f1eaead0585ce936/v1.38.0-standalone-strict
   license: Apache-2.0
 gateway.networking.k8s.io:
   software: Gateway API
-  version: 1.7.0
-  source: https://github.com/kubernetes-sigs/gateway-api/tree/v1.7.0/config/crd/standard
+  version: 1.7.1
+  source: https://github.com/kubernetes-sigs/gateway-api/tree/v1.7.1/config/crd/standard
   license: Apache-2.0
 autoscaling.k8s.io:
   software: Vertical Pod Autoscaler
