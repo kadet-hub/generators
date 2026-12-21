@@ -13,8 +13,8 @@
 # checked by the gate.
 core:
   software: Kubernetes
-  version: 1.37.4
-  source: https://github.com/yannh/kubernetes-json-schema/tree/8f3a9bddccbbf525cf0ec3580f752659011e1fa8/v1.37.4-standalone-strict
+  version: 1.38.0
+  source: https://github.com/yannh/kubernetes-json-schema/tree/d1c4696e4196b30341bd6831f1eaead0585ce936/v1.38.0-standalone-strict
   license: Apache-2.0
 core/v1alpha1:
   software: Talos
