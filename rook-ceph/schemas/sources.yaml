@@ -4,6 +4,6 @@
 # allOf/anyOf/oneOf/not branches. Unknown fields in the output therefore fail.
 ceph.rook.io:
   software: Rook
-  version: 1.21.4
-  source: https://github.com/rook/rook/blob/v1.21.4/deploy/examples/crds.yaml
+  version: 1.21.5
+  source: https://github.com/rook/rook/blob/v1.21.5/deploy/examples/crds.yaml
   license: Apache-2.0
