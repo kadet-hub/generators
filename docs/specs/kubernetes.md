@@ -609,7 +609,9 @@ changes. The inventory keeps referring to the plain name.
   MUST stay unchanged.
 
   An entry without a `namespace` is in the target's namespace, as when it
-  is rendered. The same name in another namespace is another object.
+  is rendered. The same name in another namespace is another object. A
+  `Container` built directly without a `namespace` is in the target's
+  namespace too.
 
   Before, only `env_from` did so always, and a `configMap` volume when that
   was its first key. The others kept the plain name, which no object has,
@@ -618,7 +620,7 @@ changes. The inventory keeps referring to the plain name.
   does not replace it. References to a component's own entries followed the
   hash in `env` and `env_from`, but not in these volumes.
 
-  - Test: `kubernetes/tests/test_components.py::test_versioned_names`, `::test_versioned_name_of_a_renamed_entry`, `::test_versioned_name_in_another_namespace`, `::test_own_versioned_objects_in_volumes`; fixture target `complete`
+  - Test: `kubernetes/tests/test_components.py::test_versioned_names`, `::test_versioned_name_of_a_renamed_entry`, `::test_versioned_name_in_another_namespace`, `::test_versioned_name_in_a_direct_container`, `::test_own_versioned_objects_in_volumes`; fixture target `complete`
   - Since: #281
 
 ## RBAC for one workload

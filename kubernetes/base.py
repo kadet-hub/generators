@@ -568,7 +568,7 @@ class Container(BaseObj):
         return f"{self.kwargs.name}-{config_name}"
 
     def process_envs(self, container):
-        namespace = self.kwargs.get("namespace")
+        namespace = self.kwargs.get("namespace") or get_namespace(default="default")
         for name, value in container.get("env", {}).items():
             if isinstance(value, dict):
                 for ref_type, objects, section in (

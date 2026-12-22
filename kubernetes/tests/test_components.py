@@ -868,6 +868,20 @@ def test_versioned_name_in_another_namespace():  # K8S-34
     assert configs == ["app"] * 4 and secrets == ["app"] * 4
 
 
+def test_versioned_name_in_a_direct_container():  # K8S-34
+    inventory = Box(parameters={"namespace": "demo", "generators": {"kubernetes": {"secrets": {"s1": {"versioned": True, "hash": "abc"}}}}})
+    previous = utils.inventory
+    utils.inventory = lambda: inventory
+    try:
+        for keys, name in (({}, "s1-abc"), ({"namespace": "other"}, "s1")):
+            config = Box(image="x/web:1.0", env_from={"all": [{"secretRef": {"name": "s1"}}]}, env={"A": {"secretKeyRef": {"name": "s1", "key": "a"}}})
+            container = Container(name="web", container=config, **keys).root.to_dict()
+            assert container["envFrom"] == [{"secretRef": {"name": name}}], keys
+            assert container["env"][0]["valueFrom"]["secretKeyRef"]["name"] == name, keys
+    finally:
+        utils.inventory = previous
+
+
 def test_own_versioned_objects_in_volumes():  # K8S-34
     entry = {"versioned": True, "data": {"a": {"value": "1"}}}
     sources = [{"configMap": {"name": "web"}}, {"secret": {"name": "web"}}, {"secret": {"name": "external"}}]
