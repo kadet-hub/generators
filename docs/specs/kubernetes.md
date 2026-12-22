@@ -688,7 +688,7 @@ changes. The inventory keeps referring to the plain name.
   components that set the documented keys and expects no warning.
 
   - Test: `kubernetes/tests/test_components.py::test_unknown_keys_warn`, `::test_known_keys_do_not_warn`; fixture targets `minimal` and `complete` compile without the warning
-  - Since: #280
+  - Since: #279
 
 ## RBAC for one workload
 
