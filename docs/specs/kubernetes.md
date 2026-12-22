@@ -686,7 +686,7 @@ changes. The inventory keeps referring to the plain name.
   compares the list with the README table and with the keys the code reads.
 
   - Test: `kubernetes/tests/test_components.py::test_unknown_keys_warn`, `::test_component_keys_are_complete`; fixture targets `minimal` and `complete` compile without the warning
-  - Since: this change
+  - Since: #275
 
 ## RBAC for one workload
 

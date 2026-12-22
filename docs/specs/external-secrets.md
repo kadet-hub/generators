@@ -135,7 +135,7 @@ overwrite, so a key that cannot be checked is refused.
   camelCase and a missing word.
 
   - Test: `external-secrets/tests/test_push.py::test_misspelled_guard_fails`
-  - Since: this change
+  - Since: #275
 
 - ESO-10: Any other key the generator does not know MUST log a warning that
   names it and where it is, in `generators.external_secrets` and in an entry
@@ -145,7 +145,7 @@ overwrite, so a key that cannot be checked is refused.
   content of `spec` is not checked here, the resource schemas cover it.
 
   - Test: `external-secrets/tests/test_push.py::test_unknown_keys_warn`
-  - Since: this change
+  - Since: #275
 
 ## Open questions
 
