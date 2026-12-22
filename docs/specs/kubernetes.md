@@ -593,7 +593,7 @@ field as not mappable. `optional` is a field of `configMapRef` and
   container started without the variable.
 
   - Test: `kubernetes/tests/test_components.py::test_env_value_from`; fixture target `complete`
-  - Since: this change
+  - Since: #274
 
 ## Names of versioned ConfigMaps and Secrets
 
@@ -613,7 +613,7 @@ plain name.
   does not replace it.
 
   - Test: `kubernetes/tests/test_components.py::test_versioned_names`, `::test_versioned_name_of_a_renamed_entry`; fixture target `complete`
-  - Since: this change
+  - Since: #274
 
 ## RBAC for one workload
 
