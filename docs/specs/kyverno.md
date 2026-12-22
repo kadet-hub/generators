@@ -24,6 +24,7 @@ its `name` or else its key.
   cluster.
 
   - Test: `kyverno/tests/test_names.py::test_same_name_fails`,
+    `::test_same_name_in_every_section`,
     `::test_same_name_in_two_namespaces`
   - Since: #272
 

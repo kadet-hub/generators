@@ -13,6 +13,13 @@ SECTIONS = {
     "cleanup_policies": ({}, "apps/second-cleanup"),
     "validating_policies": (SPEC, "second-vpol"),
     "namespaced_validating_policies": (SPEC, "apps/second-nvpol"),
+    "mutating_policies": (SPEC, "second-mpol"),
+    "namespaced_mutating_policies": (SPEC, "apps/second-nmpol"),
+    "generating_policies": (SPEC, "second-gpol"),
+    "namespaced_generating_policies": (SPEC, "apps/second-ngpol"),
+    "deleting_policies": (SPEC, "second-dpol"),
+    "namespaced_deleting_policies": (SPEC, "apps/second-ndpol"),
+    "cel_policy_exceptions": (SPEC, "apps/second-celpolex"),
 }
 
 
@@ -30,6 +37,11 @@ def test_same_name_fails():
             assert str(e) == f"kyverno: two entries render '{output}'", section
         else:
             raise AssertionError(f"{section}: two entries rendering {output} compiled")
+
+
+def test_same_name_in_every_section():
+    out = render(**{section: {"second": entry} for section, (entry, _) in SECTIONS.items()})
+    assert set(out) == {output for _, output in SECTIONS.values()} and len(out) == 14
 
 
 def test_same_name_in_two_namespaces():
