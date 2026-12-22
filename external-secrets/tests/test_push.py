@@ -137,6 +137,8 @@ def test_same_name_fails():
         ("secretstores", store, "a/second-ss"),
         ("clustersecretstores", store, "second-css"),
         ("externalsecrets", secret, "a/second-es"),
+        ("clusterexternalsecrets", secret, "second-ces"),
+        ("pushsecrets", push("a/db"), "a/second-ps"),
         ("passwords", password, "a/second-pw"),
     ):
         message = error(**{section: {"first": {**entry, "name": "second"}, "second": entry}})
