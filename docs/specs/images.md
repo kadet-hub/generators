@@ -73,7 +73,7 @@ changes on advisories that only upstream can fix.
 
   - Test: manual: dispatch the workflow; the issue lists the images with a
     critical count in the job summary, and a second run leaves it unchanged
-  - Since: #277
+  - Since: #280
 
 ## Updates
 
