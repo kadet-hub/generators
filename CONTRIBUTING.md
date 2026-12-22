@@ -77,6 +77,14 @@ tool, as CI does:
 uv run --with pyyaml==6.0.3 python3 -m unittest discover -s tools
 ```
 
+CI also lints a change to `.github/` with actionlint and zizmor (CHK-14).
+To run them yourself, from the repository root:
+
+```sh
+actionlint
+zizmor --offline .github
+```
+
 ## Upstream updates
 
 Every Monday the `upstream` workflow compares each generator's schemas
@@ -103,9 +111,10 @@ one, although no check enforces it.
 
 The first workflow run of a new contributor waits until a maintainer
 approves it. The `check` workflow then runs `./check` for every generator
-the pull request changes, and for all of them when `check` or `.github/`
-changes (CHK-4). `check` is the required status check, and the branch has
-to be up to date with `main` before the merge.
+the pull request changes, and for all of them when a file changes that
+every check depends on (CHK-4 in [docs/specs/check.md](docs/specs/check.md)).
+`check` is the required status check, and the branch has to be up to date
+with `main` before the merge.
 
 `neat-bot`, a review bot with read access, reviews every pull request. On
 a fork a maintainer requests it after a first look (CHK-6). Its approval

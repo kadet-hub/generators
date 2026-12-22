@@ -15,9 +15,9 @@ defaults. These images are upstream's, and the fix is a newer default.
 
 The kadet-hub catalog shows consumers a security report per default image.
 This repository gets a weekly scan for the maintainers, which reports,
-opens an issue for critical advisories and does not block. A gate on pull requests was considered and rejected,
-because it would block unrelated changes on advisories that only upstream
-can fix.
+opens an issue for critical advisories and does not block. A gate on pull
+requests was considered and rejected, because it would block unrelated
+changes on advisories that only upstream can fix.
 
 ## Pinning
 
@@ -94,10 +94,10 @@ can fix.
   and written as two adjacent literals, so Renovate does not read it.
 
   `renovate.json` also moves the action pins of the workflows, the uv
-  version of `setup-uv` and trivy (IMG-2), each after three days. Registries
-  other than Docker Hub report no release date, so their images are not
-  held. The schemas in `sources.yaml` stay with the upstream workflow
-  (UPD-1).
+  version of `setup-uv`, trivy (IMG-2), actionlint and zizmor (CHK-14),
+  each after three days. Registries other than Docker Hub report no release
+  date, so their images are not held. The schemas in `sources.yaml` stay
+  with the upstream workflow (UPD-1).
 
   - Test: manual: `renovate --platform=local --dry-run=lookup`. On
     2026-11-07 Renovate 44.188.2 proposed argocd v3.5.7 and redis
@@ -119,4 +119,4 @@ None.
 | Extraction | `tools/default_images.py`, prints `<generator> <image>` per line |
 | Workflow | `.github/workflows/images.yml`, cron weekly Monday 04:00 UTC, `workflow_dispatch` |
 | Scanner | trivy release tarball, version (release tag) and SHA-256 in the workflow, moved by Renovate |
-| Updates | `renovate.json`: default-image and trivy regex managers, minors and majors of default images disabled, one group per generator |
+| Updates | `renovate.json`: default-image and release-asset regex managers, minors and majors of default images disabled, one group per generator |

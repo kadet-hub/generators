@@ -142,10 +142,10 @@ signatures with `freshclam`, or warns and scans with the shipped database.
   its older commit. A run on a push to `main` MUST NOT be cancelled.
 
   The workflow's `concurrency` group is `check-<pull request number>` with
-  `cancel-in-progress: true`, and a push takes its run ID as the group.
-  Before, a superseded run that checked every generator went on for up to
-  32 minutes. The run on `main` checks the merged tree, which a release
-  tag is cut from.
+  `cancel-in-progress: true`, and any other run takes its run ID as the
+  group. Before, a superseded run that checked every generator went on for
+  up to 32 minutes. The run on `main` checks the merged tree, which a
+  release tag is cut from.
 
   - Test: manual: on the pull request that introduced this, the second
     commit cancelled the run of the first
