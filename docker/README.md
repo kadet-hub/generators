@@ -122,7 +122,7 @@ parameters:
 |---|---|
 | `image` | `image` |
 | `command`; `args` as list or mapping | `entrypoint`; `command` |
-| `env`: scalars, and `secretKeyRef` or `configMapKeyRef` with only `key` | `environment`, the value taken from the component's `secrets.<s>.string_data` or `config_maps.<c>.data` entry with `value` |
+| `env`: scalars, and `secretKeyRef` or `configMapKeyRef` with only `key` | `environment`, the value taken from the component's `secrets.<s>.string_data` or `config_maps.<c>.data` entry with `value`. `null` leaves an entry out, booleans render as `true` and `false` |
 | `ports` | `expose`: the container port, with `/udp` or `/sctp` for those protocols |
 | `volume_claims`; `volume_mounts` of a claim (`mount_path`, `volume`, `read_only`) | a named volume per claim; `<claim>:<mount_path>[:ro]` |
 | `healthcheck.readiness` with `type: command` | `healthcheck`: `period_seconds`, `timeout_seconds`, `failure_threshold` and `initial_delay_seconds` as `interval`, `timeout`, `retries` and `start_period`, defaults 10, 5, 3 and 0 as the kubernetes generator renders them |
