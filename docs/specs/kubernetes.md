@@ -669,6 +669,21 @@ changes. The inventory keeps referring to the plain name.
   - Test: `kubernetes/tests/test_components.py::test_binary_file_in_secret`, `::test_binary_file_in_config_map_fails`
   - Since: #282
 
+## Empty and boolean values
+
+- K8S-38: An `env` entry, and a `data` or `string_data` entry of a
+  ConfigMap or Secret, MUST be left out when its value is `null`, and MUST
+  render a boolean as `true` or `false`.
+
+  All three take only text in the API. The generator wrote Python's own
+  words, `None` and `True`, so an app connected to a host named `None` or
+  did not see a switch. `null` in `string_data` rendered as it is. A target
+  drops a value that a class sets with `null`, as it does for `args`. An
+  empty value is `""`.
+
+  - Test: `kubernetes/tests/test_components.py::test_null_and_boolean_env`, `::test_null_and_boolean_data`; fixture target `complete`
+  - Since: this change
+
 ## Unknown keys
 
 - K8S-39: A key the generator does not know MUST log a warning that names
@@ -828,6 +843,7 @@ because it already sits below `namespaces`.
 | Container args, tty, stdin, workingDir, unnamed ports | `kubernetes/base.py` (`Container.body`) |
 | Container `env`, `envFrom` | `kubernetes/base.py` (`Container.process_envs`) |
 | Names of versioned ConfigMaps and Secrets | `kubernetes/base.py` (`_versioned_name`, `WorkloadCommon.add_volumes_for_objects`), `kubernetes/generators.py` (`generate_resource_manifests`) |
+| Values as text | `kubernetes/utils.py` (`to_text`) |
 | Routes, path redirects | `kubernetes/generators.py` (`_generate_routes`), `kubernetes/networking.py` (`GatewayRoute`) |
 | Gateway issuer | `kubernetes/generators.py` (`_add_cert_manager_annotations`) |
 | Webhook CA | `kubernetes/webhooks.py` (`_webhooks`) |
