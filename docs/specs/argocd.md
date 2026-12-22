@@ -133,6 +133,19 @@ every resource of every API group, through ClusterRoles. That matches the
 `output_capabilities: [rbac-admin]`. Only inventories with `install`
 render such a rule.
 
+## Resource names
+
+- ACD-9: Two entries of `applications`, `projects` or `application_sets` that
+  render the same output file MUST fail the compile, naming the file.
+
+  An Application rendered from a topic already failed on an existing file.
+  Two entries of one section did not, and the later one replaced the
+  earlier.
+
+  - Test: `argocd/tests/test_names.py::test_same_name_fails`,
+    `::test_same_name_in_two_namespaces`
+  - Since: this change
+
 ## Kapitan config management plugin
 
 `install.cmp` adds the plugin. Like `install`, it counts when it is a
