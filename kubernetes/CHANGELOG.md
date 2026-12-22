@@ -6,6 +6,8 @@
 - A component with `schedule` and a `type` other than `job` fails the compile. Before, it rendered a CronJob around a Deployment, which the API rejects. Set `type: job`.
 - A file that is not UTF-8 text, such as a Java keystore, renders in a Secret as base64 in `data`, with `string_data` and `use_tesoro` too. In a ConfigMap it fails the compile with a message that names the ConfigMap and the key. Before, both failed with a decoding error.
 
+Output is unchanged for inventories without `create_pv`, a `schedule` on a `type` other than `job`, or files that are not UTF-8 text.
+
 ## 1.18.3
 
 - An `env` value with a source other than `fieldRef`, `secretKeyRef` or `configMapKeyRef`, such as `resourceFieldRef`, renders as `valueFrom`. Before, the variable was dropped.

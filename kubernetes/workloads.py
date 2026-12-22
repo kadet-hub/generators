@@ -213,7 +213,7 @@ class CronJob(k8s.Base, WorkloadCommon):
     Wraps a Job template with cron schedule configuration.
 
     Required kwargs:
-        component: Component configuration dictionary with schedule.
+        component: Component configuration dictionary with schedule and type job.
         job: The Job workload to wrap.
         name: CronJob name.
     """

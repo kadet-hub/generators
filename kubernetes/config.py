@@ -115,7 +115,7 @@ class Secret(k8s.Base):
 
         Args:
             key: Data key name.
-            value: Data value.
+            value: Data value. Bytes always go to data, base64-encoded.
             request_encode: Whether to base64 encode the value.
             stringdata: If True, use stringData field instead of data.
         """
