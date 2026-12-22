@@ -5,9 +5,12 @@ KMS-encrypted OBS buckets. See README.md for the inventory contract.
 import ipaddress
 import itertools
 import json
+import logging
 import re
 
 from kapitan.inputs.kadet import BaseObj, inventory
+
+logger = logging.getLogger(__name__)
 
 NAME = "terraform-opentelekomcloud"
 PROVIDER = {"source": "opentelekomcloud/opentelekomcloud", "version": "1.37.14"}
@@ -23,6 +26,13 @@ LIFECYCLE = {
 
 def _fail(where, message):
     raise ValueError(f"{NAME}: {where}: {message}")
+
+
+def _warn_unknown(where, spec, *known):
+    """Log the keys of spec that the generator does not know (TF-1)."""
+    unknown = sorted(str(key) for key in spec if key not in known)
+    if unknown:
+        logger.warning("%s: ignoring unknown keys %s", where, ", ".join(unknown))
 
 
 def _ident(key):
@@ -51,6 +61,7 @@ def _subnet_cidrs(vpc, subnets, origin):
     cidrs = {}
     for position, key in enumerate(sorted(subnets)):
         spec, where = subnets[key] or {}, f"{origin}.subnets.{key}"
+        _warn_unknown(f"{NAME}: {where}", spec, "cidr", "newbits", "index", "egress")
         if spec.get("cidr"):
             cidr = _cidr(spec["cidr"], where)
             if not cidr.subnet_of(vpc) or cidr.prefixlen > 28:
@@ -74,6 +85,7 @@ def _subnet_cidrs(vpc, subnets, origin):
 
 def _network(doc, seen, net, key, spec):
     origin = f"network.{key}"
+    _warn_unknown(f"{NAME}: {origin}", spec, "cidr", "tags", "dns", "subnets", "nat")
     if not spec.get("cidr"):
         _fail(origin, "cidr is required")
     if not spec.get("subnets"):
@@ -107,6 +119,7 @@ def _network(doc, seen, net, key, spec):
     _put(doc, seen, origin, ("output", f"{net}_subnet_ids"), {"value": subnet_ids})
 
     nat = {"enabled": True, "spec": "0", "bandwidth_mbit": 100, "subnet": min(subnets), **(spec.get("nat") or {})}
+    _warn_unknown(f"{NAME}: {origin}.nat", nat, "enabled", "spec", "bandwidth_mbit", "subnet")
     if not nat["enabled"]:
         return
     if str(nat["spec"]) not in NAT_SPECS:
@@ -144,6 +157,7 @@ def _network(doc, seen, net, key, spec):
 
 def _bucket(doc, seen, ident, key, spec):
     origin = f"bucket.{key}"
+    _warn_unknown(f"{NAME}: {origin}", spec, "bucket", "versioning", "force_destroy", "tags", "kms", *LIFECYCLE)
     name = str(spec.get("bucket", key))
     if (not BUCKET_NAME.fullmatch(name) or any(s in name for s in ("..", ".-", "-."))
             or re.fullmatch(r"\d+\.\d+\.\d+\.\d+", name)):
@@ -152,6 +166,7 @@ def _bucket(doc, seen, ident, key, spec):
     tags = {str(k): str(v) for k, v in (spec.get("tags") or {}).items()}
     kms = {"create_key": True, "pending_days": 7, "key_id": None, **(spec.get("kms") or {})}
 
+    _warn_unknown(f"{NAME}: {origin}.kms", kms, "create_key", "pending_days", "key_id")
     sse = {"algorithm": "kms"}
     if kms["key_id"]:
         sse["kms_key_id"] = str(kms["key_id"])
@@ -196,6 +211,7 @@ def main(input_params=None):
     config = json.loads(json.dumps(inventory().parameters.get("generators", {}).get(NAME) or {}))
     if not config.get("tenant_name"):
         _fail("tenant_name", "is required, e.g. eu-de_myproject")
+    _warn_unknown(NAME, config, "tenant_name", "auth_url", "region", "network", "bucket")
     tenant = str(config["tenant_name"])
     provider = {"auth_url": config.get("auth_url", AUTH_URL), "tenant_name": tenant}
     if config.get("region"):

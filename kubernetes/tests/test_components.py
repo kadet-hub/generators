@@ -1,6 +1,8 @@
 """Unit tests of the kubernetes generator (docs/specs/kubernetes.md); command in the spec's implementation inventory."""
 
 import base64
+import logging
+import re
 import tempfile
 from pathlib import Path
 
@@ -9,6 +11,7 @@ from box import Box
 from .. import utils
 from ..base import Container, Workload
 from ..generators import (
+    COMPONENT_KEYS,
     _build_rbac_bundle,
     _build_scaling_bundle,
     _build_service_bundle,
@@ -990,3 +993,54 @@ def test_binary_file_in_config_map_fails():  # K8S-37
         assert str(e) == "ConfigMap 'app': 'app.jks' is not UTF-8 text, put the file in a Secret"
     else:
         raise AssertionError("a ConfigMap with a binary file compiled")
+
+
+class Messages(logging.Handler):
+    """The messages logged by the generator while it is open."""
+
+    def __enter__(self):
+        self.messages = []
+        logging.getLogger(utils.__package__).addHandler(self)
+        return self.messages
+
+    def __exit__(self, *_):
+        logging.getLogger(utils.__package__).removeHandler(self)
+
+    def emit(self, record):
+        self.messages.append(record.getMessage())
+
+
+def test_unknown_keys_warn():  # K8S-39
+    settings = {
+        "storage_class": {},
+        "storage_classes": {"fast": {"provisioner": "x", "reclaimPolicy": "Retain", "default": True}},
+        "namespaces": {"shop": {"labels": {}, "in_own_directory": True}},
+    }
+    comp = component(replica=3, livenessProbe={}, replicas=2, resources={"limits": {"any": 1}})
+    del comp["name"]
+    previous = utils.inventory
+    utils.inventory = lambda: Box(parameters={"generators": {"kubernetes": settings}, "components": {"web": comp}}, default_box=True)
+    try:
+        with Messages() as messages:
+            generate_resource_manifests({})
+            deployment = generate_component_manifests({}).root["demo/web-deploy"][0].to_dict()
+    finally:
+        utils.inventory = previous
+    assert [m for m in messages if "unknown" in m] == [
+        "generators.kubernetes: ignoring unknown keys storage_class",
+        "generators.kubernetes.storage_classes.fast: ignoring unknown keys reclaimPolicy",
+        "components.web: ignoring unknown keys livenessProbe, replica",
+    ]
+    assert deployment["spec"]["replicas"] == 2
+
+
+def test_component_keys_are_complete():  # K8S-39
+    generator = Path(utils.__file__).parent
+    code = "\n".join(path.read_text() for path in generator.glob("*.py"))
+    read = set(re.findall(r'component(?:\.get\(\s*|\[)"(\w+)"', code)) | set(re.findall(r'"(\w+)" in component', code))
+    table = (generator / "README.md").read_text().split("| Area | Keys |")[1].split("\n\n")[0]
+    while (shorter := re.sub(r"\([^()]*\)", "", table)) != table:
+        table = shorter
+    documented = {key.split(".")[0] for key in re.findall(r"`([\w.]+)`", table)}
+    assert len(read) > 70 and len(documented) > 80
+    assert (read | documented) - COMPONENT_KEYS == set()

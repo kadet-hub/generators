@@ -5,9 +5,12 @@ inventory contract.
 """
 
 import ipaddress
+import logging
 import re
 
 from kapitan.inputs.kadet import BaseObj, inventory
+
+logger = logging.getLogger(__name__)
 
 PROVIDER = {"source": "hashicorp/google", "version": "8.12.0"}
 IAP_RANGE = "35.235.240.0/20"
@@ -45,6 +48,13 @@ def _fail(where, reason):
     return ValueError(f"terraform-google: {where}: {reason}")
 
 
+def _warn_unknown(where, spec, *known):
+    """Log the keys of spec that the generator does not know (TF-1)."""
+    unknown = sorted(str(key) for key in spec if key not in known)
+    if unknown:
+        logger.warning("%s: ignoring unknown keys %s", where, ", ".join(unknown))
+
+
 def _tf_name(seen, kind, *parts):
     """Terraform label from inventory keys: [a-z0-9_], unique per kind."""
     name = re.sub(r"[^a-z0-9_]", "_", "_".join(parts).lower())
@@ -64,6 +74,8 @@ def _cidr(where, value):
 
 
 def _network(seen, name, spec):
+    at = f"terraform-google: network {name}"
+    _warn_unknown(at, spec, "project", "routing_mode", "delete_default_routes_on_create", "mtu", "subnets", "nat", "firewall")
     subnets = spec.get("subnets") or {}
     if not subnets:
         raise _fail(f"network {name}", "subnets is required")
@@ -85,6 +97,9 @@ def _network(seen, name, spec):
     for sname in sorted(subnets):
         s = subnets[sname] or {}
         where = f"network {name} subnet {sname}"
+        _warn_unknown(f"{at} subnet {sname}", s, "region", "cidr", "private_google_access", "flow_logs", "secondary_ranges", "gke")
+        _warn_unknown(f"{at} subnet {sname} gke", s.get("gke") or {}, "pods", "services")
+        _warn_unknown(f"{at} subnet {sname} flow_logs", s.get("flow_logs") or {}, *FLOW_LOGS)
         for key in ("region", "cidr"):
             if not s.get(key):
                 raise _fail(where, f"{key} is required")
@@ -126,6 +141,8 @@ def _network(seen, name, spec):
             if cidr.overlaps(other):
                 raise _fail(f"network {name}", f"{label} {cidr} overlaps {other_label} {other}")
 
+    _warn_unknown(f"{at} nat", spec.get("nat") or {}, *NAT)
+    _warn_unknown(f"{at} firewall", spec.get("firewall") or {}, *FIREWALL)
     nat = {**NAT, **(spec.get("nat") or {})}
     if nat["enabled"]:
         if nat["source_ranges"] not in NAT_SOURCE_RANGES:
@@ -180,6 +197,7 @@ def _network(seen, name, spec):
 
 
 def _bucket(seen, key, spec):
+    _warn_unknown(f"terraform-google: bucket {key}", spec, "name", "location", *BUCKET)
     b = {**BUCKET, **spec}
     if not b.get("location"):
         raise _fail(f"bucket {key}", "location is required")
@@ -229,6 +247,7 @@ def main(input_params=None):
     config = inventory().parameters.get("generators", {}).get("terraform-google") or {}
     if not config.get("project"):
         raise _fail("generators.terraform-google", "project is required")
+    _warn_unknown("terraform-google", config, "project", "region", "default_labels", "network", "buckets")
     provider = {"project": config["project"]}
     for key in ("region", "default_labels"):
         if config.get(key):

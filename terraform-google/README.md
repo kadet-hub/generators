@@ -81,7 +81,7 @@ parameters:
 
 ## Inventory Contract
 
-All keys live under `parameters.generators.terraform-google`. A missing required key or an impossible value fails the compile with a `ValueError` naming the entry.
+All keys live under `parameters.generators.terraform-google`. A missing required key or an impossible value fails the compile with a `ValueError` naming the entry. An unknown key logs a warning.
 
 ### Provider
 

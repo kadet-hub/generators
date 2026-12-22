@@ -6,6 +6,7 @@ generator, including template rendering, dictionary merging, and component itera
 
 import base64
 import copy
+import logging
 from typing import Any, Generator, cast
 
 from box import Box
@@ -37,6 +38,8 @@ class _CurrentInventory:
 
 
 inv: Any = _CurrentInventory()
+
+logger = logging.getLogger(__name__)
 
 
 _OMEGACONF_TYPES: tuple[type, ...]
@@ -154,6 +157,13 @@ def merge(source: dict[str, Any], destination: dict[str, Any]) -> dict[str, Any]
             )
 
     return destination
+
+
+def warn_unknown_keys(where: str, config: dict[str, Any], known: Any) -> None:
+    """Log the keys of config that the generator does not know (K8S-39)."""
+    unknown = sorted(str(key) for key in config if key not in known)
+    if unknown:
+        logger.warning("%s: ignoring unknown keys %s", where, ", ".join(unknown))
 
 
 def read_file(path: str) -> str | bytes:

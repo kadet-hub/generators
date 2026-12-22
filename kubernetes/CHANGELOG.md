@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.0
+
+- An unknown key of a component, of `generators.kubernetes` or of an entry of `storage_classes`, `ingress_classes`, `runtime_classes`, `priority_classes`, `limit_ranges`, `resource_quotas` or `namespaces` logs a warning that names it, such as `components.web: ignoring unknown keys replica`. Before, it was ignored without a message.
+
+Rendered output is unchanged.
+
 ## 1.18.4
 
 - The PersistentVolume of a claim with `create_pv: true` gets the storage class, access modes and volume mode the claim renders. Before, it ignored `storage_class` and the claim's `spec`, so the two could not bind. Without `pv_capacity`, its capacity is the storage the claim requests, before it was empty. The volume still has no volume source, which the API requires. The volume no longer reads the claim's `storage_class_name`, which the claim itself never rendered. Set `storage_class`.
