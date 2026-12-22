@@ -682,7 +682,7 @@ changes. The inventory keeps referring to the plain name.
   empty value is `""`.
 
   - Test: `kubernetes/tests/test_components.py::test_null_and_boolean_env`, `::test_null_and_boolean_data`; fixture target `complete`
-  - Since: this change
+  - Since: #274
 
 ## Unknown keys
 
