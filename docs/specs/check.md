@@ -181,7 +181,7 @@ signatures with `freshclam`, or warns and scans with the shipped database.
     `gh api repos/kadet-hub/generators/collaborators/neat-bot/permission`
     reports `write`; `gh pr view 267 --json reviews` lists `neat-bot` as the
     only approval
-  - Since: #105 (CODEOWNERS), #108 (workflow), #278 (write access)
+  - Since: #105 (CODEOWNERS), #108 (workflow), #277 (write access)
 
 ## Schema licences
 
