@@ -169,17 +169,19 @@ signatures with `freshclam`, or warns and scans with the shipped database.
   own token when a pull request is opened, reopened or marked ready. It
   skips drafts, pull requests opened by bots, and pull requests from forks,
   whose token is read-only; on a fork the reviewer is requested by hand after
-  a look at it. `neat-bot` has read access only (terraform-homezone GHO-6a),
-  so CODEOWNERS, which requests a code owner only with write access, cannot
-  do it, and an approval by `neat-bot` does not count toward the one approval
-  the `main` ruleset requires. That approval comes from a person; UPD-5 keeps
-  `GITHUB_TOKEN` from giving it.
+  a look at it.
+
+  `neat-bot` has write access, so its approval counts as the one approval
+  the `main` ruleset requires, and a pull request can merge without an
+  approval by a person. #267 did. UPD-5 keeps `GITHUB_TOKEN` from giving
+  that approval.
 
   - Test: manual: on a new pull request the `request review` run succeeds and
     `gh pr view <n> --json reviewRequests` lists `neat-bot`;
     `gh api repos/kadet-hub/generators/collaborators/neat-bot/permission`
-    reports `read`
-  - Since: #105 (CODEOWNERS), #108 (workflow)
+    reports `write`; `gh pr view 267 --json reviews` lists `neat-bot` as the
+    only approval
+  - Since: #105 (CODEOWNERS), #108 (workflow), #278 (write access)
 
 ## Schema licences
 
