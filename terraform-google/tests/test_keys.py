@@ -34,7 +34,16 @@ def test_unknown_keys_warn():
                 "subnets": {"a": {"region": "r", "cidr": "10.0.0.0/24", "gke": {"pods": "10.1.0.0/16", "services": "10.2.0.0/20", "nodes": "x"}, "flow_logs": {"sampling": 1}, "private": True}},
             }
         },
-        "buckets": {"b": {"location": "EU", "public_access": "x"}},
+        "buckets": {
+            "b": {
+                "location": "EU",
+                "public_access": "x",
+                "lifecycle_rules": [
+                    {"action": {"type": "Delete"}, "condition": {"age": 1}},
+                    {"action": {"type": "Delete"}, "conditions": {"age": 365}},
+                ],
+            }
+        },
     }) == [
         "terraform-google: ignoring unknown keys zone",
         "terraform-google: network main: ignoring unknown keys cloud_nat",
@@ -44,6 +53,7 @@ def test_unknown_keys_warn():
         "terraform-google: network main nat: ignoring unknown keys enable",
         "terraform-google: network main firewall: ignoring unknown keys ssh",
         "terraform-google: bucket b: ignoring unknown keys public_access",
+        "terraform-google: bucket b lifecycle_rules[1]: ignoring unknown keys conditions",
     ]
 
 

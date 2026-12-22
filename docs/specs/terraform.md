@@ -21,8 +21,9 @@ the subnet ranges. Other behaviour moves in here when a change touches it.
   leftover keys compile today. terraform-aws has always failed the compile
   on an unknown key, and azurerm does so for a key of a security rule. Maps
   whose keys the user chooses, such as `tags`, `labels`, `iam` and
-  `secondary_ranges`, and values passed through to the provider, such as
-  `lifecycle_rules`, are not checked.
+  `secondary_ranges`, and the contents of `action` and `condition` in a
+  terraform-google `lifecycle_rules` entry, which are passed through to the
+  provider, are not checked.
 
   - Test: `terraform-azurerm/tests/test_keys.py`,
     `terraform-google/tests/test_keys.py`,

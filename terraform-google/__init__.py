@@ -216,6 +216,7 @@ def _bucket(seen, key, spec):
         bucket["labels"] = b["labels"]
     rules = []
     for i, rule in enumerate(b["lifecycle_rules"]):
+        _warn_unknown(f"terraform-google: bucket {key} lifecycle_rules[{i}]", rule, "action", "condition")
         if not (rule.get("action") or {}).get("type"):
             raise _fail(f"bucket {key} lifecycle_rules[{i}]", "action.type is required")
         condition = dict(rule.get("condition") or {})
