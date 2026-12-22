@@ -43,7 +43,7 @@ that way, and could not do the same for its Certificate.
   - Since: #178
 
 The unit tests need a target before the package loads, which `conftest.py`
-at the repository root registers (rabbitmq spec, DEC-1).
+at the repository root registers (rabbitmq spec, "Unit tests").
 
 ## Open questions
 

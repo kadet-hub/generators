@@ -52,7 +52,7 @@ recipe's names was rejected for the reason DEC-1 of the cloudnative-pg
 spec gives.
 
 The unit tests need a target before the package loads, which `conftest.py`
-at the repository root registers (rabbitmq spec, DEC-1).
+at the repository root registers (rabbitmq spec, "Unit tests").
 
 ## Implementation inventory
 
