@@ -156,9 +156,9 @@ gets is dropped without a message. The rejected options are in
   #284 gives the kubernetes generator the same rules for `env`, refs and
   `args` mappings. Without DKR-10, Compose got Python's words `None` and
   `True`, and one class gave its container different values on the cluster
-  and on the Docker host. A ref to an item that is left out takes the next entry with
-  a value for the key. It fails the compile if there is none, as a ref to a
-  missing key does (DKR-5).
+  and on the Docker host. A ref to an item that is left out takes the next
+  entry with a value for the key. It fails the compile if there is none, as
+  a ref to a missing key does (DKR-5).
 
   - Test: `docker/tests/test_compose.py::test_null_and_boolean`
   - Since: #285
