@@ -425,6 +425,9 @@ class GatewayRoute(k8s.Base):
     def body(self):
         super().body()
         route = self.kwargs.route
+        for key in ("headers", "method", "matches"):
+            if key in route:
+                raise ValueError(f"route {self.kwargs.name!r}: unsupported key {key!r} on a route")
 
         namespace = self.kwargs.namespace or get_namespace(route)
         if namespace:

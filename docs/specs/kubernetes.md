@@ -147,14 +147,15 @@ its Gateway needs no ReferenceGrant.
   GRPCRoute other than `type`, `service` and `method`, MUST fail the
   compile, naming the route, the match and the key. `matches` on a rule of
   a `tcp`, `tls` or `udp` route, and `headers` or `method` on a rule itself,
-  MUST fail the compile, naming the route. So MUST `backend.path` on a
-  `services` entry of type `grpc`, `tcp`, `tls` or `udp`.
+  MUST fail the compile, naming the route. So MUST `headers`, `method` or
+  `matches` on a route itself, on a `services` entry or on its `backend`, and
+  `backend.path` on a `services` entry of type `grpc`, `tcp`, `tls` or `udp`.
 
   The generator renders path matches and gRPC method matches. A dropped
   `headers` or `method` condition makes a route match more requests than
   its author wrote. Such a route goes in `generators.kubernetes.manifests`.
 
-  - Test: `kubernetes/tests/test_components.py::test_route_unsupported_match_fails`, `::test_gateway_service_path_needs_http`
+  - Test: `kubernetes/tests/test_components.py::test_route_unsupported_match_fails`, `::test_gateway_service_path_needs_http`, `::test_gateway_service_unsupported_match_fails`
   - Since: #273
 
 DEC-3: Routes to a Gateway outside the inventory get a section of their

@@ -401,6 +401,9 @@ def test_route_unknown_type_fails():
         assert message == f"route 'nextcloud': unknown type {route_type!r}, use http, grpc, tcp, tls or udp"
 
 
+MATCH_CONDITIONS = {"headers": {"x-canary": "1"}, "method": "GET", "matches": {"admin": {"value": "/admin"}}}
+
+
 def test_route_unsupported_match_fails():
     for route_type, match, key in (
         ("http", {"value": "/admin", "headers": {"x-canary": "1"}}, "headers"),
@@ -423,6 +426,9 @@ def test_route_unsupported_match_fails():
             rules = {"app": {key: value, **backend}}
             message = route_error({"routes": {"nextcloud": {**NEXTCLOUD_ROUTE, "type": route_type, "rules": rules}}})
             assert message == f"route 'nextcloud': unsupported key '{key}' on a rule"
+    for key, value in MATCH_CONDITIONS.items():
+        message = route_error({"routes": {"nextcloud": {**NEXTCLOUD_ROUTE, key: value}}})
+        assert message == f"route 'nextcloud': unsupported key '{key}' on a route"
 
 
 def gateway_service(**keys):
@@ -445,6 +451,16 @@ def test_gateway_service_path_needs_http():
         service = gateway_service(type=route_type, backend={"name": "web", "port": 80})
         out = routes({"gateways": {"public": {"services": {"web": service}}}})
         assert out["cloud/https-web-route-gw-routes"]["kind"] == kind
+
+
+def test_gateway_service_unsupported_match_fails():
+    backend = {"name": "web", "port": 80}
+    for route_type in ("http", "grpc"):
+        for key, value in MATCH_CONDITIONS.items():
+            for keys in ({key: value, "backend": backend}, {"backend": {**backend, key: value}}):
+                service = gateway_service(type=route_type, **keys)
+                message = route_error({"gateways": {"public": {"services": {"web": service}}}})
+                assert message.startswith(f"route 'https-web-route': unsupported key '{key}'"), message
 
 
 def test_gateway_issuers():

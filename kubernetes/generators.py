@@ -455,6 +455,11 @@ def _build_backend_route(
 ):
     """Build the HTTPS backend route (HTTP or gRPC) for an expanded gateway service."""
     backend = service_config.get("backend", {})
+    for key in ("headers", "method", "matches"):
+        if key in service_config or key in backend:
+            raise ValueError(
+                f"route 'https-{service_name}-route': unsupported key {key!r} on a services entry or its backend"
+            )
     route_type = "http" if service_config.get("type") is None else service_config["type"]
     rule = {
         "kind": backend.get("kind", "Service"),
