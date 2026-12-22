@@ -129,7 +129,8 @@ signatures with `freshclam`, or warns and scans with the shipped database.
   ask for. A push to `main` is not checked, because its version may be
   tagged while the run is still going.
 
-  - Test: `tools/test_new_version.py`
+  - Test: `.github/workflows/check.yml`, step for CHK-12; the script:
+    `tools/test_new_version.py`
   - Since: #283
 
 - CHK-13: Once a week the `check` workflow MUST check every generator on
