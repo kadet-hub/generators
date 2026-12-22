@@ -125,14 +125,17 @@ overwrite, so a key that cannot be checked is refused.
 ## Unknown keys
 
 - ESO-9: A key of `generators.external_secrets` that is similar to
-  `deny_cluster_scoped` or `namespace_key_prefix` but neither of them MUST
-  fail the compile, naming both.
+  `deny_cluster_scoped` or `namespace_key_prefix` but neither of them nor a
+  key of a section entry MUST fail the compile, naming both.
 
   These two settings refuse output that would reach secrets of others.
   `deny_cluster_scope: true`, without the last letter, compiled without a
   message and left the guard off. Similar means a ratio of at least 0.65 in
   Python's `difflib`, ignoring case, which finds missing, swapped and extra
   letters, camelCase, capitals and a missing word such as in `key_prefix`.
+  A key of a section entry is no misspelled guard: `cluster_store` at this
+  level is similar to `deny_cluster_scoped`, but only logs the warning of
+  ESO-10.
 
   - Test: `external-secrets/tests/test_push.py::test_misspelled_guard_fails`
   - Since: #280

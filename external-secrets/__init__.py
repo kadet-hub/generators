@@ -241,7 +241,7 @@ def main(input_params: dict | None = None) -> BaseObj:
     )
     known = {"namespace", *_GUARDS, *(section for section, *_ in sections)}
     for key in generator_config:
-        if key not in known and (guard := difflib.get_close_matches(str(key).lower(), _GUARDS, 1, 0.65)):
+        if key not in known | _SECRET_KEYS and (guard := difflib.get_close_matches(str(key).lower(), _GUARDS, 1, 0.65)):
             raise ValueError(f"external-secrets: unknown key '{key}', did you mean '{guard[0]}'?")
     _check_keys("external-secrets", generator_config, known)
 

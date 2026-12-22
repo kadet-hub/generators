@@ -172,6 +172,7 @@ def test_unknown_keys_warn():
     try:
         out = render(
             externalsecret={},
+            cluster_store="shared",
             secretstores={"backend": {"spec": {"provider": {"any": {}}}, "refresh_interval": "1h", "namespace": "b"}},
             clustersecretstores={"shared": {"spec": {"provider": {"any": {}}}, "namespace": "b"}},
             clusterexternalsecrets={"shared": {"store": "backend", "refresh_interval": "1h", "namespace": "b"}},
@@ -180,7 +181,7 @@ def test_unknown_keys_warn():
     finally:
         logger.removeHandler(handler)
     assert messages == [
-        "external-secrets: ignoring unknown keys externalsecret",
+        "external-secrets: ignoring unknown keys cluster_store, externalsecret",
         "external-secrets secretstores.backend: ignoring unknown keys refresh_interval",
         "external-secrets clustersecretstores.shared: ignoring unknown keys namespace",
         "external-secrets clusterexternalsecrets.shared: ignoring unknown keys namespace",
