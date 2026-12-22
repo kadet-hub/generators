@@ -79,6 +79,24 @@ def test_push_secret_cluster_generator_denied():
         assert out["a/db-ps"]["spec"]["selector"] == config["pushsecrets"]["db"]["spec"]["selector"]
 
 
+def test_external_secret_cluster_source_denied():
+    def entry(section, ref, kind):
+        item = {"secretKey": "x", "remoteRef": {"key": "k"}, "sourceRef": {ref: {"kind": kind, "name": "shared"}}}
+        # the first item is fine, so every item must be looked at
+        return {"store": "backend", "refresh_interval": "1h", "spec": {section: [{"extract": {"key": "k"}}, item]}}
+
+    for section, ref, kind, namespaced in (
+        ("data", "storeRef", "ClusterSecretStore", "SecretStore"),
+        ("dataFrom", "storeRef", "ClusterSecretStore", "SecretStore"),
+        ("dataFrom", "generatorRef", "ClusterGenerator", "Password"),
+    ):
+        denied = {"db": entry(section, ref, kind)}
+        message = error(deny_cluster_scoped=True, externalsecrets=denied)
+        assert message == f"external-secrets ExternalSecret 'db': {kind} reference denied by deny_cluster_scoped"
+        assert render(externalsecrets=denied)["a/db-es"]["spec"][section] == denied["db"]["spec"][section]
+        assert render(deny_cluster_scoped=True, externalsecrets={"db": entry(section, ref, namespaced)})
+
+
 def test_password():
     spec = {"length": 32, "symbols": 0, "noUpper": False, "allowRepeat": True, "encoding": "hex"}
     out = render(passwords={"hex": {"spec": spec}})

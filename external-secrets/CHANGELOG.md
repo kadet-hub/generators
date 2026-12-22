@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0
+
+**Breaking:** `deny_cluster_scoped` also fails the compile on an ExternalSecret with a `sourceRef` in `data` or `dataFrom` that names a ClusterSecretStore or a ClusterGenerator. Before, only `secretStoreRef` was checked, and such an item read from the cluster-wide store although the flag was on. To migrate, point the `sourceRef` to a SecretStore or a namespaced generator.
+
+Without the flag, rendered output is unchanged.
+
 ## 1.1.1
 
 Built for External Secrets Operator 2.15.0. The SecretStore and ClusterSecretStore schemas and CRDs reword the descriptions of the `nebiusmysterybox` provider fields for its new name, Nebius SecretStash. The field names are unchanged. The schemas and CRDs of ExternalSecret, ClusterExternalSecret, PushSecret and Password are unchanged. Validation and rendered output are unchanged.
