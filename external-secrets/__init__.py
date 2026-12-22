@@ -15,7 +15,7 @@ from kapitan.inputs.kadet import BaseObj, inventory
 from . import k8s
 
 
-__version__ = "1.1.2"
+__version__ = "1.2.0"
 
 logger = logging.getLogger(__name__)
 

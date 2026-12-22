@@ -11,7 +11,7 @@ using Kapitan's kadet input type. Supports Issuer, ClusterIssuer, Certificate,
 and trust-manager Bundle resources.
 """
 
-__version__ = "1.1.1"
+__version__ = "1.2.0"
 
 from kapitan.inputs.kadet import BaseObj, inventory
 
