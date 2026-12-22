@@ -235,7 +235,9 @@ def generate_resource_manifests(input_params):
         )
 
     for section, (_, _, suffix, namespaced, fields) in POLICY_SECTIONS.items():
-        known = {*fields, "name", "namespace", "labels", "annotations"}
+        known = {*fields, "name", "labels", "annotations"}
+        if namespaced:
+            known.add("namespace")
         if section in DEFAULT_CLASS_ANNOTATIONS:
             known.add("default")
         elif section == "namespaces":

@@ -130,12 +130,12 @@ overwrite, so a key that cannot be checked is refused.
 
   These two settings refuse output that would reach secrets of others.
   `deny_cluster_scope: true`, without the last letter, compiled without a
-  message and left the guard off. Similar means a ratio of at least 0.7 in
-  Python's `difflib`, which finds missing, swapped and extra letters,
-  camelCase and a missing word.
+  message and left the guard off. Similar means a ratio of at least 0.65 in
+  Python's `difflib`, ignoring case, which finds missing, swapped and extra
+  letters, camelCase, capitals and a missing word such as in `key_prefix`.
 
   - Test: `external-secrets/tests/test_push.py::test_misspelled_guard_fails`
-  - Since: #275
+  - Since: #280
 
 - ESO-10: Any other key the generator does not know MUST log a warning that
   names it and where it is, in `generators.external_secrets` and in an entry
@@ -143,9 +143,10 @@ overwrite, so a key that cannot be checked is refused.
 
   It is a warning because inventories with leftover keys compile today. The
   content of `spec` is not checked here, the resource schemas cover it.
+  `namespace` is unknown in an entry of a cluster-scoped kind, which has none.
 
   - Test: `external-secrets/tests/test_push.py::test_unknown_keys_warn`
-  - Since: #275
+  - Since: #280
 
 ## Open questions
 

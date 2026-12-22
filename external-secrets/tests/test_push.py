@@ -155,8 +155,8 @@ def test_same_name_in_two_namespaces():
 
 def test_misspelled_guard_fails():
     for guard, keys in (
-        ("deny_cluster_scoped", ("deny_cluster_scope", "deny_clusterscoped", "denyClusterScoped", "deny_cluster_scoped_")),
-        ("namespace_key_prefix", ("namespace_prefix", "namespace_key_prefx", "namespaceKeyPrefix")),
+        ("deny_cluster_scoped", ("deny_cluster_scope", "deny_clusterscoped", "denyClusterScoped", "deny_cluster_scoped_", "DENY_CLUSTER_SCOPED")),
+        ("namespace_key_prefix", ("namespace_prefix", "namespace_key_prefx", "namespaceKeyPrefix", "key_prefix")),
     ):
         for key in keys:
             message = error(**{key: True}, pushsecrets={"db": push("a/db")})
@@ -172,7 +172,9 @@ def test_unknown_keys_warn():
     try:
         out = render(
             externalsecret={},
-            secretstores={"backend": {"spec": {"provider": {"any": {}}}, "refresh_interval": "1h"}},
+            secretstores={"backend": {"spec": {"provider": {"any": {}}}, "refresh_interval": "1h", "namespace": "b"}},
+            clustersecretstores={"shared": {"spec": {"provider": {"any": {}}}, "namespace": "b"}},
+            clusterexternalsecrets={"shared": {"store": "backend", "refresh_interval": "1h", "namespace": "b"}},
             pushsecrets={"db": {**push("a/db"), "refreshInterval": "2h", "labels": {"any": "x"}}},
         )
     finally:
@@ -180,6 +182,8 @@ def test_unknown_keys_warn():
     assert messages == [
         "external-secrets: ignoring unknown keys externalsecret",
         "external-secrets secretstores.backend: ignoring unknown keys refresh_interval",
+        "external-secrets clustersecretstores.shared: ignoring unknown keys namespace",
+        "external-secrets clusterexternalsecrets.shared: ignoring unknown keys namespace",
         "external-secrets pushsecrets.db: ignoring unknown keys refreshInterval",
     ]
     assert out["a/db-ps"]["spec"]["refreshInterval"] == "1h"

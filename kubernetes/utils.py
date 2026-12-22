@@ -228,6 +228,8 @@ def get_components() -> Generator[tuple[str, Any], None, None]:
                 if component_type in resource_defaults:
                     merge(resource_defaults[component_type], component)
 
+                if component.get("name", name) != name:
+                    warn_unknown_keys(f"components.{name}", {"name": name}, ())
                 component.name = name
                 # Wrap OmegaConf DictConfig in Box for consistent attribute access
                 if _OMEGACONF_TYPES and isinstance(component, _OMEGACONF_TYPES):

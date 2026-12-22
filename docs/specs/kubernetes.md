@@ -682,11 +682,13 @@ changes. The inventory keeps referring to the plain name.
   replica. It is a warning because components may hold keys for other
   tools. Keys below these levels, such as those of a port or a probe, are
   not checked. A key that a `default_config` sets counts for every
-  component. The component keys are listed in the code, and the unit test
-  compares the list with the README table and with the keys the code reads.
+  component. `namespace` is unknown in an entry of a cluster-scoped kind, and
+  so is a component's `name` that differs from its key, which replaces it.
+  The component keys are listed in the code, and the unit test renders
+  components that set the documented keys and expects no warning.
 
-  - Test: `kubernetes/tests/test_components.py::test_unknown_keys_warn`, `::test_component_keys_are_complete`; fixture targets `minimal` and `complete` compile without the warning
-  - Since: #275
+  - Test: `kubernetes/tests/test_components.py::test_unknown_keys_warn`, `::test_known_keys_do_not_warn`; fixture targets `minimal` and `complete` compile without the warning
+  - Since: #280
 
 ## RBAC for one workload
 

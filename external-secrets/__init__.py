@@ -57,7 +57,7 @@ def _convert_to_dict(obj: Any) -> Any:
 
 # Settings that refuse output; a misspelled one must not be ignored (ESO-9).
 _GUARDS = ("deny_cluster_scoped", "namespace_key_prefix")
-_ENTRY_KEYS = {"name", "namespace", "labels", "annotations", "spec"}
+_ENTRY_KEYS = {"name", "labels", "annotations", "spec"}
 _SECRET_KEYS = _ENTRY_KEYS | {"store", "cluster_store", "refresh_interval", "allow_default_refresh"}
 
 
@@ -241,7 +241,7 @@ def main(input_params: dict | None = None) -> BaseObj:
     )
     known = {"namespace", *_GUARDS, *(section for section, *_ in sections)}
     for key in generator_config:
-        if key not in known and (guard := difflib.get_close_matches(str(key), _GUARDS, 1, 0.7)):
+        if key not in known and (guard := difflib.get_close_matches(str(key).lower(), _GUARDS, 1, 0.65)):
             raise ValueError(f"external-secrets: unknown key '{key}', did you mean '{guard[0]}'?")
     _check_keys("external-secrets", generator_config, known)
 
@@ -250,7 +250,8 @@ def main(input_params: dict | None = None) -> BaseObj:
             config = config or {}
             name = config.get("name", key)
             plain = kind.endswith("SecretStore") or kind == "Password"
-            _check_keys(f"external-secrets {section}.{key}", config, _ENTRY_KEYS if plain else _SECRET_KEYS)
+            entry_keys = (_ENTRY_KEYS if plain else _SECRET_KEYS) | ({"namespace"} if namespaced else set())
+            _check_keys(f"external-secrets {section}.{key}", config, entry_keys)
             if not namespaced and generator_config.get("deny_cluster_scoped"):
                 raise _error(
                     kind, name, "cluster-scoped kind denied by deny_cluster_scoped"

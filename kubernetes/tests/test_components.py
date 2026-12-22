@@ -2,7 +2,6 @@
 
 import base64
 import logging
-import re
 import tempfile
 from pathlib import Path
 
@@ -11,7 +10,6 @@ from box import Box
 from .. import utils
 from ..base import Container, Workload
 from ..generators import (
-    COMPONENT_KEYS,
     _build_rbac_bundle,
     _build_scaling_bundle,
     _build_service_bundle,
@@ -995,52 +993,151 @@ def test_binary_file_in_config_map_fails():  # K8S-37
         raise AssertionError("a ConfigMap with a binary file compiled")
 
 
-class Messages(logging.Handler):
-    """The messages logged by the generator while it is open."""
-
-    def __enter__(self):
-        self.messages = []
-        logging.getLogger(utils.__package__).addHandler(self)
-        return self.messages
-
-    def __exit__(self, *_):
-        logging.getLogger(utils.__package__).removeHandler(self)
-
-    def emit(self, record):
-        self.messages.append(record.getMessage())
+def unknown_keys(components, **settings):
+    """The unknown-key messages of a compile with these components, and its component manifests."""
+    messages = []
+    handler = logging.Handler()
+    handler.emit = lambda record: messages.append(record.getMessage())
+    logger = logging.getLogger(utils.__package__)
+    logger.addHandler(handler)
+    previous = utils.inventory
+    # One inventory for all functions, as in a compile: they write into it.
+    inventory = Box(parameters={"generators": {"kubernetes": settings}, "components": components}, default_box=True)
+    utils.inventory = lambda: inventory
+    try:
+        generate_resource_manifests({})
+        out = generate_component_manifests({}).root
+        generate_chainsaw_asserts({})
+    finally:
+        utils.inventory = previous
+        logger.removeHandler(handler)
+    return [m for m in messages if "ignoring unknown keys" in m], out
 
 
 def test_unknown_keys_warn():  # K8S-39
-    settings = {
-        "storage_class": {},
-        "storage_classes": {"fast": {"provisioner": "x", "reclaimPolicy": "Retain", "default": True}},
-        "namespaces": {"shop": {"labels": {}, "in_own_directory": True}},
-    }
-    comp = component(replica=3, livenessProbe={}, replicas=2, resources={"limits": {"any": 1}})
-    del comp["name"]
-    previous = utils.inventory
-    utils.inventory = lambda: Box(parameters={"generators": {"kubernetes": settings}, "components": {"web": comp}}, default_box=True)
-    try:
-        with Messages() as messages:
-            generate_resource_manifests({})
-            deployment = generate_component_manifests({}).root["demo/web-deploy"][0].to_dict()
-    finally:
-        utils.inventory = previous
-    assert [m for m in messages if "unknown" in m] == [
+    messages, out = unknown_keys(
+        {"web": component(name="shop", replica=3, livenessProbe={}, replicas=2, resources={"limits": {"any": 1}})},
+        storage_class={},
+        storage_classes={"fast": {"provisioner": "x", "reclaimPolicy": "Retain", "default": True, "namespace": "demo"}},
+        resource_quotas={"compute": {"hard": {"any": 1}, "namespace": "demo"}},
+        namespaces={"shop": {"labels": {}, "in_own_directory": True, "namespace": "demo"}},
+    )
+    assert messages == [
         "generators.kubernetes: ignoring unknown keys storage_class",
-        "generators.kubernetes.storage_classes.fast: ignoring unknown keys reclaimPolicy",
+        "generators.kubernetes.storage_classes.fast: ignoring unknown keys namespace, reclaimPolicy",
+        "generators.kubernetes.namespaces.shop: ignoring unknown keys namespace",
+        "components.web: ignoring unknown keys name",
         "components.web: ignoring unknown keys livenessProbe, replica",
     ]
-    assert deployment["spec"]["replicas"] == 2
+    assert out["demo/web-deploy"][0].to_dict()["spec"]["replicas"] == 2
 
 
-def test_component_keys_are_complete():  # K8S-39
-    generator = Path(utils.__file__).parent
-    code = "\n".join(path.read_text() for path in generator.glob("*.py"))
-    read = set(re.findall(r'component(?:\.get\(\s*|\[)"(\w+)"', code)) | set(re.findall(r'"(\w+)" in component', code))
-    table = (generator / "README.md").read_text().split("| Area | Keys |")[1].split("\n\n")[0]
-    while (shorter := re.sub(r"\([^()]*\)", "", table)) != table:
-        table = shorter
-    documented = {key.split(".")[0] for key in re.findall(r"`([\w.]+)`", table)}
-    assert len(read) > 70 and len(documented) > 80
-    assert (read | documented) - COMPONENT_KEYS == set()
+def test_known_keys_do_not_warn():  # K8S-39: the component keys of the README
+    rules = [{"apiGroups": [""], "resources": ["pods"], "verbs": ["get"]}]
+    webhook = {"name": "any.example.com", "clientConfig": {"service": {"path": "/"}}, "rules": []}
+    script = {"data": {"any": {"value": "x"}}}
+    web = component(
+        enabled=True,
+        application="shop",
+        globals={"deployment": {}},
+        replicas=2,
+        workload_name="web-main",
+        update_strategy={"type": "Recreate"},
+        revision_history_limit=1,
+        min_ready_seconds=1,
+        deployment_progress_deadline_seconds=60,
+        labels={"any": "x"},
+        annotations={"any": "x"},
+        pod_labels={"any": "x"},
+        pod_annotations={"any": "x"},
+        recommended_labels=True,
+        pull_policy="Always",
+        command=["/web"],
+        args=["-v"],
+        env={"ANY": "x"},
+        env_from={"any": [{"secretRef": {"name": "x"}}]},
+        healthcheck={"readiness": {"type": "http", "port": "http", "path": "/"}},
+        resources={"limits": {"memory": "1Gi"}},
+        lifecycle={"preStop": {"exec": {"command": ["x"]}}},
+        security_context={"runAsUser": 1},
+        volume_mounts={"tmp": {"mount_path": "/tmp"}},
+        tty=True,
+        stdin=True,
+        working_dir="/",
+        additional_containers={"side": {"image": "x/side:1.0"}},
+        init_containers={"init": {"image": "x/init:1.0"}},
+        volumes={"tmp": {"emptyDir": {}}},
+        service_account={"create": True},
+        automount_service_account_token=True,
+        enable_service_links=False,
+        image_pull_secrets=[{"name": "x"}],
+        dns_policy="ClusterFirst",
+        grace_period=1,
+        restart_policy="Always",
+        node_selector={"any": "x"},
+        tolerations=[{"operator": "Exists"}],
+        affinity={},
+        topology_spread_constraints=[{"maxSkew": 1, "topologyKey": "x", "whenUnsatisfiable": "DoNotSchedule"}],
+        prefer_pods_in_different_nodes=True,
+        prefer_pods_in_different_zones=True,
+        prefer_pods_in_node_with_expression={"key": "x", "operator": "Exists"},
+        priority_class_name="x",
+        resource_claims=[{"name": "x"}],
+        host_network=False,
+        host_pid=False,
+        host_ipc=False,
+        share_process_namespace=True,
+        security_profile="restricted",
+        read_only_root_filesystem=True,
+        workload_security_context={"fsGroup": 1},
+        network_policies={"any": {"ingress": []}},
+        config_maps={"config": script},
+        secrets={"secret": script},
+        service={},
+        additional_services={"web-extra": {}},
+        role={"rules": rules},
+        cluster_role={"rules": rules},
+        roleRef={"apiGroup": "rbac.authorization.k8s.io", "kind": "ClusterRole", "name": "view"},
+        subject=[{"kind": "ServiceAccount", "name": "x", "namespace": "demo"}],
+        hpa={"min_replicas": 1, "max_replicas": 2},
+        pdb_min_available=1,
+        auto_pdb=True,
+        vpa="Off",
+        persistent_volumes={"any": {"capacity": {"storage": "1Gi"}, "access_modes": ["ReadWriteOnce"]}},
+        persistent_volume_claims={"any": {"storage": "1Gi"}},
+        webhooks=[webhook],
+        validating_webhooks=[webhook],
+        webhook_annotations={"any": "x"},
+        webhook_labels={"any": "x"},
+        webhook_ca_injected=True,
+        webhook_configuration_name="x",
+        validating_webhook_configuration_name="x",
+        api_service={"group": "any.example.com", "version": "v1", "insecure_skip_tls_verify": True},
+        backend_config={"timeoutSec": 1},
+        service_monitors={"any": {}},
+        prometheus_rules={"any": {}},
+    )
+    db = component(
+        type="statefulset",
+        statefulset_service_name="x",
+        pod_management_policy="Parallel",
+        volume_claims={"data": {"spec": {}}},
+        volume_claim_name_label=False,
+    )
+    report = component(
+        type="job",
+        schedule="0 3 * * *",
+        backoff_limit=1,
+        completions=1,
+        parallelism=1,
+        active_deadline_seconds=1,
+        ttl_seconds_after_finished=1,
+        concurrency_policy="Forbid",
+        suspend=False,
+        starting_deadline_seconds=1,
+    )
+    for comp in (web, db, report):
+        del comp["name"]
+    messages, out = unknown_keys({"web": web, "db": db, "report": report})
+    assert messages == []
+    assert {"demo/web-deploy", "demo/db-sts", "demo/report-cj"} <= set(out)

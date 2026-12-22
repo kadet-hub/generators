@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.0
+## 1.19.0
 
 - An unknown key of a component, of `generators.kubernetes` or of an entry of `storage_classes`, `ingress_classes`, `runtime_classes`, `priority_classes`, `limit_ranges`, `resource_quotas` or `namespaces` logs a warning that names it, such as `components.web: ignoring unknown keys replica`. Before, it was ignored without a message.
 
