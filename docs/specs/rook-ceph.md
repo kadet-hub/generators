@@ -18,10 +18,9 @@ its key.
 - RK-1: Two entries that render the same output file MUST fail the compile,
   naming the file.
 
-  The file name holds the name, the kind and, for a namespaced kind, the
-  namespace, so such entries are one object in the cluster. Before, the
-  later entry replaced the earlier one, and its pool, filesystem or user was
-  never created.
+  The file name holds the namespace, the name and the kind, so such entries
+  are one object in the cluster. Before, the later entry replaced the
+  earlier one, and its pool, filesystem or user was never created.
 
   - Test: `rook-ceph/tests/test_names.py::test_same_name_fails`,
     `::test_same_name_in_two_namespaces`
