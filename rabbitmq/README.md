@@ -69,6 +69,8 @@ The generator leaves operator defaults out: RabbitmqCluster `replicas: 1`, `pers
 | `users.<name>.permissions.<permission>` | Permission with `userReference: {name: <name>}` (or `user`/`user_reference` from the entry), `vhost` and `read_permission`, `write_permission`, `configure_permission` as `permissions.read`, `.write`, `.configure`; users in one namespace cannot share a permission name |
 | `vhosts.<name>.cluster_reference` | `rabbitmqClusterReference`; string or dict |
 
+An entry here that renders the same User, Permission or Vhost as an entry of the top-level `user`, `permission` or `vhost` section fails the compile.
+
 A Permission references the User emitted from its entry by `userReference`, because without `secret_name` the operator [generates a random username](https://github.com/rabbitmq/messaging-topology-operator/blob/v1.20.6/internal/controller/user_controller.go); `user: <RabbitMQ username>` or `user_reference` on the permission entry wins. Credentials Secrets for `secret_name` come from External Secrets or a Kapitan ref, not from this generator. Since Messaging Topology Operator 1.20.5 such a Secret needs `password` or `passwordHash` next to `username`. A User whose RabbitMQ username is its name, with a generated password, sets `spec.usernameFromMeta: true` in a `user.<name>` entry instead ([user examples](https://github.com/rabbitmq/messaging-topology-operator/tree/v1.20.6/docs/examples/users)).
 
 ### `secrets` and `configs`
