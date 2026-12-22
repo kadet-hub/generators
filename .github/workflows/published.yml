@@ -32,7 +32,8 @@ jobs:
       - name: Set the status (PUB-1, PUB-2)
         shell: bash # with pipefail
         run: |
-          new=$(python3 tools/published.py "$RUNNER_TEMP/index.json" 2>"$RUNNER_TEMP/missing.md" | jq -cS .)
+          new=$(python3 tools/published.py "$RUNNER_TEMP/index.json" 2>"$RUNNER_TEMP/missing.md" | jq -cS .) \
+            || { cat "$RUNNER_TEMP/missing.md" >&2; exit 1; }
           { jq -r .description <<<"$new"; echo; cat "$RUNNER_TEMP/missing.md"; } | tee -a "$GITHUB_STEP_SUMMARY"
           old=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/status" \
             --jq '.statuses[] | select(.context == "published") | {state, description}' | jq -cS .)

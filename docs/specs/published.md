@@ -22,8 +22,11 @@ run asks again every hour instead.
 - PUB-1: On every push to `main` and every hour, the `published` workflow
   MUST set the commit status `published` on the newest commit of `main`.
   It is `success` when the registry's index lists the newest `CHANGELOG.md`
-  version of every generator and none of them is yanked, otherwise
-  `pending`.
+  version of every generator, otherwise `pending`.
+
+  The newest version is the whole text of the first `## ` heading. A
+  heading with more than the version in it, such as a date, therefore
+  counts as missing.
 
   The description counts the missing versions and names the one that waits
   longest. The job summary lists all of them. An older commit keeps the

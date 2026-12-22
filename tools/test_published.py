@@ -36,8 +36,8 @@ class Published(unittest.TestCase):
         self.git("add", "-A")
         self.git("commit", "-qm", "x", at=at)
 
-    def status(self, now, yanked=None, **versions):
-        index = {"generators": {g: {v: {"yanked": yanked} for v in vs} for g, vs in versions.items()}}
+    def status(self, now, **versions):
+        index = {"generators": {g: {v: {} for v in vs} for g, vs in versions.items()}}
         missing = published.missing(index, self.root)
         return missing, published.status(missing, 2, now)
 
@@ -62,10 +62,14 @@ class Published(unittest.TestCase):
         self.assertEqual([m[1:] for m in missing], [("alpha", "1.1.0"), ("beta", "0.2.0")])
         self.assertEqual(status["state"], "failure")
 
-    def test_new_and_yanked_generators_are_missing(self):
+    def test_unexpected_heading_does_not_fall_through_to_an_older_version(self):
+        self.release("alpha", ["1.1.0 (2027-01-15)", "1.0.0"], START + HOUR)
+        missing, status = self.status(START + HOUR, alpha=["1.1.0", "1.0.0"], beta=["0.1.0"])
+        self.assertEqual(missing, [(START + HOUR, "alpha", "1.1.0 (2027-01-15)")])
+        self.assertEqual(status["state"], "pending")
+
+    def test_new_generator_is_missing(self):
         self.assertEqual([m[1] for m in self.status(START, alpha=["1.0.0"])[0]], ["beta"])
-        yanked = self.status(START, yanked={"reason": "broken"}, alpha=["1.0.0"], beta=["0.1.0"])[0]
-        self.assertEqual([m[1] for m in yanked], ["alpha", "beta"])
 
     def test_this_repository(self):
         # every generator has a version heading that git history knows

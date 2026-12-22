@@ -19,15 +19,14 @@ LIMIT = 24 * 60 * 60
 
 
 def missing(index, root=ROOT):
-    """(time it came to main, generator, version) of every newest version the index lacks or yanked, oldest first."""
+    """(time it came to main, generator, version) of every newest version the index lacks, oldest first."""
     found = []
     for manifest in root.glob("*/kapitan-generator.yaml"):
         name = manifest.parent.name
-        version = re.search(r"^## (\S+)$", (manifest.parent / "CHANGELOG.md").read_text(), re.M)[1]
-        entry = index["generators"].get(name, {}).get(version)
-        if entry is None or entry["yanked"]:
+        version = re.search(r"^## (.*)$", (manifest.parent / "CHANGELOG.md").read_text(), re.M)[1]
+        if version not in index["generators"].get(name, {}):
             log = ["git", "-C", root, "log", "--first-parent", "--format=%ct", f"-S## {version}\n", "--", f"{name}/CHANGELOG.md"]
-            added = subprocess.run(log, check=True, capture_output=True, text=True).stdout.split()[-1]
+            added = subprocess.run(log, check=True, stdout=subprocess.PIPE, text=True).stdout.split()[-1]
             found.append((int(added), name, version))
     return sorted(found)
 
