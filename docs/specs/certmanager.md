@@ -54,7 +54,7 @@ that way, and could not do the same for its Certificate.
 
   - Test: `certmanager/tests/test_names.py::test_same_name_fails`,
     `::test_same_name_in_two_namespaces`
-  - Since: this change
+  - Since: #272
 
 The unit tests need a target before the package loads, which `conftest.py`
 at the repository root registers (rabbitmq spec, "Unit tests").

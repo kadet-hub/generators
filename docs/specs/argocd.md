@@ -144,7 +144,7 @@ render such a rule.
 
   - Test: `argocd/tests/test_names.py::test_same_name_fails`,
     `::test_same_name_in_two_namespaces`
-  - Since: this change
+  - Since: #272
 
 ## Kapitan config management plugin
 

@@ -20,11 +20,12 @@ its key.
 
   The file name holds the name, the kind and, for a namespaced kind, the
   namespace, so such entries are one object in the cluster. Before, the
-  later entry replaced the earlier one and its pool, filesystem or user was never created.
+  later entry replaced the earlier one, and its pool, filesystem or user was
+  never created.
 
   - Test: `rook-ceph/tests/test_names.py::test_same_name_fails`,
     `::test_same_name_in_two_namespaces`
-  - Since: this change
+  - Since: #272
 
 ## Open questions
 
