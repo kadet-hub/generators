@@ -48,7 +48,7 @@ Every entry accepts these keys:
 | Key | Description |
 |---|---|
 | `spec` | The resource `spec`, passed through. Required for Certificates and Bundles; Issuers and ClusterIssuers need `spec` or `letsencrypt`. |
-| `name` | Overrides the map key in `metadata.name` and in the output key. Two entries that render the same output file fail the compile. |
+| `name` | Overrides the map key in `metadata.name` and in the output key. |
 | `namespace` | Certificate, Issuer and `ca_issuers` only. ClusterIssuer and Bundle are cluster-scoped; a Bundle selects its target namespaces in `spec.target.namespaceSelector`. |
 | `type` | Entries without `type` or with `type: certmanager` render; any other value skips the entry, for resources managed elsewhere. |
 | `labels`, `annotations` | Added to the resource's `metadata`; a `ca_issuers` entry adds them to all three resources. Every resource also gets the label `name: <metadata.name>`, which `labels` can override. |
@@ -75,7 +75,7 @@ The Certificate goes to `namespace`, default `cert-manager`: a ClusterIssuer rea
 
 Controller defaults are not emitted: `duration` 90 days, renewal at two thirds of the lifetime, `revisionHistoryLimit: 1`, the default key usages and an RSA 2048 key for leaf certificates ([Certificate resource](https://cert-manager.io/docs/usage/certificate/#reissuance-triggered-by-expiry-renewal)).
 
-The compile fails with `ValueError: certmanager ...` when an entry lacks `spec` (or `letsencrypt` for issuers), `letsencrypt` is neither `production` nor `staging`, or a `ca_issuers` resource has the same output key as another entry.
+The compile fails with a `ValueError` starting with `certmanager` when an entry lacks `spec` (or `letsencrypt` for issuers), `letsencrypt` is neither `production` nor `staging`, or two entries render the same output file.
 
 ### Example
 

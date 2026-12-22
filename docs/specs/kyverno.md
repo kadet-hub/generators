@@ -12,8 +12,8 @@ names. Other behaviour moves in here when a change touches it.
 
 ## Resource names
 
-Every entry renders one policy, exception or cleanup policy, named after its `name` or else
-its key.
+Every entry renders one policy, exception or cleanup policy, named after
+its `name` or else its key.
 
 - KYV-1: Two entries that render the same output file MUST fail the compile,
   naming the file.
@@ -36,4 +36,4 @@ None.
 | Item | Value |
 |---|---|
 | Resource names | `kyverno/__init__.py` (`_new_output`) |
-| Unit tests | `kyverno/tests/test_names.py` with `conftest.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider kyverno/tests` (bytecode in the tree fails SEC-5) |
+| Unit tests | `kyverno/tests/test_names.py` and `kyverno/tests/test_match_kinds.py` with `conftest.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider kyverno/tests` (bytecode in the tree fails SEC-5) |
