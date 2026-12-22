@@ -639,7 +639,7 @@ changes. The inventory keeps referring to the plain name.
   The fixtures leave `create_pv` out for that reason.
 
   - Test: `kubernetes/tests/test_components.py::test_bound_volume_matches_claim`
-  - Since: #282
+  - Since: #281
 
 ## Schedule of a component
 
@@ -651,7 +651,7 @@ changes. The inventory keeps referring to the plain name.
   `replicas` and `selector` the API does not accept there.
 
   - Test: `kubernetes/tests/test_components.py::test_schedule_needs_job`; fixture target `complete`
-  - Since: #282
+  - Since: #281
 
 ## Binary files
 
@@ -665,7 +665,7 @@ changes. The inventory keeps referring to the plain name.
   cannot go there. Text files render as before.
 
   - Test: `kubernetes/tests/test_components.py::test_binary_file_in_secret`, `::test_binary_file_in_config_map_fails`
-  - Since: #282
+  - Since: #281
 
 ## RBAC for one workload
 
