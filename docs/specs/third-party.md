@@ -66,11 +66,12 @@ the group's `sources.yaml` entry.
 No generator directory holds a LICENSE. The registry gate accepts the one
 at the repository root (QA-1), and since kadet-hub/registry#418, merged on
 2026-10-30, the registry build adds it to the root of every artefact
-(PUB-15). The registry never rebuilds a published version (PUB-2), so the
-artefacts of versions published before carry no licence text. Each of them
-declares Apache-2.0, whose section 4(a) requires a copy of the licence with
-every redistribution. Only a new version ships the LICENSE. Its tree needs
-no change beyond the version and the CHANGELOG entry.
+(registry PUB-15). The registry never rebuilds a published version
+(registry PUB-2), so the artefacts of versions published before carry no
+licence text. Each of them declares Apache-2.0, whose section 4(a) requires
+a copy of the licence with every redistribution. Only a new version ships
+the LICENSE. Its tree needs no change beyond the version and the CHANGELOG
+entry.
 
 - TP-3: The artefact of every generator's latest version MUST contain the
   repository's `LICENSE` at its root.
@@ -97,5 +98,5 @@ None.
 |---|---|
 | MPL-2.0 groups | `rabbitmq/schemas/rabbitmq.com`, `talos/schemas/core` (`*_v1alpha1.json`), `terraform-{aws,azurerm,google,opentelekomcloud}/schemas/terraform` |
 | MIT groups | `k3d/schemas/k3d.io` |
-| Generator licence | `LICENSE` at the repository root, added to the artefact by the registry's `release/build.py` (PUB-15) |
+| Generator licence | `LICENSE` at the repository root, added to the artefact by the registry's `release/build.py` (registry PUB-15) |
 | Upstream NOTICE carried | `prometheus-operator/schemas/monitoring.coreos.com`, `kyverno/schemas/kyverno.io`, `kyverno/schemas/policies.kyverno.io`, `multus/schemas/k8s.cni.cncf.io`, `crossplane/schemas/aws.m.upbound.io`, `rabbitmq/schemas/rabbitmq.com` |

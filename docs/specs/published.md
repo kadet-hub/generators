@@ -28,22 +28,29 @@ run asks again every hour instead.
   heading with more than the version in it, such as a date, therefore
   counts as missing.
 
-  The description counts the missing versions and names the one that waits
-  longest. The job summary lists all of them. An older commit keeps the
-  status it had when the next one was merged. The workflow writes a status
-  only when it differs from the current one, because GitHub accepts 1000
-  per commit and context, which hourly writes reach after 41 days.
+  The description counts the generators whose newest version is missing and
+  names the version that waits longest (PUB-2). The job summary lists each
+  of these generators with its oldest unpublished version. An older
+  commit keeps the status it had when the next one was merged. The workflow
+  writes a status only when it differs from the current one, because GitHub
+  accepts 1000 per commit and context, which hourly writes reach after 41
+  days.
 
   - Test: `tools/test_published.py`; manual: dispatch the workflow and
     compare the job summary with the index
   - Since: #274
 
-- PUB-2: When a version has been missing for more than 24 hours, the
-  status MUST be `failure` and the run MUST fail.
+- PUB-2: When the newest version of a generator is missing and its oldest
+  unpublished version has been on `main` for more than 24 hours, the status
+  MUST be `failure` and the run MUST fail.
 
-  The time counts from the commit on `main` that added the version's
-  heading to `CHANGELOG.md`, so later merges do not restart it. The run
-  then fails every hour until the version is published.
+  The oldest unpublished version is the lowest `CHANGELOG.md` heading above
+  the newest version in the index, or the lowest of all headings when the
+  index does not list the generator. The time counts from the commit on
+  `main` that added this heading, so neither a later merge nor a later
+  version of the same generator restarts it. The run then fails every hour
+  until the newest version is published. A version that was skipped by then
+  no longer counts.
 
   - Test: `tools/test_published.py`
   - Since: #274
@@ -69,6 +76,6 @@ None.
 
 | Item | Value |
 |---|---|
-| Comparison | `tools/published.py <index.json>`, prints state and description as JSON, the missing versions on stderr |
+| Comparison | `tools/published.py <index.json>`, prints state and description as JSON, the generators with a missing version on stderr |
 | Workflow | `.github/workflows/published.yml`, push to `main`, hourly at minute 23, `workflow_dispatch`; `statuses: write` |
 | Index | latest release `index-<serial>` of kadet-hub/registry: `index.json`, `index.json.sigstore.json` |

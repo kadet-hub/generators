@@ -4,7 +4,8 @@
 Usage: tools/published.py <index.json>
 
 Needs git and the full history. Prints state and description as JSON, and
-the generators whose newest version is missing in the index on stderr.
+the generators whose newest version is missing in the index on stderr,
+each with its oldest unpublished version.
 """
 
 import json
@@ -19,12 +20,15 @@ LIMIT = 24 * 60 * 60
 
 
 def missing(index, root=ROOT):
-    """(time it came to main, generator, version) of every newest version the index lacks, oldest first."""
+    """(time it came to main, generator, version) of each generator's oldest unpublished version, oldest first."""
     found = []
     for manifest in root.glob("*/kapitan-generator.yaml"):
         name = manifest.parent.name
-        version = re.search(r"^## (.*)$", (manifest.parent / "CHANGELOG.md").read_text(encoding="utf-8"), re.MULTILINE)[1]
-        if version not in index["generators"].get(name, {}):
+        versions = re.findall(r"^## (.*)$", (manifest.parent / "CHANGELOG.md").read_text(encoding="utf-8"), re.MULTILINE)
+        published = index["generators"].get(name, {})
+        if versions[0] not in published:
+            waiting = next((i for i, v in enumerate(versions) if v in published), len(versions))
+            version = versions[waiting - 1]
             log = ["git", "-C", root, "log", "--first-parent", "--format=%ct", f"-S## {version}\n", "--", f"{name}/CHANGELOG.md"]
             added = subprocess.run(log, check=True, stdout=subprocess.PIPE, text=True).stdout.split()[-1]
             found.append((int(added), name, version))

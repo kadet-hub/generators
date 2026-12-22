@@ -30,10 +30,10 @@ recent example.
 
 A change to the code or the rendered output also
 
-- adds a heading `## <version>` for the new version, without a date, at
-  the top of the generator's `CHANGELOG.md`, which the registry gate
-  requires for every release (PUB-1). The entries say whether output
-  changes for inventories that do not use the change.
+- adds a heading `## <version>` for the new version, without a date
+  (PUB-1), at the top of the generator's `CHANGELOG.md`, which the registry
+  gate requires for every release. The entries say whether output changes
+  for inventories that do not use the change.
 - documents a new key in the generator's `README.md`.
 - sets the key in a fixture target under `tests/fixtures`, usually
   `complete`, so that `./check` compiles it and validates the output
@@ -117,4 +117,4 @@ After the merge the maintainer tags the release `<generator>-v<version>`
 and proposes it in kadet-hub/registry, whose gate checks the generator
 again before the release is published. The commit status `published` on
 `main` turns green once every newest version is published, and fails when
-one is still missing after 24 hours (PUB-1, PUB-2).
+a generator has waited for that for more than 24 hours (PUB-1, PUB-2).

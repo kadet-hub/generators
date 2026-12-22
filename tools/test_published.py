@@ -63,14 +63,28 @@ class Published(unittest.TestCase):
         self.assertEqual(status["state"], "failure")
         self.assertIn("longest: alpha 1.1.0 since", status["description"])
 
+    def test_a_later_version_of_the_generator_does_not_restart_the_time(self):
+        self.release("alpha", ["1.1.0", "1.0.0"], START + HOUR)
+        self.release("alpha", ["1.2.0", "1.1.0", "1.0.0"], START + 24 * HOUR)
+        missing, status = self.status(START + 26 * HOUR, alpha=["1.0.0"], beta=["0.1.0"])
+        self.assertEqual(missing, [(START + HOUR, "alpha", "1.1.0")])
+        self.assertEqual(status["state"], "failure")
+        self.assertEqual(self.status(START + 26 * HOUR, alpha=["1.2.0", "1.0.0"], beta=["0.1.0"])[1]["state"], "success")
+
     def test_unexpected_heading_does_not_fall_through_to_an_older_version(self):
         self.release("alpha", ["1.1.0 (2027-01-15)", "1.0.0"], START + HOUR)
         missing, status = self.status(START + HOUR, alpha=["1.1.0", "1.0.0"], beta=["0.1.0"])
         self.assertEqual(missing, [(START + HOUR, "alpha", "1.1.0 (2027-01-15)")])
         self.assertEqual(status["state"], "pending")
 
-    def test_new_generator_is_missing(self):
-        self.assertEqual([m[1] for m in self.status(START, alpha=["1.0.0"])[0]], ["beta"])
+    def test_new_generator_counts_from_its_oldest_version(self):
+        self.release("beta", ["0.2.0", "0.1.0"], START + HOUR)
+        self.assertEqual(self.status(START + HOUR, alpha=["1.0.0"])[0], [(START, "beta", "0.1.0")])
+
+    def test_changelog_without_a_version_is_an_error(self):
+        self.release("alpha", [], START + HOUR)
+        with self.assertRaises(IndexError):
+            self.status(START + HOUR, alpha=["1.0.0"], beta=["0.1.0"])
 
     def test_this_repository(self):
         # every generator has a version heading that git history knows
