@@ -148,8 +148,9 @@ gets is dropped without a message. The rejected options are in
 
 - DKR-10: An `env` entry, and a `secrets` or `config_maps` item, that is
   `null` or has the value `null` MUST be left out. A boolean in `env`,
-  `command`, `args` and in a value read by DKR-5 MUST render as `true` or
-  `false`. A `null` item in a list of `command` or `args` MUST fail the
+  `command`, `args`, `healthcheck.readiness.command` and in a value read by
+  DKR-5 MUST render as `true` or `false`. A `null` item in a list of
+  `command`, `args` or `healthcheck.readiness.command` MUST fail the
   compile. A whole `null` value of an `args` mapping is left out (DKR-3).
 
   The kubernetes generator does the same since 2.0.0 for `env`, refs and

@@ -133,12 +133,18 @@ def test_null_and_boolean():
         config_maps={"c": {"data": {"LOG": {"value": True}, "GONE": None}}},
         command=["/bin/app", False],
         args=[True, "True"],
+        healthcheck={"readiness": {"type": "command", "command": ["check", True]}},
     )
     assert out["environment"] == {"DEBUG": "true", "EMPTY": "", "TLS": "false", "LOG": "true"}
     assert (out["entrypoint"], out["command"]) == (["/bin/app", "false"], ["true", "True"])
+    assert out["healthcheck"]["test"] == ["CMD", "check", "true"]
     fails("args.port has a null item", args={"port": ["--port", None]})
     fails("args has a null item", args=["--port", None])
     fails("command has a null item", command=["/bin/app", None])
+    fails(
+        "healthcheck.readiness.command has a null item",
+        healthcheck={"readiness": {"type": "command", "command": ["pg_isready", "-U", None]}},
+    )
     for item in (None, {"value": None}):
         fails(
             "env.TLS: no secrets entry has string_data.TLS",

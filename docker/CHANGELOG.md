@@ -5,9 +5,9 @@
 Breaking for `compose.yml`: `null` and booleans render as in the kubernetes generator 2.0.0, so a component gets the same values on the cluster and on the Docker host.
 
 - An `env` entry that is `null` is left out. Before, it rendered the word `None`.
-- `true` and `false` in `env`, `command`, `args`, `secrets` and `config_maps` render in lower case. Before, they rendered as `True` and `False`. Quote the value (`"True"`) if the program needs the old spelling.
+- `true` and `false` in `env`, `command`, `args`, `healthcheck.readiness.command`, `secrets` and `config_maps` render in lower case. Before, they rendered as `True` and `False`. Quote the value (`"True"`) if the program needs the old spelling.
 - An item of `secrets` or `config_maps` that is `null` or has the value `null` is left out. An `env` entry that refers to it fails the compile.
-- A `null` item in a list of `command` or `args` fails the compile. Before, it rendered the word `None`.
+- A `null` item in a list of `command`, `args` or `healthcheck.readiness.command` fails the compile. Before, it rendered the word `None`.
 
 Use it together with the kubernetes generator 2.0.0. The Dockerfile output is unchanged.
 

@@ -130,6 +130,8 @@ def _healthcheck(name, probes):
         extra = sorted(set(probe) - PROBE)
         if extra or not isinstance(probe.get("command"), list):
             _fail(name, ", ".join(f"healthcheck.readiness.{k}" for k in extra) or "healthcheck.readiness.command other than a list")
+        if None in probe["command"]:  # DKR-10
+            raise ValueError(f"components.{name}: healthcheck.readiness.command has a null item")
         # The kubernetes generator's defaults; probes are not expanded by Kubernetes.
         out = {
             "test": ["CMD", *(_text(a) for a in probe["command"])],
