@@ -91,9 +91,10 @@ signatures with `freshclam`, or warns and scans with the shipped database.
   No other file under `.github/` reaches `./check` or the unit tests of a
   generator. It only runs the tests of `tools/`. The other workflows scan
   images, update schemas, request reviews and set the `published` status.
-  Until this change any file there checked all 38 generators. #185 and #135 changed `images.yml` and no other workflow,
-  and their runs took 24 and 31 minutes. `conftest.py` sets the target
-  that the unit tests run from the repository root import with (CHK-10).
+  Until this change any file there checked all 38 generators. #185 and
+  #135 changed `images.yml` and no other workflow, and their runs took 24
+  and 31 minutes. `conftest.py` sets the target that the unit tests run
+  from the repository root import with (CHK-10).
 
   What a pull request changes is the diff between the merge commit that
   `actions/checkout` checks out and its first parent, the `main` commit
@@ -102,8 +103,7 @@ signatures with `freshclam`, or warns and scans with the shipped database.
   request behind `main` it is older, and the diff against it also holds
   everything `main` changed since, up to every generator when that
   touches `check` or `check.yml` (#142). A push to `main` diffs against
-  `github.event.before`. The tests of `tools/upstream.py` use the same
-  base.
+  `github.event.before`. The tests of `tools/` use the same base.
 
   - Test: manual: the job log names the generators it checks
     (`generators: ...`); on a pull request behind `main` only those the

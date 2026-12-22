@@ -70,8 +70,8 @@ The tests of `ocm` and `mutate` run from their own directory, and those of
 `opentelemetry-operator` and `external-secrets` need
 `--import-mode=importlib`, as their spec or test file says.
 
-A change to `tools/` or `.github/` also runs the tests of the upstream
-tool, as CI does:
+For a change to `tools/` or `.github/`, also run the tests of `tools/`, as
+CI does:
 
 ```sh
 uv run --with pyyaml==6.0.3 python3 -m unittest discover -s tools
