@@ -33,7 +33,7 @@ run asks again every hour instead.
 
   - Test: `tools/test_published.py`; manual: dispatch the workflow and
     compare the job summary with the index
-  - Since: this change
+  - Since: #274
 
 - PUB-2: When a version has been missing for more than 24 hours, the
   status MUST be `failure` and the run MUST fail.
@@ -43,7 +43,7 @@ run asks again every hour instead.
   then fails every hour until the version is published.
 
   - Test: `tools/test_published.py`
-  - Since: this change
+  - Since: #274
 
 - PUB-3: The workflow MUST verify the index with `gh attestation verify`
   against the registry's `release.yml` on `main` before it reads it. A run
@@ -56,7 +56,7 @@ run asks again every hour instead.
 
   - Test: manual: `gh attestation verify` as in the workflow passes on the
     release's `index.json` and fails after a byte of it is changed
-  - Since: this change
+  - Since: #274
 
 ## Open questions
 
