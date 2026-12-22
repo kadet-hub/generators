@@ -146,6 +146,20 @@ gets is dropped without a message. The rejected options are in
     `manual:` the compiled fixture target `compose` holds hashed ref tags
   - Since: #183
 
+- DKR-10: An `env` entry, and a `secrets` or `config_maps` item, that is
+  `null` or has the value `null` MUST be left out. A boolean in `env`,
+  `command`, `args` and in a value read by DKR-5 MUST render as `true` or
+  `false`.
+
+  The kubernetes generator does the same since 2.0.0. Before, Compose got
+  Python's words `None` and `True`, and one class gave its container
+  different values on the cluster and on the Docker host. A ref to an item
+  that is left out fails the compile, as a ref to a missing key does
+  (DKR-5).
+
+  - Test: `docker/tests/test_compose.py::test_null_and_boolean`
+  - Since: this change
+
 ## Health check
 
 - DKR-6: `healthcheck.readiness` with `type: command` MUST render as
@@ -260,7 +274,7 @@ Miniflux healthy behind its published port, was shown once by hand
 
 | Item | Value |
 |---|---|
-| Compose rendering | `docker/compose.py` (`render`, DKR-2 to DKR-9), called from `main` in `docker/__init__.py` (DKR-1) |
+| Compose rendering | `docker/compose.py` (`render`, DKR-2 to DKR-10), called from `main` in `docker/__init__.py` (DKR-1) |
 | Fixture | `docker/tests/fixtures`, target `compose` (Miniflux and PostgreSQL), with the refs it reads in `refs/fixture/` |
 | Golden | `docker/tests/golden/compose.yml` |
 | Unit tests | `docker/tests/test_compose.py` with `conftest.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider docker/tests` (bytecode in the tree fails SEC-5) |
