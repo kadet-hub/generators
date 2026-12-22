@@ -73,7 +73,7 @@ can fix.
 
   - Test: manual: dispatch the workflow; the issue lists the images with a
     critical count in the job summary, and a second run leaves it unchanged
-  - Since: this change
+  - Since: #277
 
 ## Updates
 

@@ -123,7 +123,7 @@ signatures with `freshclam`, or warns and scans with the shipped database.
   last changed its cron line.
 
   - Test: manual: the job log of a scheduled run names every generator
-  - Since: this change
+  - Since: #277
 
 - CHK-14: actionlint and zizmor MUST pass on `.github/` when a pull request
   or a push to `main` changes it.
@@ -134,7 +134,7 @@ signatures with `freshclam`, or warns and scans with the shipped database.
 
   - Test: manual: a workflow with an unquoted variable in `run` fails
     actionlint, and one with an action pinned by tag only fails zizmor
-  - Since: this change
+  - Since: #277
 
 - CHK-11: A newer commit of a pull request MUST cancel the `check` run of
   its older commit. A run on a push to `main` MUST NOT be cancelled.
