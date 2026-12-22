@@ -29,11 +29,11 @@ def test_position_in_sorted_order():
 
 
 def test_newbits_index_and_cidr():
-    subnets = {"a": {"newbits": 4, "index": 15}, "b": {"cidr": "10.1.20.0/28"}, "c": {"newbits": 2, "index": 0}}
+    subnets = {"a": {"newbits": 4, "index": 15}, "b": {"cidr": "10.1.20.0/28"}, "c": {"newbits": 2, "index": 2}}
     assert ranges(subnets, "10.1.16.0/20") == {
         "a": ("10.1.31.0/24", "10.1.31.1"),
         "b": ("10.1.20.0/28", "10.1.20.1"),
-        "c": ("10.1.16.0/22", "10.1.16.1"),
+        "c": ("10.1.24.0/22", "10.1.24.1"),
     }
 
 

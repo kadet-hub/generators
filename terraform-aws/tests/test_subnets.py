@@ -32,9 +32,9 @@ def test_default_offsets():
 
 
 def test_newbits_and_offsets():
-    # /20 plus 4 bits: 16 blocks of /24, the last two are private
-    out = ranges("10.1.16.0/20", ("a", "b"), subnet_newbits=4, public_offset=3, private_offset=14)
-    assert [cidr for _, cidr in out.values()] == ["10.1.19.0/24", "10.1.20.0/24", "10.1.30.0/24", "10.1.31.0/24"]
+    # /20 plus 6 bits: 64 blocks of /26, the last two are private
+    out = ranges("10.1.16.0/20", ("a", "b"), subnet_newbits=6, public_offset=3, private_offset=62)
+    assert [cidr for _, cidr in out.values()] == ["10.1.16.192/26", "10.1.17.0/26", "10.1.31.128/26", "10.1.31.192/26"]
 
 
 def test_private_only():
