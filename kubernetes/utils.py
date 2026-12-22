@@ -176,6 +176,11 @@ def read_file(path: str) -> str | bytes:
             return f.read()
 
 
+def to_text(value: Any) -> str:
+    """A value as the text an app expects: true and false as YAML writes them (K8S-38)."""
+    return str(value).lower() if isinstance(value, bool) else str(value)
+
+
 def encode_string(unencoded_string: str) -> str:
     """Base64 encode a string.
 

@@ -8,7 +8,7 @@ from typing import Any, cast
 
 from kapitan.inputs.kadet import BaseObj
 
-from .utils import _convert_to_dict, get_namespace, inv, j2, merge, read_file
+from .utils import _convert_to_dict, get_namespace, inv, j2, merge, read_file, to_text
 
 
 logger = logging.getLogger(__name__)
@@ -486,6 +486,8 @@ class SharedConfig:
             has_source = False
             if "value" in spec:
                 value = spec.get("value")
+                if value is not None:
+                    value = to_text(value)
                 has_source = True
             if "template" in spec:
                 value = j2(spec.get("template"), spec.get("values", {}))
@@ -498,7 +500,8 @@ class SharedConfig:
                     f"data entry '{key}' needs one of 'value', 'template' or 'file'"
                 )
 
-            self.add_item(key, value, request_encode=encode, stringdata=stringdata)
+            if value is not None:
+                self.add_item(key, value, request_encode=encode, stringdata=stringdata)
 
     def add_string_data(self, string_data, encode=False):
         stringdata = True
@@ -508,6 +511,8 @@ class SharedConfig:
             has_source = False
             if "value" in spec:
                 value = spec.get("value")
+                if value is not None:
+                    value = to_text(value)
                 has_source = True
             if "template" in spec:
                 value = j2(spec.get("template"), spec.get("values", {}))
@@ -520,7 +525,8 @@ class SharedConfig:
                     f"string_data entry '{key}' needs one of 'value', 'template' or 'file'"
                 )
 
-            self.add_item(key, value, request_encode=encode, stringdata=stringdata)
+            if value is not None:
+                self.add_item(key, value, request_encode=encode, stringdata=stringdata)
 
     def versioning(self):
         keys_of_interest = ["data", "binaryData", "stringData"]
@@ -578,8 +584,8 @@ class Container(BaseObj):
                         else:  # an object of the component itself, see add_volumes_for_objects
                             ref["name"] = self.get_detailed_name(container.get(objects, {}), value, ref_type)
                 self.root.env += [{"name": name, "valueFrom": value}]
-            else:
-                self.root.env += [{"name": name, "value": str(value)}]
+            elif value is not None:
+                self.root.env += [{"name": name, "value": to_text(value)}]
         # using envFrom
         for name, ref_items in sorted(container.get("env_from", {}).items()):
             for ref in ref_items:

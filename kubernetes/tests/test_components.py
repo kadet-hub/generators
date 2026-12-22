@@ -993,6 +993,29 @@ def test_binary_file_in_config_map_fails():  # K8S-37
         raise AssertionError("a ConfigMap with a binary file compiled")
 
 
+def test_null_and_boolean_env():  # K8S-38
+    env = {"PROXY": None, "DEBUG": True, "CACHE": False, "EMPTY": "", "WORKERS": 4, "WORD": "True"}
+    rendered = Container(name="web", container={"image": "x/web:1.0", "env": env}).root.to_dict()["env"]
+    assert rendered == [
+        {"name": "DEBUG", "value": "true"},
+        {"name": "CACHE", "value": "false"},
+        {"name": "EMPTY", "value": ""},
+        {"name": "WORKERS", "value": "4"},
+        {"name": "WORD", "value": "True"},
+    ]
+
+
+def test_null_and_boolean_data():  # K8S-38
+    entries = {"proxy": {"value": None}, "debug": {"value": True}, "cache": {"value": False}, "workers": {"value": 4}}
+    text = {"debug": "true", "cache": "false", "workers": "4"}
+    [config] = resources({"configs": {"app": {"data": entries}}}).values()
+    assert config["data"] == text
+    [secret] = resources({"secrets": {"app": {"data": entries}}}).values()
+    assert secret["data"] == {key: base64.b64encode(value.encode()).decode() for key, value in text.items()}
+    [secret] = resources({"secrets": {"app": {"string_data": entries}}}).values()
+    assert secret["stringData"] == text
+
+
 def unknown_keys(components, **settings):
     """The unknown-key messages of a compile with these components, and its component manifests."""
     messages = []

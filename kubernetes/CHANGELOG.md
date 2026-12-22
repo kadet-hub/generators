@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.0.0
+
+Breaking: `null` and booleans render differently in `env` and in `data` and `string_data` of ConfigMaps and Secrets, on components and standalone.
+
+- `null` leaves the entry out. Before, `env` and `data` rendered the word `None`, and `string_data` rendered `null`. Set `""` for an empty value.
+- `true` and `false` render in lower case, as most programs expect them. Before, they rendered as `True` and `False`. Quote the value (`"True"`) if the program needs the old spelling, which some Python programs do.
+- Numbers and booleans in `string_data` render as text. Before, they rendered unquoted, which the API rejects.
+
+Before the update, look for unquoted booleans and `null` in these places. A `versioned` ConfigMap or Secret with such a value gets a new hash, so its pods restart. A `configMapKeyRef` or `secretKeyRef` to an entry that is `null` no longer finds its key.
+
 ## 1.19.0
 
 - An unknown key of a component, of `generators.kubernetes` or of an entry of `storage_classes`, `ingress_classes`, `runtime_classes`, `priority_classes`, `limit_ranges`, `resource_quotas` or `namespaces` logs a warning that names it, such as `components.web: ignoring unknown keys replica`. Before, it was ignored without a message.
