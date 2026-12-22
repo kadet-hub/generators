@@ -30,10 +30,10 @@ recent example.
 
 A change to the code or the rendered output also
 
-- adds a heading for the new version at the top of the generator's
-  `CHANGELOG.md`, which the registry gate requires for every release. The
-  entries say whether output changes for inventories that do not use the
-  change.
+- adds a heading `## <version>` for the new version, without a date, at
+  the top of the generator's `CHANGELOG.md`, which the registry gate
+  requires for every release (PUB-1). The entries say whether output
+  changes for inventories that do not use the change.
 - documents a new key in the generator's `README.md`.
 - sets the key in a fixture target under `tests/fixtures`, usually
   `complete`, so that `./check` compiles it and validates the output
@@ -103,9 +103,10 @@ one, although no check enforces it.
 
 The first workflow run of a new contributor waits until a maintainer
 approves it. The `check` workflow then runs `./check` for every generator
-the pull request changes, and for all of them when `check` or `.github/`
-changes (CHK-4). `check` is the required status check, and the branch has
-to be up to date with `main` before the merge.
+the pull request changes, and for all of them when `check`, `conftest.py`
+or `.github/workflows/check.yml` changes (CHK-4). `check` is the required
+status check, and the branch has to be up to date with `main` before the
+merge.
 
 `neat-bot`, a review bot with read access, reviews every pull request. On
 a fork a maintainer requests it after a first look (CHK-6). Its approval

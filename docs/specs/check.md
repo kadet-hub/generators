@@ -89,11 +89,11 @@ signatures with `freshclam`, or warns and scans with the shipped database.
   `conftest.py` or `.github/workflows/check.yml` changes.
 
   No other file under `.github/` reaches `./check` or a unit test. The
-  other workflows build images, update schemas and request reviews. Until
-  this change any file there checked all 38 generators. #185 and #135
-  changed `images.yml` and no other workflow, and their runs took 24 and
-  31 minutes. `conftest.py` sets the target that the unit tests run from
-  the repository root import with (CHK-10).
+  other workflows scan images, update schemas, request reviews and set the
+  `published` status. Until this change any file there checked all 38
+  generators. #185 and #135 changed `images.yml` and no other workflow,
+  and their runs took 24 and 31 minutes. `conftest.py` sets the target
+  that the unit tests run from the repository root import with (CHK-10).
 
   What a pull request changes is the diff between the merge commit that
   `actions/checkout` checks out and its first parent, the `main` commit
