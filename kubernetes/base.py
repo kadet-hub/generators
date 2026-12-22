@@ -712,7 +712,10 @@ class Container(BaseObj):
             for key, value in args.items():
                 if isinstance(value, dict):
                     raise ValueError(f"{name}: args.{key} must be a string or a list, not a mapping")
-                listed += [to_text(v) for v in (value if isinstance(value, list) else [value]) if v is not None]
+                if isinstance(value, list) and None in value:
+                    raise ValueError(f"{name}: args.{key} must not have a null item")
+                if value is not None:
+                    listed += [to_text(v) for v in value] if isinstance(value, list) else [to_text(value)]
             args = listed
         if args:
             self.root.args = args

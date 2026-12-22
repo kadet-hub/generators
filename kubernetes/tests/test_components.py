@@ -1017,9 +1017,18 @@ def test_null_and_boolean_data():  # K8S-38
 
 
 def test_null_and_boolean_args():  # K8S-4, K8S-38
-    assert args({"debug": True, "cache": ["--cache", False], "dropped": None, "word": "True", "partial": ["-v", None]}) == [
-        "true", "--cache", "false", "True", "-v",
+    assert args({"debug": True, "cache": ["--cache", False], "dropped": None, "word": "True"}) == [
+        "true", "--cache", "false", "True",
     ]
+
+
+def test_args_mapping_null_list_item_fails():  # K8S-4
+    try:
+        args({"ns": ["--leader-election-namespace", None], "v": "--v=2"})
+    except ValueError as e:
+        assert "web: args.ns" in str(e), str(e)
+    else:
+        raise AssertionError("no ValueError")
 
 
 def test_null_entry():  # K8S-38

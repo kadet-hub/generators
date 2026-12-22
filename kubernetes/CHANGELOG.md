@@ -6,7 +6,7 @@ Breaking: `null` and booleans render differently in `env`, in `args` mappings an
 
 - `null` leaves the entry out. Before, `env` and `data` rendered the word `None`, and `string_data` rendered `null`. Set `""` for an empty value. In `data` and `string_data`, `KEY: null` works next to `KEY: {value: null}`; before, it failed the compile.
 - `true` and `false` render in lower case, as most programs expect them. Before, they rendered as `True` and `False`. Quote the value (`"True"`) if the program needs the old spelling, which some Python programs do.
-- `args` mappings follow the same rules: booleans render in lower case, and a `null` item of a list value is left out.
+- `args` mappings follow the same rules: booleans render in lower case. A `null` item in a list value fails the compile; before, it rendered as `None`.
 - Numbers and booleans in `string_data` render as text. Before, they rendered unquoted, which the API rejects.
 
 Before the update, look for unquoted booleans and `null` in these places. A `versioned` ConfigMap or Secret with such a value gets a new hash, so its pods restart. A `configMapKeyRef` or `secretKeyRef` to an entry that is `null` no longer finds its key, and neither does an `items` entry of the ConfigMap or Secret. Without `name`, a reference on a component with several ConfigMaps or Secrets now takes the next one that has the key, or fails the compile.
