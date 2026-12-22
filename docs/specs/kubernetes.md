@@ -659,8 +659,8 @@ changes. The inventory keeps referring to the plain name.
 
 - K8S-37: A file from `directory` or `file` that is not UTF-8 text MUST
   render in a Secret as base64 in `data`, with `string_data`,
-  `use_tesoro` and `b64_encode: false` too. In a ConfigMap it MUST fail the compile, naming the
-  ConfigMap and the key.
+  `use_tesoro` and `b64_encode: false` too. In a ConfigMap it MUST fail
+  the compile, naming the ConfigMap and the key.
 
   A Java keystore is such a file. Before, reading it failed the compile
   without naming the file. `stringData` holds text only, so a binary file
