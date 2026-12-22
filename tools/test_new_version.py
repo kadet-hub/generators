@@ -50,12 +50,33 @@ class NewVersion(unittest.TestCase):
 
     def test_change_without_a_new_version_fails(self):
         self.write("alpha/__init__.py", "x = 1\n")
-        self.assertEqual(self.check(), (1, "CHK-12: alpha changed, but its newest version 1.0.0 is already tagged\n"))
+        self.assertEqual(self.check(), (1, "CHK-12: alpha changed, but its newest version 1.0.0 is already in the base or tagged\n"))
 
     def test_change_with_a_new_version_passes(self):
         self.write("alpha/__init__.py", "x = 1\n")
         self.changelog("alpha", "1.0.1", "1.0.0")
         self.assertEqual(self.check(), (0, ""))
+
+    def test_untagged_version_of_the_base_is_not_new(self):
+        self.changelog("alpha", "1.1.0", "1.0.0")
+        self.commit()
+        self.write("alpha/__init__.py", "x = 1\n")
+        self.assertEqual(self.check(), (1, "CHK-12: alpha changed, but its newest version 1.1.0 is already in the base or tagged\n"))
+        self.write("alpha/__init__.py", "x = 2\n")
+        self.changelog("alpha", "1.1.1", "1.1.0", "1.0.0")
+        self.assertEqual(self.check(), (0, ""))
+
+    def test_tagged_version_missing_in_the_base_is_not_new(self):
+        self.git("tag", "alpha-v1.0.1")
+        self.changelog("alpha", "1.0.1", "1.0.0")
+        self.assertEqual(self.check(), (1, "CHK-12: alpha changed, but its newest version 1.0.1 is already in the base or tagged\n"))
+
+    def test_only_a_readme_change_alone_needs_no_version(self):
+        self.write("alpha/README.md", "x\n")
+        self.assertEqual(self.check(), (0, ""))
+        self.write("alpha/README.md", "y\n")
+        self.write("alpha/__init__.py", "x = 1\n")
+        self.assertEqual(self.check(), (1, "CHK-12: alpha changed, but its newest version 1.0.0 is already in the base or tagged\n"))
 
     def test_tests_and_files_outside_generators_need_no_version(self):
         self.write("alpha/tests/test_x.py", "x = 1\n")

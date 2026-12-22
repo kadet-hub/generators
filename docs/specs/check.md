@@ -116,19 +116,21 @@ signatures with `freshclam`, or warns and scans with the shipped database.
     this change
 
 - CHK-12: A pull request that changes a generator outside its `tests/`
-  MUST fail the `check` workflow unless the newest version in the
-  generator's `CHANGELOG.md` is a plain `<major>.<minor>.<patch>` without
-  a release tag.
+  and `README.md` MUST fail the `check` workflow unless the newest version
+  in the generator's `CHANGELOG.md` is a plain `<major>.<minor>.<patch>`
+  that differs from the newest version in the base and has no release tag.
 
   A tagged version cannot change any more, so a change merged without a
-  new version never reached a consumer, and nothing said so. The README
-  ships with the generator and counts. The pull requests of the `upstream`
-  workflow and of Renovate fail until the reviewer has added the version,
-  which UPD-14 and IMG-3 already ask for. A push to `main` is not checked,
-  because its version may be tagged while the run is still going.
+  new version never reached a consumer, and nothing said so. An untagged
+  version in the base does not count as new, because it can be tagged
+  between the check and the merge. A README change alone ships with the next
+  release. The pull requests of the `upstream` workflow and of Renovate fail
+  until the reviewer has added the version, which UPD-14 and IMG-3 already
+  ask for. A push to `main` is not checked, because its version may be
+  tagged while the run is still going.
 
   - Test: `tools/test_new_version.py`
-  - Since: #274
+  - Since: #283
 
 - CHK-13: Once a week the `check` workflow MUST check every generator on
   `main`.

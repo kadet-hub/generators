@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# CHK-12: a generator that changed outside its tests/ since <base> has a new
-# version in its CHANGELOG.md, one without a release tag.
+# CHK-12: a generator that changed outside its tests/ and README.md since
+# <base> has a new version in its CHANGELOG.md, one that is neither the newest
+# in <base> nor has a release tag.
 #
 # Usage: tools/new-version <base>
 # Needs: git with the release tags. Prints violations; exits 1 on any.
@@ -8,15 +9,17 @@ set -euo pipefail
 cd -- "$(dirname -- "$0")/.."
 status=0
 fail() { echo "CHK-12: $1"; status=1; }
+newest() { git grep -hm1 '^## ' "$1" -- "$generator/CHANGELOG.md" || true; }
 
 for manifest in */kapitan-generator.yaml; do
   generator=${manifest%/*}
-  git diff --quiet "$1" HEAD -- "$generator" ":!$generator/tests" && continue
-  version=$(sed -n '/^## /{s///p;q}' "$generator/CHANGELOG.md")
+  git diff --quiet "$1" HEAD -- "$generator" ":!$generator/tests" ":!$generator/README.md" && continue
+  version=$(newest HEAD)
+  version=${version#"## "}
   if [[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
     fail "$generator/CHANGELOG.md starts with '$version', not with a version"
-  elif git rev-parse -q --verify "refs/tags/$generator-v$version" >/dev/null; then
-    fail "$generator changed, but its newest version $version is already tagged"
+  elif [[ "## $version" == "$(newest "$1")" ]] || git rev-parse -q --verify "refs/tags/$generator-v$version" >/dev/null; then
+    fail "$generator changed, but its newest version $version is already in the base or tagged"
   fi
 done
 
