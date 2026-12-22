@@ -1,7 +1,7 @@
 # Gate check
 
 Status: As-built
-Code: `check`, `.github/workflows/check.yml`, `.github/workflows/request-review.yml`
+Code: `check`, `tools/new-version`, `.github/workflows/check.yml`, `.github/workflows/request-review.yml`
 Verified against: main @ fbe8c39
 
 ## Problem and decision
