@@ -338,7 +338,7 @@ def _expand_gateway_services(gateway_name, gateway_config):
         namespace = service_config.get("namespace") or _default_namespace()
         http_redirect = service_config.get("http_redirect", True)
         # Route type: 'http' (default) or 'grpc'
-        route_type = service_config.get("type") or "http"
+        route_type = "http" if service_config.get("type") is None else service_config["type"]
 
         # Upstream CEL rejects a Terminate listener without certificateRefs.
         if not service_config.get("tls_secret"):
@@ -455,7 +455,7 @@ def _build_backend_route(
 ):
     """Build the HTTPS backend route (HTTP or gRPC) for an expanded gateway service."""
     backend = service_config.get("backend", {})
-    route_type = service_config.get("type") or "http"
+    route_type = "http" if service_config.get("type") is None else service_config["type"]
     rule = {
         "kind": backend.get("kind", "Service"),
         "name": backend.get("name"),
@@ -468,6 +468,10 @@ def _build_backend_route(
         rule["matches"] = {
             "root-path": {"type": "PathPrefix", "value": backend.get("path", "/")}
         }
+    elif route_type in GatewayRoute.ROUTE_KINDS and backend.get("path") is not None:
+        raise ValueError(
+            f"route 'https-{service_name}-route': backend.path needs type http, not {route_type!r}"
+        )
     return {
         "type": route_type,
         "listener": listener_name,

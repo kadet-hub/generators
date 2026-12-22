@@ -430,11 +430,21 @@ def gateway_service(**keys):
 
 
 def test_gateway_service_type():
-    message = route_error({"gateways": {"public": {"services": {"web": gateway_service(type="HTTP")}}}})
-    assert message.startswith("route 'https-web-route': unknown type 'HTTP'"), message
+    for route_type in ("HTTP", ""):
+        message = route_error({"gateways": {"public": {"services": {"web": gateway_service(type=route_type)}}}})
+        assert message.startswith(f"route 'https-web-route': unknown type {route_type!r}"), message
     out = routes({"gateways": {"public": {"services": {"web": gateway_service(type=None)}}}})
     route = out["cloud/https-web-route-gw-routes"]
     assert route["spec"]["rules"][0]["matches"] == [{"path": {"type": "PathPrefix", "value": "/admin"}}]
+
+
+def test_gateway_service_path_needs_http():
+    for route_type, kind in (("grpc", "GRPCRoute"), ("tcp", "TCPRoute"), ("tls", "TLSRoute"), ("udp", "UDPRoute")):
+        message = route_error({"gateways": {"public": {"services": {"web": gateway_service(type=route_type)}}}})
+        assert message == f"route 'https-web-route': backend.path needs type http, not '{route_type}'"
+        service = gateway_service(type=route_type, backend={"name": "web", "port": 80})
+        out = routes({"gateways": {"public": {"services": {"web": service}}}})
+        assert out["cloud/https-web-route-gw-routes"]["kind"] == kind
 
 
 def test_gateway_issuers():
