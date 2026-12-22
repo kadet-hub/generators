@@ -78,7 +78,10 @@ uv run --with pyyaml==6.0.3 python3 -m unittest discover -s tools
 ```
 
 CI also lints a change to `.github/` with actionlint and zizmor (CHK-14).
-To run them yourself, from the repository root:
+To run them yourself, install the releases of
+[actionlint](https://github.com/rhysd/actionlint/releases) and
+[zizmor](https://github.com/zizmorcore/zizmor/releases) that the lint step
+in `.github/workflows/check.yml` pins. Then run, from the repository root:
 
 ```sh
 actionlint
