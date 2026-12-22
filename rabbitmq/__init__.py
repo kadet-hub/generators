@@ -5,7 +5,7 @@ Binding, User, Permission, Vhost, Federation, and Shovel resources.
 Also supports ConfigMaps and Secrets for RabbitMQ configuration.
 """
 
-__version__ = "1.1.3"
+__version__ = "1.1.4"
 
 import base64
 import hashlib
@@ -163,35 +163,34 @@ class SharedConfig:
                         stringdata=stringdata,
                     )
 
+    def _source_value(self, field, key, spec):
+        """The value of one entry; file wins over template, template over value."""
+        if "file" in spec:
+            with open(spec.file) as f:
+                return f.read()
+        if "template" in spec:
+            return j2(spec.template, spec.get("values", {}))
+        if "value" in spec:
+            return spec.get("value")
+        raise ValueError(
+            f"rabbitmq: {field} entry '{key}' of '{self.kwargs.name}' needs one of "
+            "'value', 'template' or 'file'"
+        )
+
     def add_data(self, data):
         rabbitmq_config = _get_rabbitmq_config()
         stringdata = rabbitmq_config.get("use_tesoro", False)
 
         for key, spec in data.items():
             encode = spec.get("b64_encode", False)
-
-            if "value" in spec:
-                value = spec.get("value")
-            if "template" in spec:
-                value = j2(spec.template, spec.get("values", {}))
-            if "file" in spec:
-                with open(spec.file) as f:
-                    value = f.read()
-
+            value = self._source_value("data", key, spec)
             self.add_item(key, value, request_encode=encode, stringdata=stringdata)
 
     def add_string_data(self, string_data, encode=False):
         stringdata = True
 
         for key, spec in string_data.items():
-            if "value" in spec:
-                value = spec.get("value")
-            if "template" in spec:
-                value = j2(spec.template, spec.get("values", {}))
-            if "file" in spec:
-                with open(spec.file) as f:
-                    value = f.read()
-
+            value = self._source_value("string_data", key, spec)
             self.add_item(key, value, request_encode=encode, stringdata=stringdata)
 
     def versioning(self, enabled=False):
@@ -300,7 +299,7 @@ def generate_rabbitmq_resources(input_params):
     if not resources_list:
         return obj
     user_list = {}
-    permission_list = {}
+    permission_users: dict[str, str] = {}
     vhost_list = {}
 
     # Construct a suitable data structure for the classes generating the CRDs
@@ -312,6 +311,13 @@ def generate_rabbitmq_resources(input_params):
 
         for permission_name, permission in (user.get("permissions") or {}).items():
             permission = permission or {}
+            output = f"{user_namespace}/{permission_name}-permission"
+            if output in permission_users:
+                raise ValueError(
+                    f"rabbitmq: users '{permission_users[output]}' and '{name}' both "
+                    f"render permission '{permission_name}' in namespace '{user_namespace}'"
+                )
+            permission_users[output] = name
             # The User above is emitted from this entry, so reference it: with
             # generated credentials its RabbitMQ username is random.
             spec: dict[str, Any] = {"permissions": {}}
@@ -332,11 +338,15 @@ def generate_rabbitmq_resources(input_params):
                     spec["permissions"][permission_key.replace("_permission", "")] = (
                         permission[permission_key]
                     )
-            permission_list[permission_name] = {
-                "spec": spec,
-                "namespace": user_namespace,
-                "cluster_reference": user.get("cluster_reference"),
-            }
+            obj.root[output] = RabbitmqObject(
+                kind="Permission",
+                name=permission_name,
+                rabbitmq_obj={
+                    "spec": spec,
+                    "namespace": user_namespace,
+                    "cluster_reference": user.get("cluster_reference"),
+                },
+            )
 
         user_spec: dict[str, Any] = {}
         if user.get("secret_name") is not None:
@@ -361,14 +371,6 @@ def generate_rabbitmq_resources(input_params):
             "namespace": vhost.get("namespace") or namespace,
             "cluster_reference": vhost.get("cluster_reference"),
         }
-
-    for name, rabbitmq_obj in permission_list.items():
-        rabbitmq_resources = RabbitmqObject(
-            kind="Permission",
-            name=name,
-            rabbitmq_obj=rabbitmq_obj,
-        )
-        obj.root[f"{rabbitmq_obj['namespace']}/{name}-permission"] = rabbitmq_resources
 
     for name, rabbitmq_obj in user_list.items():
         rabbitmq_resources = RabbitmqObject(

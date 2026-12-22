@@ -34,3 +34,20 @@ def test_same_name_fails():
         assert str(e) == "rabbitmq: rabbitmqcluster 'rabbitmq' and 'production' both render 'production' in namespace 'messaging'"
     else:
         raise AssertionError("two entries rendering one name compiled")
+
+
+def test_same_permission_of_two_users_fails():
+    users = {"alice": {"permissions": {"main": {}}}, "bob": {"permissions": {"main": {}}}}
+    try:
+        render(rabbitmq_resources={"users": users})
+    except ValueError as e:
+        assert str(e) == "rabbitmq: users 'alice' and 'bob' both render permission 'main' in namespace 'messaging'"
+    else:
+        raise AssertionError("two users rendering one permission compiled")
+
+
+def test_same_permission_in_two_namespaces():
+    users = {"alice": {"permissions": {"main": {}}}, "bob": {"namespace": "apps", "permissions": {"main": {}}}}
+    out = render(rabbitmq_resources={"users": users})
+    assert out["messaging/main-permission"]["spec"]["userReference"] == {"name": "alice"}
+    assert out["apps/main-permission"]["spec"]["userReference"] == {"name": "bob"}

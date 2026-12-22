@@ -66,7 +66,7 @@ The generator leaves operator defaults out: RabbitmqCluster `replicas: 1`, `pers
 | `users.<name>.cluster_reference` | `rabbitmqClusterReference` of the User and its Permissions; string or dict |
 | `users.<name>.secret_name` | `spec.importCredentialsSecret`; string or `{name: ...}` |
 | `users.<name>.user_tags` | `spec.tags` |
-| `users.<name>.permissions.<permission>` | Permission with `userReference: {name: <name>}` (or `user`/`user_reference` from the entry), `vhost` and `read_permission`, `write_permission`, `configure_permission` as `permissions.read`, `.write`, `.configure` |
+| `users.<name>.permissions.<permission>` | Permission with `userReference: {name: <name>}` (or `user`/`user_reference` from the entry), `vhost` and `read_permission`, `write_permission`, `configure_permission` as `permissions.read`, `.write`, `.configure`; users in one namespace cannot share a permission name |
 | `vhosts.<name>.cluster_reference` | `rabbitmqClusterReference`; string or dict |
 
 A Permission references the User emitted from its entry by `userReference`, because without `secret_name` the operator [generates a random username](https://github.com/rabbitmq/messaging-topology-operator/blob/v1.20.6/internal/controller/user_controller.go); `user: <RabbitMQ username>` or `user_reference` on the permission entry wins. Credentials Secrets for `secret_name` come from External Secrets or a Kapitan ref, not from this generator. Since Messaging Topology Operator 1.20.5 such a Secret needs `password` or `passwordHash` next to `username`. A User whose RabbitMQ username is its name, with a generated password, sets `spec.usernameFromMeta: true` in a `user.<name>` entry instead ([user examples](https://github.com/rabbitmq/messaging-topology-operator/tree/v1.20.6/docs/examples/users)).
@@ -76,7 +76,7 @@ A Permission references the User emitted from its entry by `userReference`, beca
 | Key | Default | Result |
 |---|---|---|
 | `name` | entry key | `metadata.name` |
-| `data.<key>` | | one of `value`, `template` (Jinja2 file, context from `values`) or `file`; `b64_encode: true` base64-encodes the value |
+| `data.<key>` | | one of `value`, `template` (Jinja2 file, context from `values`) or `file`; an entry with none of them fails the compile; `b64_encode: true` base64-encodes the value |
 | `string_data.<key>` | | Secrets only: same sources as `data`, emitted as `stringData` |
 | `directory` | | every file in the directory, sorted by name; Secrets base64-encode them |
 | `type` | `Opaque` | Secrets only |
