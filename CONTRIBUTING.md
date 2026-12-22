@@ -103,9 +103,10 @@ one, although no check enforces it.
 
 The first workflow run of a new contributor waits until a maintainer
 approves it. The `check` workflow then runs `./check` for every generator
-the pull request changes, and for all of them when `check` or `.github/`
-changes (CHK-4). `check` is the required status check, and the branch has
-to be up to date with `main` before the merge.
+the pull request changes, and for all of them when a file changes that
+every check depends on (CHK-4 in [docs/specs/check.md](docs/specs/check.md)).
+`check` is the required status check, and the branch has to be up to date
+with `main` before the merge.
 
 `neat-bot`, a review bot with write access, reviews every pull request. On
 a fork a maintainer requests it after a first look (CHK-6). The `main`
