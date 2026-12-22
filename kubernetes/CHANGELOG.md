@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.19.1
+
+- Removes the merge of a component's `globals.<type>`. It never reached the component and the README does not list it.
+- Removes the constants `VALID_SERVICE_TYPES` and `VALID_DNS_POLICIES`. Nothing read them, so neither value was checked.
+
+Rendered output is unchanged.
+
 ## 1.19.0
 
 - An unknown key of a component, of `generators.kubernetes` or of an entry of `storage_classes`, `ingress_classes`, `runtime_classes`, `priority_classes`, `limit_ranges`, `resource_quotas` or `namespaces` logs a warning that names it, such as `components.web: ignoring unknown keys replica`. Before, it was ignored without a message.
