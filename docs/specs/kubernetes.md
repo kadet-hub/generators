@@ -627,18 +627,20 @@ changes. The inventory keeps referring to the plain name.
 
 - K8S-35: The PersistentVolume of a claim with `create_pv: true` MUST have
   the `storageClassName`, `accessModes` and `volumeMode` the claim renders.
-  If the claim renders no class, the volume MUST have none.
+  If the claim renders no class, the volume MUST have none. Its capacity
+  MUST be `pv_capacity`, or without that the storage the claim requests.
 
   Kubernetes binds a claim only to a volume of the same class, and only if
   the volume offers its access modes and its mode. Before, the volume read
   `storage_class_name` while the claim reads `storage_class`, and it ignored
-  the claim's `spec`, so the two could not bind.
+  the claim's `spec`, so the two could not bind. Without `pv_capacity` its
+  capacity was empty, which the API rejects.
 
   The volume has no volume source, and no key sets one. The API server
   rejects it until something else, such as a mutate step, adds the source.
   The fixtures leave `create_pv` out for that reason.
 
-  - Test: `kubernetes/tests/test_components.py::test_bound_volume_matches_claim`
+  - Test: `kubernetes/tests/test_components.py::test_bound_volume_matches_claim`, `::test_bound_volume_capacity`
   - Since: #282
 
 ## Schedule of a component
@@ -656,8 +658,8 @@ changes. The inventory keeps referring to the plain name.
 ## Binary files
 
 - K8S-37: A file from `directory` or `file` that is not UTF-8 text MUST
-  render in a Secret as base64 in `data`, with `string_data` and
-  `use_tesoro` too. In a ConfigMap it MUST fail the compile, naming the
+  render in a Secret as base64 in `data`, with `string_data`,
+  `use_tesoro` and `b64_encode: false` too. In a ConfigMap it MUST fail the compile, naming the
   ConfigMap and the key.
 
   A Java keystore is such a file. Before, reading it failed the compile

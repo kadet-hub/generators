@@ -132,9 +132,10 @@ class PersistentVolumeClaim(k8s.Base):
         """
         volume_claim = self.kwargs.volume_claim
         volume = {}
-        volume["capacity"] = volume_claim.get("pv_capacity", {})
         # K8S-35: a claim binds only to a volume that matches what it renders
         spec = self.root.spec
+        requests = (spec.get("resources") or {}).get("requests") or {}
+        volume["capacity"] = volume_claim.get("pv_capacity") or _convert_to_dict(requests)
         volume["spec"] = {
             key: spec[key]
             for key in ("storageClassName", "accessModes", "volumeMode")

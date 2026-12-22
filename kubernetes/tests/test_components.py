@@ -936,6 +936,16 @@ def test_bound_volume_matches_claim():  # K8S-35
             assert volume.get(key) == spec.get(key), (claim, key)
 
 
+def test_bound_volume_capacity():  # K8S-35
+    for claim, capacity in (
+        ({"storage": "1Gi"}, {"storage": "1Gi"}),
+        ({"spec": {"resources": {"requests": {"storage": "2Gi"}}}}, {"storage": "2Gi"}),
+        ({"storage": "1Gi", "pv_capacity": {"storage": "5Gi"}}, {"storage": "5Gi"}),
+    ):
+        volume = PersistentVolumeClaim(name="data", volume_claim=claim).bind_persistent_volume().root.to_dict()["spec"]
+        assert volume["capacity"] == capacity, claim
+
+
 def test_schedule_needs_job():  # K8S-36
     for component_type in ("deployment", "statefulset", "daemonset"):
         comp = component(type=component_type, schedule="0 3 * * *")
@@ -963,6 +973,7 @@ def test_binary_file_in_secret():  # K8S-37
     for entry in (
         lambda d: {"directory": d},
         lambda d: {"data": {name: {"file": f"{d}/{name}"} for name in ("app.jks", "app.txt")}},
+        lambda d: {"data": {"app.jks": {"file": f"{d}/app.jks", "b64_encode": False}, "app.txt": {"file": f"{d}/app.txt"}}},
     ):
         [secret] = with_binary_file(lambda d: resources({"secrets": {"app": entry(d)}})).values()
         assert secret["data"] == {"app.jks": keystore, "app.txt": text}
