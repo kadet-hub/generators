@@ -318,7 +318,7 @@ def _expand_gateway_services(gateway_name, gateway_config):
     routes = dict(gateway_config.get("routes", {}))
     annotations = dict(gateway_config.get("annotations", {}))
 
-    _add_cert_manager_annotations(services, annotations)
+    _add_cert_manager_annotations(gateway_name, services, annotations)
 
     # Reuse an HTTP listener on port 80 for the redirects, else add one
     http_listener = next(
@@ -338,7 +338,7 @@ def _expand_gateway_services(gateway_name, gateway_config):
         namespace = service_config.get("namespace") or _default_namespace()
         http_redirect = service_config.get("http_redirect", True)
         # Route type: 'http' (default) or 'grpc'
-        route_type = service_config.get("type", "http")
+        route_type = service_config.get("type") or "http"
 
         # Upstream CEL rejects a Terminate listener without certificateRefs.
         if not service_config.get("tls_secret"):
@@ -376,12 +376,11 @@ def _expand_gateway_services(gateway_name, gateway_config):
     return expanded
 
 
-def _add_cert_manager_annotations(services, annotations):
+def _add_cert_manager_annotations(gateway_name, services, annotations):
     """Collect cert-manager issuers from services and set gateway annotations.
 
     cert-manager supports both ClusterIssuer (cluster-scoped) and Issuer
-    (namespace-scoped). ClusterIssuer takes precedence if both are specified
-    (more common for shared gateways).
+    (namespace-scoped), but reads one issuer per Gateway (K8S-32).
     """
     cluster_issuers = set()
     issuers = set()
@@ -391,12 +390,15 @@ def _add_cert_manager_annotations(services, annotations):
         if service_config.get("issuer"):
             issuers.add(service_config.get("issuer"))
 
-    # Sets iterate in hash order; pick deterministically so the same inventory
-    # always compiles to the same annotation.
+    if len(cluster_issuers) + len(issuers) > 1:
+        raise ValueError(
+            f"gateway {gateway_name!r}: its services name more than one issuer: "
+            f"cluster_issuer {sorted(cluster_issuers)}, issuer {sorted(issuers)}"
+        )
     if cluster_issuers:
-        annotations["cert-manager.io/cluster-issuer"] = min(cluster_issuers)
+        annotations["cert-manager.io/cluster-issuer"] = cluster_issuers.pop()
     elif issuers:
-        annotations["cert-manager.io/issuer"] = min(issuers)
+        annotations["cert-manager.io/issuer"] = issuers.pop()
 
 
 def _build_https_listener(service_config):
@@ -453,7 +455,7 @@ def _build_backend_route(
 ):
     """Build the HTTPS backend route (HTTP or gRPC) for an expanded gateway service."""
     backend = service_config.get("backend", {})
-    route_type = service_config.get("type", "http")
+    route_type = service_config.get("type") or "http"
     rule = {
         "kind": backend.get("kind", "Service"),
         "name": backend.get("name"),

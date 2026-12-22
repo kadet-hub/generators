@@ -386,6 +386,61 @@ def test_redirect_both_paths_fails():
         raise AssertionError("no ValueError")
 
 
+def route_error(settings):
+    """The message generate_gateway fails with."""
+    try:
+        out = routes(settings)
+    except ValueError as e:
+        return str(e)
+    raise AssertionError(f"no ValueError: {out}")
+
+
+def test_route_unknown_type_fails():
+    for route_type in ("HTTP", "https", ""):
+        message = route_error({"routes": {"nextcloud": {**NEXTCLOUD_ROUTE, "type": route_type}}})
+        assert message == f"route 'nextcloud': unknown type {route_type!r}, use http, grpc, tcp, tls or udp"
+
+
+def test_route_unsupported_match_fails():
+    for route_type, match, key in (
+        ("http", {"value": "/admin", "headers": {"x-canary": "1"}}, "headers"),
+        ("http", {"value": "/admin", "method": "GET"}, "method"),
+        ("grpc", {"service": "orders", "headers": {"x-canary": "1"}}, "headers"),
+    ):
+        rules = {"app": {"matches": {"admin": match}, "name": "nextcloud", "port": 8080}}
+        message = route_error({"routes": {"nextcloud": {**NEXTCLOUD_ROUTE, "type": route_type, "rules": rules}}})
+        assert message.startswith(f"route 'nextcloud' match 'admin': unsupported key '{key}'"), message
+
+
+def gateway_service(**keys):
+    return {"hostname": "a.example.com", "tls_secret": "tls", "backend": {"name": "web", "port": 80, "path": "/admin"}, **keys}
+
+
+def test_gateway_service_type():
+    message = route_error({"gateways": {"public": {"services": {"web": gateway_service(type="HTTP")}}}})
+    assert message.startswith("route 'https-web-route': unknown type 'HTTP'"), message
+    out = routes({"gateways": {"public": {"services": {"web": gateway_service(type=None)}}}})
+    route = out["cloud/https-web-route-gw-routes"]
+    assert route["spec"]["rules"][0]["matches"] == [{"path": {"type": "PathPrefix", "value": "/admin"}}]
+
+
+def test_gateway_issuers():
+    def issuers(*services):
+        return {"gateways": {"public": {"services": {f"s{i}": gateway_service(**keys) for i, keys in enumerate(services)}}}}
+
+    for services in (
+        ({"cluster_issuer": "letsencrypt"}, {"cluster_issuer": "internal-ca"}),
+        ({"issuer": "letsencrypt"}, {"issuer": "internal-ca"}),
+        ({"cluster_issuer": "letsencrypt"}, {"issuer": "internal-ca"}),
+    ):
+        message = route_error(issuers(*services))
+        assert message.startswith("gateway 'public': its services name more than one issuer"), message
+        assert "letsencrypt" in message and "internal-ca" in message, message
+    out = routes(issuers({"cluster_issuer": "letsencrypt"}, {"cluster_issuer": "letsencrypt"}, {}))
+    [gateway] = [m for m in out.values() if m["kind"] == "Gateway"]
+    assert gateway["metadata"]["annotations"] == {"cert-manager.io/cluster-issuer": "letsencrypt"}
+
+
 OPERATOR_WEBHOOK = {"name": "vcluster.cnpg.io", "clientConfig": {"service": {"name": "cnpg-webhook-service", "path": "/validate"}}}
 
 

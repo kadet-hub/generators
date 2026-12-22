@@ -414,7 +414,12 @@ class GatewayRoute(k8s.Base):
         api_version = self.kwargs.route.get("api_version")
         if api_version:
             self.kwargs.apiVersion = f"gateway.networking.k8s.io/{api_version}"
-        self.kwargs.kind = self.ROUTE_KINDS.get(self.kwargs.route_type, "HTTPRoute")
+        route_type = self.kwargs.route_type
+        if route_type is not None and route_type not in self.ROUTE_KINDS:
+            raise ValueError(
+                f"route {self.kwargs.name!r}: unknown type {route_type!r}, use http, grpc, tcp, tls or udp"
+            )
+        self.kwargs.kind = self.ROUTE_KINDS[route_type or "http"]
         super().new()
 
     def body(self):
@@ -544,6 +549,14 @@ class GatewayRoute(k8s.Base):
 
     def _build_matches(self, matches):
         """Build match configurations for a rule."""
+        known = ("type", "service", "method") if self.kwargs.route_type == "grpc" else ("type", "value")
+        for name, match in matches.items():
+            for key in match:
+                if key not in known:
+                    raise ValueError(
+                        f"route {self.kwargs.name!r} match {name!r}: unsupported key {key!r}, "
+                        f"a match takes {', '.join(known)}"
+                    )
         if self.kwargs.route_type == "grpc":
             # GRPCRoute matches on gRPC service and method, not on a path.
             return [
