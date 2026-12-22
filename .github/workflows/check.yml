@@ -30,7 +30,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: tools/workflow-policy
-      - name: Tests of tools/upstream.py
+      - name: Tests of tools/
         env:
           BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }} # CHK-4
         run: |
