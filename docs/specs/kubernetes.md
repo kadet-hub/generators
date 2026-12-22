@@ -141,7 +141,7 @@ its Gateway needs no ReferenceGrant.
   its matches, and a route meant for `/admin` took every path.
 
   - Test: `kubernetes/tests/test_components.py::test_route_unknown_type_fails`, `::test_gateway_service_type`
-  - Since: this change
+  - Since: #273
 
 - K8S-31: A match with a key other than `type` and `value`, or on a
   GRPCRoute other than `type`, `service` and `method`, MUST fail the
@@ -152,7 +152,7 @@ its Gateway needs no ReferenceGrant.
   its author wrote. Such a route goes in `generators.kubernetes.manifests`.
 
   - Test: `kubernetes/tests/test_components.py::test_route_unsupported_match_fails`
-  - Since: this change
+  - Since: #273
 
 DEC-3: Routes to a Gateway outside the inventory get a section of their
 own. A flag on `gateways.<gateway>` that skips the Gateway was considered.
@@ -177,7 +177,7 @@ one Gateway has one issuer for all its certificates.
   need a Gateway each.
 
   - Test: `kubernetes/tests/test_components.py::test_gateway_issuers`; fixture target `complete`
-  - Since: this change
+  - Since: #273
 
 ## Webhooks with a CA from their server
 
