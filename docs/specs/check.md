@@ -143,6 +143,20 @@ signatures with `freshclam`, or warns and scans with the shipped database.
     request that changes only generators without tests runs none
   - Since: #209
 
+- CHK-15: The `k8s.py` copies of the generators MUST run the same code.
+  The `body` methods of certmanager, rook-ceph and strimzi MAY differ.
+
+  A generator ships alone and carries its own copy of the base class, so a
+  fix has to reach every copy. The comparison leaves out comments,
+  docstrings and type annotations. They differ today, and making them equal
+  would need a new version of 14 generators without any effect.
+  certmanager's `body` adds the entry's labels and annotations, rook-ceph's
+  has no `rendered_name`, and strimzi's does not check the name as a label
+  value.
+
+  - Test: `tools/test_k8s_copies.py`, run when a `k8s.py` changes
+  - Since: this change
+
 - CHK-5: The `check` workflow MUST NOT use workflow caches, as the
   registry's GI-10 requires for its own workflows.
   - Test: manual: review of `.github/workflows/check.yml`
