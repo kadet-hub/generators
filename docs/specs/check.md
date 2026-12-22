@@ -158,9 +158,9 @@ signatures with `freshclam`, or warns and scans with the shipped database.
   Each suite runs with the command of its spec's implementation inventory,
   with pytest, kapitan and omegaconf pinned. ocm and mutate import their
   modules by top-level name, so their suites run from the generator's
-  directory, and ocm's also needs jsonschema. opentelemetry-operator and
-  external-secrets run with `--import-mode=importlib`, because their
-  directory names are no Python identifiers. `PYTHONDONTWRITEBYTECODE=1`
+  directory, and ocm's also needs jsonschema. Generators with a hyphen in
+  their name run with `--import-mode=importlib`, because their directory
+  names are no Python identifiers. `PYTHONDONTWRITEBYTECODE=1`
   and `-p no:cacheprovider` keep bytecode and the pytest cache out of the
   tree, which the scan of the following `./check` would fail (SEC-5).
 
@@ -195,17 +195,19 @@ signatures with `freshclam`, or warns and scans with the shipped database.
   own token when a pull request is opened, reopened or marked ready. It
   skips drafts, pull requests opened by bots, and pull requests from forks,
   whose token is read-only; on a fork the reviewer is requested by hand after
-  a look at it. `neat-bot` has read access only (terraform-homezone GHO-6a),
-  so CODEOWNERS, which requests a code owner only with write access, cannot
-  do it, and an approval by `neat-bot` does not count toward the one approval
-  the `main` ruleset requires. That approval comes from a person; UPD-5 keeps
-  `GITHUB_TOKEN` from giving it.
+  a look at it.
+
+  `neat-bot` has write access, so its approval counts as the one approval
+  the `main` ruleset requires, and a pull request can merge without an
+  approval by a person. #267 did. UPD-5 keeps `GITHUB_TOKEN` from giving
+  that approval.
 
   - Test: manual: on a new pull request the `request review` run succeeds and
     `gh pr view <n> --json reviewRequests` lists `neat-bot`;
     `gh api repos/kadet-hub/generators/collaborators/neat-bot/permission`
-    reports `read`
-  - Since: #105 (CODEOWNERS), #108 (workflow)
+    reports `write`; `gh pr view 267 --json reviews` lists `neat-bot` as the
+    only approval
+  - Since: #105 (CODEOWNERS), #108 (workflow), #277 (write access)
 
 ## Schema licences
 

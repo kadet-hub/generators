@@ -1,9 +1,8 @@
 name: request review
 
-# neat-bot reads this repository only. CODEOWNERS would request it only with
-# write access, so this repository's own token requests it instead. Pull
-# requests from forks get a read-only token and are skipped; request the bot
-# on those by hand after a look at them.
+# CHK-6: this repository's own token requests neat-bot. Pull requests from
+# forks get a read-only token and are skipped; request the bot on those by
+# hand after a look at them.
 on:
   pull_request:
     types: [opened, reopened, ready_for_review]
