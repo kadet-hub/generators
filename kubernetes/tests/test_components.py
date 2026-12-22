@@ -884,14 +884,14 @@ def test_versioned_name_in_a_direct_container():  # K8S-34
 
 def test_own_versioned_objects_in_volumes():  # K8S-34
     entry = {"versioned": True, "data": {"a": {"value": "1"}}}
-    sources = [{"configMap": {"name": "web"}}, {"secret": {"name": "web"}}, {"secret": {"name": "external"}}]
-    volumes = {
-        "config": {"configMap": {"name": "web"}},
-        "secret": {"secret": {"secretName": "web"}},
-        "both": {"projected": {"sources": sources}},
-    }
     previous = utils.inventory
     for keys in ({}, {"schedule": "0 0 * * *", "type": "job"}):
+        sources = [{"configMap": {"name": "web"}}, {"secret": {"name": "web"}}, {"secret": {"name": "external"}}]
+        volumes = {
+            "config": {"configMap": {"name": "web"}},
+            "secret": {"secret": {"secretName": "web"}},
+            "both": {"projected": {"sources": sources}},
+        }
         comp = component(config_maps={"settings": entry}, secrets={"tls": entry}, volumes=volumes, **keys)
         inventory = Box(parameters={"components": {"web": comp}})
         utils.inventory = lambda: inventory
