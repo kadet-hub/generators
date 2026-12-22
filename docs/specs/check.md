@@ -86,7 +86,8 @@ signatures with `freshclam`, or warns and scans with the shipped database.
 
 - CHK-4: The `check` workflow MUST run `./check` for each generator a pull
   request or a push to `main` changes, and for every generator when `check`,
-  `conftest.py` or `.github/workflows/check.yml` changes.
+  `conftest.py` or `.github/workflows/check.yml` changes. A generator that
+  fails its unit tests or `./check` MUST NOT stop the checks of the others.
 
   No other file under `.github/` reaches `./check` or a unit test. The
   other workflows build images, update schemas and request reviews. Until
@@ -108,7 +109,8 @@ signatures with `freshclam`, or warns and scans with the shipped database.
   - Test: manual: the job log names the generators it checks
     (`generators: ...`); on a pull request behind `main` only those the
     pull request changes; on a pull request that changes only
-    `request-review.yml`, none
+    `request-review.yml`, none; with two broken generators, the `failed:`
+    line names both
   - Since: #28, #159; `check.yml` and `conftest.py` in place of `.github/`:
     this change
 

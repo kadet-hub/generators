@@ -76,6 +76,7 @@ jobs:
           PYTHONDONTWRITEBYTECODE: "1" # SEC-5: ./check fails on bytecode in the tree
         run: |
           pytest=(uv run -p 3.12 --with pytest==9.2.0 --with kapitan==0.36.3 --with omegaconf==2.4.0.dev4)
+          failed=
           for d in $DIRS; do
             compgen -G "$d/tests/test_*.py" >/dev/null || continue
             echo "unit tests: $d"
@@ -86,14 +87,20 @@ jobs:
               # the directory name is no Python identifier
               opentelemetry-operator | external-secrets) "${pytest[@]}" python3 -m pytest -q -p no:cacheprovider --import-mode=importlib "$d/tests" ;;
               *) "${pytest[@]}" python3 -m pytest -q -p no:cacheprovider "$d/tests" ;;
-            esac
+            esac || failed+=" $d"
           done
+          if [ -n "$failed" ]; then echo "failed:$failed"; exit 1; fi
       - name: Gate checks for changed generators
+        if: ${{ !cancelled() && steps.changed.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }} # CHK-9: downloads from GitHub
           DIRS: ${{ steps.changed.outputs.dirs }}
-        run: for d in $DIRS; do ./check "$d"; done
+        run: |
+          failed=
+          for d in $DIRS; do ./check "$d" || failed+=" $d"; done
+          if [ -n "$failed" ]; then echo "failed:$failed"; exit 1; fi
       - name: Compose golden of the docker generator (CHK-8)
+        if: ${{ !cancelled() && steps.changed.outcome == 'success' }}
         run: |
           docker compose version
           docker compose -f docker/tests/golden/compose.yml config --quiet
