@@ -18,7 +18,10 @@ the subnet ranges. Other behaviour moves in here when a change touches it.
 
   The warning comes before the check of required keys, so a misspelled
   `tenant_name`, `project` or azurerm subnet size (`newbits`, `prefix`) is
-  named before the compile fails.
+  named before the compile fails. The keys of `nat`, `firewall` and `kms`
+  are named before any other check of their network or bucket. A compile that
+  fails does not name the keys of subnets, networks and buckets it has not
+  reached.
   A block with `enabled: false` is checked too.
 
   Before, a misspelled key such as `public_network_acces` compiled without a

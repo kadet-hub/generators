@@ -86,6 +86,7 @@ def _subnet_cidrs(vpc, subnets, origin):
 def _network(doc, seen, net, key, spec):
     origin = f"network.{key}"
     _warn_unknown(f"{NAME}: {origin}", spec, "cidr", "tags", "dns", "subnets", "nat")
+    _warn_unknown(f"{NAME}: {origin}.nat", spec.get("nat") or {}, "enabled", "spec", "bandwidth_mbit", "subnet")
     if not spec.get("cidr"):
         _fail(origin, "cidr is required")
     if not spec.get("subnets"):
@@ -119,7 +120,6 @@ def _network(doc, seen, net, key, spec):
     _put(doc, seen, origin, ("output", f"{net}_subnet_ids"), {"value": subnet_ids})
 
     nat = {"enabled": True, "spec": "0", "bandwidth_mbit": 100, "subnet": min(subnets), **(spec.get("nat") or {})}
-    _warn_unknown(f"{NAME}: {origin}.nat", nat, "enabled", "spec", "bandwidth_mbit", "subnet")
     if not nat["enabled"]:
         return
     if str(nat["spec"]) not in NAT_SPECS:
@@ -158,6 +158,7 @@ def _network(doc, seen, net, key, spec):
 def _bucket(doc, seen, ident, key, spec):
     origin = f"bucket.{key}"
     _warn_unknown(f"{NAME}: {origin}", spec, "bucket", "versioning", "force_destroy", "tags", "kms", *LIFECYCLE)
+    _warn_unknown(f"{NAME}: {origin}.kms", spec.get("kms") or {}, "create_key", "pending_days", "key_id")
     name = str(spec.get("bucket", key))
     if (not BUCKET_NAME.fullmatch(name) or any(s in name for s in ("..", ".-", "-."))
             or re.fullmatch(r"\d+\.\d+\.\d+\.\d+", name)):
@@ -166,7 +167,6 @@ def _bucket(doc, seen, ident, key, spec):
     tags = {str(k): str(v) for k, v in (spec.get("tags") or {}).items()}
     kms = {"create_key": True, "pending_days": 7, "key_id": None, **(spec.get("kms") or {})}
 
-    _warn_unknown(f"{NAME}: {origin}.kms", kms, "create_key", "pending_days", "key_id")
     sse = {"algorithm": "kms"}
     if kms["key_id"]:
         sse["kms_key_id"] = str(kms["key_id"])

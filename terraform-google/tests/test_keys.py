@@ -51,11 +51,11 @@ def test_unknown_keys_warn():
     }) == [
         "terraform-google: ignoring unknown keys zone",
         "terraform-google: network main: ignoring unknown keys cloud_nat",
+        "terraform-google: network main nat: ignoring unknown keys enable",
+        "terraform-google: network main firewall: ignoring unknown keys ssh",
         "terraform-google: network main subnet a: ignoring unknown keys private",
         "terraform-google: network main subnet a gke: ignoring unknown keys nodes",
         "terraform-google: network main subnet a flow_logs: ignoring unknown keys sampling",
-        "terraform-google: network main nat: ignoring unknown keys enable",
-        "terraform-google: network main firewall: ignoring unknown keys ssh",
         "terraform-google: bucket b: ignoring unknown keys public_access",
         "terraform-google: bucket b lifecycle_rules[1]: ignoring unknown keys conditions",
     ]
@@ -63,6 +63,15 @@ def test_unknown_keys_warn():
 
 def test_misspelled_required_key_warns():
     assert warnings({"projekt": "x"}, fails="project") == ["terraform-google: ignoring unknown keys projekt"]
+
+
+def test_nested_blocks_warn_before_the_ranges_fail():
+    subnets = {"a": {"region": "r", "cidr": "10.0.0.0/24"}, "b": {"region": "r", "cidr": "10.0.0.0/25"}}
+    network = {"nat": {"enable": False}, "firewall": {"ssh": True}, "subnets": subnets}
+    assert warnings({"project": "p", "network": {"main": network}}, fails="overlaps") == [
+        "terraform-google: network main nat: ignoring unknown keys enable",
+        "terraform-google: network main firewall: ignoring unknown keys ssh",
+    ]
 
 
 def test_known_keys_do_not_warn():

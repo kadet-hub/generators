@@ -76,6 +76,8 @@ def _cidr(where, value):
 def _network(seen, name, spec):
     at = f"terraform-google: network {name}"
     _warn_unknown(at, spec, "project", "routing_mode", "delete_default_routes_on_create", "mtu", "subnets", "nat", "firewall")
+    _warn_unknown(f"{at} nat", spec.get("nat") or {}, *NAT)
+    _warn_unknown(f"{at} firewall", spec.get("firewall") or {}, *FIREWALL)
     subnets = spec.get("subnets") or {}
     if not subnets:
         raise _fail(f"network {name}", "subnets is required")
@@ -141,8 +143,6 @@ def _network(seen, name, spec):
             if cidr.overlaps(other):
                 raise _fail(f"network {name}", f"{label} {cidr} overlaps {other_label} {other}")
 
-    _warn_unknown(f"{at} nat", spec.get("nat") or {}, *NAT)
-    _warn_unknown(f"{at} firewall", spec.get("firewall") or {}, *FIREWALL)
     nat = {**NAT, **(spec.get("nat") or {})}
     if nat["enabled"]:
         if nat["source_ranges"] not in NAT_SOURCE_RANGES:

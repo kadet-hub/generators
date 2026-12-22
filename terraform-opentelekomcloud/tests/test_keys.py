@@ -35,8 +35,8 @@ def test_unknown_keys_warn():
     }) == [
         "terraform-opentelekomcloud: ignoring unknown keys tenant",
         "terraform-opentelekomcloud: network.main: ignoring unknown keys name",
-        "terraform-opentelekomcloud: network.main.subnets.a: ignoring unknown keys newbit",
         "terraform-opentelekomcloud: network.main.nat: ignoring unknown keys bandwidth",
+        "terraform-opentelekomcloud: network.main.subnets.a: ignoring unknown keys newbit",
         "terraform-opentelekomcloud: bucket.b-1: ignoring unknown keys versioned",
         "terraform-opentelekomcloud: bucket.b-1.kms: ignoring unknown keys key",
     ]
@@ -44,6 +44,17 @@ def test_unknown_keys_warn():
 
 def test_misspelled_required_key_warns():
     assert warnings({"tenant": "x"}, fails="tenant_name") == ["terraform-opentelekomcloud: ignoring unknown keys tenant"]
+
+
+def test_nested_blocks_warn_before_another_check_fails():
+    network = {"cidr": "10.0.0.0/16", "nat": {"bandwidth": 5}, "subnets": {"a": {"cidr": "10.1.0.0/24"}}}
+    assert warnings({"tenant_name": "eu-de_x", "network": {"main": network}}, fails="must lie inside") == [
+        "terraform-opentelekomcloud: network.main.nat: ignoring unknown keys bandwidth"
+    ]
+    bucket = {"bucket": "Invalid", "kms": {"key": "x"}}
+    assert warnings({"tenant_name": "eu-de_x", "bucket": {"b-1": bucket}}, fails="not a valid OBS bucket name") == [
+        "terraform-opentelekomcloud: bucket.b-1.kms: ignoring unknown keys key"
+    ]
 
 
 def test_known_keys_do_not_warn():
