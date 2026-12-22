@@ -107,10 +107,11 @@ the pull request changes, and for all of them when `check` or `.github/`
 changes (CHK-4). `check` is the required status check, and the branch has
 to be up to date with `main` before the merge.
 
-`neat-bot`, a review bot with read access, reviews every pull request. On
-a fork a maintainer requests it after a first look (CHK-6). Its approval
-does not count toward the merge. A pull request merges once `check` passed
-and a maintainer approved it, and a push after the approval dismisses it.
+`neat-bot`, a review bot with write access, reviews every pull request. On
+a fork a maintainer requests it after a first look (CHK-6). The `main`
+ruleset requires a passed `check` and one approval. The approval can come
+from `neat-bot` or a maintainer, but not from whoever pushed last, and a
+later push dismisses it. A review by `neat-bot` itself is not required.
 
 After the merge the maintainer tags the release `<generator>-v<version>`
 and proposes it in kadet-hub/registry, whose gate checks the generator
