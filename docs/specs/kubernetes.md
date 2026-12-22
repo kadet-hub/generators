@@ -669,6 +669,25 @@ changes. The inventory keeps referring to the plain name.
   - Test: `kubernetes/tests/test_components.py::test_binary_file_in_secret`, `::test_binary_file_in_config_map_fails`
   - Since: #282
 
+## Unknown keys
+
+- K8S-39: A key the generator does not know MUST log a warning that names
+  it and where it is, for a component, for `generators.kubernetes` and for
+  an entry of a section with flat keys (`storage_classes`,
+  `ingress_classes`, `runtime_classes`, `priority_classes`,
+  `limit_ranges`, `resource_quotas`, `namespaces`). The output stays the
+  same.
+
+  Before, `replica: 3` compiled without a message and rendered one
+  replica. It is a warning because components may hold keys for other
+  tools. Keys below these levels, such as those of a port or a probe, are
+  not checked. A key that a `default_config` sets counts for every
+  component. The component keys are listed in the code, and the unit test
+  compares the list with the README table and with the keys the code reads.
+
+  - Test: `kubernetes/tests/test_components.py::test_unknown_keys_warn`, `::test_component_keys_are_complete`; fixture targets `minimal` and `complete` compile without the warning
+  - Since: this change
+
 ## RBAC for one workload
 
 DEC-2: There is no generator mechanism for several roles per set of
@@ -819,5 +838,6 @@ because it already sits below `namespaces`.
 | Binary files | `kubernetes/utils.py` (`read_file`), `kubernetes/config.py` (`ConfigMap.add_item`, `Secret.add_item`) |
 | Volume mounts | `kubernetes/base.py` (`Container.add_volume_mounts`) |
 | Namespace output path | `kubernetes/generators.py` (`generate_resource_manifests`) |
+| Known keys | `kubernetes/generators.py` (`COMPONENT_KEYS`, `SETTINGS_KEYS`), `kubernetes/utils.py` (`warn_unknown_keys`) |
 | Unit tests | `kubernetes/tests/test_components.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider kubernetes/tests` (bytecode in the tree fails SEC-5) |
 | Fixture | `kubernetes/tests/fixtures`, targets `minimal` and `complete` |

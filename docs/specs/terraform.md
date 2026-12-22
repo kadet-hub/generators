@@ -7,8 +7,27 @@ Verified against: main @ ebd30f5
 ## Problem and decision
 
 The Terraform generators had no spec. Their behaviour is described in each
-`README.md` and CHANGELOG. This spec starts with the subnet ranges. Other
-behaviour moves in here when a change touches it.
+`README.md` and CHANGELOG. This spec starts with the inventory keys and
+the subnet ranges. Other behaviour moves in here when a change touches it.
+
+## Inventory keys
+
+- TF-1: terraform-azurerm, terraform-google and terraform-opentelekomcloud
+  MUST log a warning that names every inventory key they do not know and
+  where it is. The output stays the same.
+
+  Before, a misspelled key such as `public_network_acces` compiled without a
+  message and the default applied. It is a warning because inventories with
+  leftover keys compile today. terraform-aws has always failed the compile
+  on an unknown key, and azurerm does so for a key of a security rule. Maps
+  whose keys the user chooses, such as `tags`, `labels`, `iam` and
+  `secondary_ranges`, and values passed through to the provider, such as
+  `lifecycle_rules`, are not checked.
+
+  - Test: `terraform-azurerm/tests/test_keys.py`,
+    `terraform-google/tests/test_keys.py`,
+    `terraform-opentelekomcloud/tests/test_keys.py`
+  - Since: this change
 
 ## Subnet ranges
 
@@ -41,5 +60,6 @@ None.
 
 | Item | Value |
 |---|---|
+| Unknown keys | `_warn_unknown` in each `__init__.py`; terraform-aws `_spec` |
 | Subnet ranges | terraform-aws `_vpc`, terraform-azurerm `_allocate`, terraform-google `_network`, terraform-opentelekomcloud `_subnet_cidrs` |
 | Unit tests | `terraform-*/tests/test_*.py` with `conftest.py`, run per generator from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider --import-mode=importlib terraform-google/tests` (bytecode in the tree fails SEC-5; the directory name is no Python identifier) |
