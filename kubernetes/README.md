@@ -102,7 +102,7 @@ Component keys, by what they produce:
 | scaling | `hpa`, `pdb_min_available`, `auto_pdb`, `vpa` (update mode) |
 | other | `persistent_volumes`, `persistent_volume_claims`, `webhooks` (Mutating), `validating_webhooks`, `webhook_annotations`, `webhook_labels`, `webhook_ca_injected`, `webhook_configuration_name`, `validating_webhook_configuration_name`, `api_service` (APIService), `backend_config` (GKE BackendConfig) |
 
-An unknown component key logs a warning, and so does an unknown key of `generators.kubernetes` or of an entry of its sections with flat keys.
+An unknown component key logs a warning, and so does an unknown key of `generators.kubernetes` or of an entry of `storage_classes`, `ingress_classes`, `runtime_classes`, `priority_classes`, `limit_ranges`, `resource_quotas` or `namespaces`.
 
 `labels` go on the workload, its Services, HPA and VPA. The pod template carries the `name` label, the recommended labels and `pod_labels`. The workload's `matchLabels` use the `name` label only; Service, PodDisruptionBudget and NetworkPolicy selectors take all pod template labels, `pod_labels` included. Every object has a `name` label with its own name, so a name must be a valid label value: at most 63 characters of letters, digits, `-`, `_` and `.`, without `:`. ConfigMaps, Secrets, the PodDisruptionBudget, NetworkPolicies, the ServiceAccount, Roles, ClusterRoles, their bindings, webhook configurations and the APIService carry only that label, webhook configurations also `webhook_labels`. `service_account.create` renders a ServiceAccount, `service_account.enabled` only sets `serviceAccountName`; either sets it, to `service_account.name` or the component name, and Role and ClusterRole bindings bind that name.
 
