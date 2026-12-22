@@ -16,6 +16,10 @@ the subnet ranges. Other behaviour moves in here when a change touches it.
   MUST log a warning that names every inventory key they do not know and
   where it is. The output stays the same.
 
+  The warning for the top level comes before the check of required keys, so
+  a misspelled `tenant_name` or `project` is named before the compile fails.
+  A block with `enabled: false` is checked too.
+
   Before, a misspelled key such as `public_network_acces` compiled without a
   message and the default applied. It is a warning because inventories with
   leftover keys compile today. terraform-aws has always failed the compile

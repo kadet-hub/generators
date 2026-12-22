@@ -7,8 +7,8 @@ from .. import inventory, main
 GENERATOR = "terraform-google"
 
 
-def warnings(config):
-    """The messages a compile of config logs."""
+def warnings(config, fails=""):
+    """The messages a compile of config logs; with fails, one that raises an error naming it."""
     messages = []
     handler = logging.Handler()
     handler.emit = lambda record: messages.append(record.getMessage())
@@ -17,6 +17,10 @@ def warnings(config):
     inventory()["parameters"] = {"generators": {GENERATOR: config}}
     try:
         main()
+        assert not fails, f"compiled without {fails}"
+    except ValueError as e:
+        if not fails or fails not in str(e):
+            raise
     finally:
         logger.removeHandler(handler)
     return messages
@@ -55,6 +59,10 @@ def test_unknown_keys_warn():
         "terraform-google: bucket b: ignoring unknown keys public_access",
         "terraform-google: bucket b lifecycle_rules[1]: ignoring unknown keys conditions",
     ]
+
+
+def test_misspelled_required_key_warns():
+    assert warnings({"projekt": "x"}, fails="project") == ["terraform-google: ignoring unknown keys projekt"]
 
 
 def test_known_keys_do_not_warn():

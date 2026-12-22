@@ -7,8 +7,8 @@ from .. import inventory, main
 GENERATOR = "terraform-opentelekomcloud"
 
 
-def warnings(config):
-    """The messages a compile of config logs."""
+def warnings(config, fails=""):
+    """The messages a compile of config logs; with fails, one that raises an error naming it."""
     messages = []
     handler = logging.Handler()
     handler.emit = lambda record: messages.append(record.getMessage())
@@ -17,6 +17,10 @@ def warnings(config):
     inventory()["parameters"] = {"generators": {GENERATOR: config}}
     try:
         main()
+        assert not fails, f"compiled without {fails}"
+    except ValueError as e:
+        if not fails or fails not in str(e):
+            raise
     finally:
         logger.removeHandler(handler)
     return messages
@@ -26,7 +30,7 @@ def test_unknown_keys_warn():
     assert warnings({
         "tenant_name": "eu-de_x",
         "tenant": "x",
-        "network": {"main": {"cidr": "10.0.0.0/16", "name": "x", "nat": {"bandwidth": 5}, "subnets": {"a": {"newbit": 4}}}},
+        "network": {"main": {"cidr": "10.0.0.0/16", "name": "x", "nat": {"enabled": False, "bandwidth": 5}, "subnets": {"a": {"newbit": 4}}}},
         "bucket": {"b-1": {"versioned": True, "kms": {"key": "x"}}},
     }) == [
         "terraform-opentelekomcloud: ignoring unknown keys tenant",
@@ -36,6 +40,10 @@ def test_unknown_keys_warn():
         "terraform-opentelekomcloud: bucket.b-1: ignoring unknown keys versioned",
         "terraform-opentelekomcloud: bucket.b-1.kms: ignoring unknown keys key",
     ]
+
+
+def test_misspelled_required_key_warns():
+    assert warnings({"tenant": "x"}, fails="tenant_name") == ["terraform-opentelekomcloud: ignoring unknown keys tenant"]
 
 
 def test_known_keys_do_not_warn():

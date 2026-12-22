@@ -246,9 +246,9 @@ def _bucket(seen, key, spec):
 
 def main(input_params=None):
     config = inventory().parameters.get("generators", {}).get("terraform-google") or {}
+    _warn_unknown("terraform-google", config, "project", "region", "default_labels", "network", "buckets")
     if not config.get("project"):
         raise _fail("generators.terraform-google", "project is required")
-    _warn_unknown("terraform-google", config, "project", "region", "default_labels", "network", "buckets")
     provider = {"project": config["project"]}
     for key in ("region", "default_labels"):
         if config.get(key):

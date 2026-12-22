@@ -209,9 +209,9 @@ def _bucket(doc, seen, ident, key, spec):
 
 def main(input_params=None):
     config = json.loads(json.dumps(inventory().parameters.get("generators", {}).get(NAME) or {}))
+    _warn_unknown(NAME, config, "tenant_name", "auth_url", "region", "network", "bucket")
     if not config.get("tenant_name"):
         _fail("tenant_name", "is required, e.g. eu-de_myproject")
-    _warn_unknown(NAME, config, "tenant_name", "auth_url", "region", "network", "bucket")
     tenant = str(config["tenant_name"])
     provider = {"auth_url": config.get("auth_url", AUTH_URL), "tenant_name": tenant}
     if config.get("region"):
