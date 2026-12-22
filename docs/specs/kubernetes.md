@@ -627,7 +627,7 @@ changes. The inventory keeps referring to the plain name.
 
 - K8S-35: The PersistentVolume of a claim with `create_pv: true` MUST have
   the `storageClassName`, `accessModes` and `volumeMode` the claim renders.
-  A claim without a class falls back to its `storage_class_name`.
+  If the claim renders no class, the volume MUST have none.
 
   Kubernetes binds a claim only to a volume of the same class, and only if
   the volume offers its access modes and its mode. Before, the volume read
@@ -639,7 +639,7 @@ changes. The inventory keeps referring to the plain name.
   The fixtures leave `create_pv` out for that reason.
 
   - Test: `kubernetes/tests/test_components.py::test_bound_volume_matches_claim`
-  - Since: #274
+  - Since: #282
 
 ## Schedule of a component
 
@@ -651,7 +651,7 @@ changes. The inventory keeps referring to the plain name.
   `replicas` and `selector` the API does not accept there.
 
   - Test: `kubernetes/tests/test_components.py::test_schedule_needs_job`; fixture target `complete`
-  - Since: #274
+  - Since: #282
 
 ## Binary files
 
@@ -665,7 +665,7 @@ changes. The inventory keeps referring to the plain name.
   cannot go there. Text files render as before.
 
   - Test: `kubernetes/tests/test_components.py::test_binary_file_in_secret`, `::test_binary_file_in_config_map_fails`
-  - Since: #274
+  - Since: #282
 
 ## RBAC for one workload
 

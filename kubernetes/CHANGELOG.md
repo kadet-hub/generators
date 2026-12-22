@@ -2,7 +2,7 @@
 
 ## 1.18.4
 
-- The PersistentVolume of a claim with `create_pv: true` gets the storage class, access modes and volume mode the claim renders. Before, it ignored `storage_class` and the claim's `spec`, so the two could not bind. The volume still has no volume source, which the API requires. A claim with only `storage_class_name` renders the same volume as before.
+- The PersistentVolume of a claim with `create_pv: true` gets the storage class, access modes and volume mode the claim renders. Before, it ignored `storage_class` and the claim's `spec`, so the two could not bind. The volume still has no volume source, which the API requires. The volume no longer reads the claim's `storage_class_name`, which the claim itself never rendered. Set `storage_class`.
 - A component with `schedule` and a `type` other than `job` fails the compile. Before, it rendered a CronJob around a Deployment, which the API rejects. Set `type: job`.
 - A file that is not UTF-8 text, such as a Java keystore, renders in a Secret as base64 in `data`, with `string_data` and `use_tesoro` too. In a ConfigMap it fails the compile with a message that names the ConfigMap and the key. Before, both failed with a decoding error.
 

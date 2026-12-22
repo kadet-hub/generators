@@ -924,6 +924,8 @@ def test_bound_volume_matches_claim():  # K8S-35
         ({"storage_class": "fast", "access_modes": ["ReadWriteMany"], "volume_mode": "Block"}, "fast"),
         ({"spec": {"storageClassName": "fast", "accessModes": ["ReadWriteMany"], "volumeMode": "Block"}}, "fast"),
         ({}, None),
+        ({"spec": {"storageClassName": ""}}, ""),
+        ({"storage_class_name": "old"}, None),
     ):
         pvc = PersistentVolumeClaim(name="data", volume_claim={"storage": "1Gi", "pv_capacity": {"storage": "1Gi"}, **claim})
         volume = pvc.bind_persistent_volume().root.to_dict()["spec"]
@@ -932,8 +934,6 @@ def test_bound_volume_matches_claim():  # K8S-35
         assert volume.get("storageClassName") == storage_class
         for key in ("storageClassName", "accessModes", "volumeMode"):
             assert volume.get(key) == spec.get(key), (claim, key)
-    pvc = PersistentVolumeClaim(name="data", volume_claim={"storage_class_name": "old"})
-    assert pvc.bind_persistent_volume().root.to_dict()["spec"]["storageClassName"] == "old"
 
 
 def test_schedule_needs_job():  # K8S-36
