@@ -377,13 +377,13 @@ def _expand_gateway_services(gateway_name, gateway_config):
 
 
 def _add_cert_manager_annotations(gateway_name, services, annotations):
-    """Collect cert-manager issuers from services and set gateway annotations.
+    """Collect cert-manager issuers from services and annotations, set the annotation.
 
     cert-manager supports both ClusterIssuer (cluster-scoped) and Issuer
     (namespace-scoped), but reads one issuer per Gateway (K8S-32).
     """
-    cluster_issuers = set()
-    issuers = set()
+    cluster_issuers = {annotations.get("cert-manager.io/cluster-issuer")} - {None, ""}
+    issuers = {annotations.get("cert-manager.io/issuer")} - {None, ""}
     for service_config in services.values():
         if service_config.get("cluster_issuer"):
             cluster_issuers.add(service_config.get("cluster_issuer"))
@@ -392,7 +392,7 @@ def _add_cert_manager_annotations(gateway_name, services, annotations):
 
     if len(cluster_issuers) + len(issuers) > 1:
         raise ValueError(
-            f"gateway {gateway_name!r}: its services name more than one issuer: "
+            f"gateway {gateway_name!r}: its services and annotations name more than one issuer: "
             f"cluster_issuer {sorted(cluster_issuers)}, issuer {sorted(issuers)}"
         )
     if cluster_issuers:

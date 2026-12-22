@@ -145,7 +145,9 @@ its Gateway needs no ReferenceGrant.
 
 - K8S-31: A match with a key other than `type` and `value`, or on a
   GRPCRoute other than `type`, `service` and `method`, MUST fail the
-  compile, naming the route, the match and the key.
+  compile, naming the route, the match and the key. `matches` on a rule of
+  a `tcp`, `tls` or `udp` route, and `headers` or `method` on a rule itself,
+  MUST fail the compile, naming the route.
 
   The generator renders path matches and gRPC method matches. A dropped
   `headers` or `method` condition makes a route match more requests than
@@ -168,13 +170,16 @@ The `services` entries of a Gateway name their issuer in `cluster_issuer`
 or `issuer`. cert-manager reads it from an annotation on the Gateway, so
 one Gateway has one issuer for all its certificates.
 
-- K8S-32: `services` entries of one Gateway that name more than one issuer
-  MUST fail the compile, naming the Gateway and the issuers. A ClusterIssuer
-  and an Issuer of the same name count as two.
+- K8S-32: A Gateway whose `services` entries and own `annotations`
+  (`cert-manager.io/cluster-issuer`, `cert-manager.io/issuer`) together name
+  more than one issuer MUST fail the compile, naming the Gateway and the
+  issuers. A ClusterIssuer and an Issuer of the same name count as two. The
+  same issuer named twice counts once.
 
   Before, the first ClusterIssuer in the alphabet won, and `internal-ca`
-  replaced `letsencrypt` on a public site. Services with different issuers
-  need a Gateway each.
+  replaced `letsencrypt` on a public site. An issuer of a `services` entry
+  also replaced the one in the Gateway's `annotations`. Services with
+  different issuers need a Gateway each.
 
   - Test: `kubernetes/tests/test_components.py::test_gateway_issuers`; fixture target `complete`
   - Since: #273

@@ -501,9 +501,16 @@ class GatewayRoute(k8s.Base):
     def _build_rule(self, rule):
         """Build a single route rule configuration."""
         result = {}
+        for key in ("headers", "method"):
+            if key in rule:
+                raise ValueError(f"route {self.kwargs.name!r}: unsupported key {key!r} on a rule")
         # L4 and TLS route rules have no matches upstream.
         if self.kwargs.route_type in (None, "http", "grpc"):
             result["matches"] = self._build_matches(rule.get("matches", {}))
+        elif rule.get("matches"):
+            raise ValueError(
+                f"route {self.kwargs.name!r}: a rule of type {self.kwargs.route_type!r} takes no matches"
+            )
 
         # Check if this is a redirect rule (no backendRefs for redirects)
         if rule.get("redirect"):

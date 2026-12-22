@@ -410,6 +410,19 @@ def test_route_unsupported_match_fails():
         rules = {"app": {"matches": {"admin": match}, "name": "nextcloud", "port": 8080}}
         message = route_error({"routes": {"nextcloud": {**NEXTCLOUD_ROUTE, "type": route_type, "rules": rules}}})
         assert message.startswith(f"route 'nextcloud' match 'admin': unsupported key '{key}'"), message
+    backend = {"name": "nextcloud", "port": 8080}
+    for route_type in ("tcp", "tls", "udp"):
+        rules = {"app": {"matches": {"admin": {"value": "/admin"}}, **backend}}
+        message = route_error({"routes": {"nextcloud": {**NEXTCLOUD_ROUTE, "type": route_type, "rules": rules}}})
+        assert message == f"route 'nextcloud': a rule of type '{route_type}' takes no matches"
+        out = routes({"routes": {"nextcloud": {**NEXTCLOUD_ROUTE, "type": route_type, "rules": {"app": backend}}}})
+        [route] = out.values()
+        assert "matches" not in route["spec"]["rules"][0]
+    for route_type in ("http", "grpc", "tls"):
+        for key, value in (("headers", {"x-canary": "1"}), ("method", "GET")):
+            rules = {"app": {key: value, **backend}}
+            message = route_error({"routes": {"nextcloud": {**NEXTCLOUD_ROUTE, "type": route_type, "rules": rules}}})
+            assert message == f"route 'nextcloud': unsupported key '{key}' on a rule"
 
 
 def gateway_service(**keys):
@@ -425,20 +438,30 @@ def test_gateway_service_type():
 
 
 def test_gateway_issuers():
-    def issuers(*services):
-        return {"gateways": {"public": {"services": {f"s{i}": gateway_service(**keys) for i, keys in enumerate(services)}}}}
+    def issuers(*services, **annotations):
+        annotations = {f"cert-manager.io/{key.replace('_', '-')}": name for key, name in annotations.items()}
+        entries = {f"s{i}": gateway_service(**keys) for i, keys in enumerate(services)}
+        return {"gateways": {"public": {"annotations": annotations, "services": entries}}}
 
-    for services in (
-        ({"cluster_issuer": "letsencrypt"}, {"cluster_issuer": "internal-ca"}),
-        ({"issuer": "letsencrypt"}, {"issuer": "internal-ca"}),
-        ({"cluster_issuer": "letsencrypt"}, {"issuer": "internal-ca"}),
+    for settings in (
+        issuers({"cluster_issuer": "letsencrypt"}, {"cluster_issuer": "internal-ca"}),
+        issuers({"issuer": "letsencrypt"}, {"issuer": "internal-ca"}),
+        issuers({"cluster_issuer": "letsencrypt"}, {"issuer": "internal-ca"}),
+        issuers({"cluster_issuer": "internal-ca"}, {}, cluster_issuer="letsencrypt"),
+        issuers({"issuer": "internal-ca"}, issuer="letsencrypt"),
+        issuers({"cluster_issuer": "internal-ca"}, issuer="letsencrypt"),
+        issuers({"issuer": "internal-ca"}, cluster_issuer="letsencrypt"),
     ):
-        message = route_error(issuers(*services))
-        assert message.startswith("gateway 'public': its services name more than one issuer"), message
+        message = route_error(settings)
+        assert message.startswith("gateway 'public': its services and annotations name more than one issuer"), message
         assert "letsencrypt" in message and "internal-ca" in message, message
-    out = routes(issuers({"cluster_issuer": "letsencrypt"}, {"cluster_issuer": "letsencrypt"}, {}))
-    [gateway] = [m for m in out.values() if m["kind"] == "Gateway"]
-    assert gateway["metadata"]["annotations"] == {"cert-manager.io/cluster-issuer": "letsencrypt"}
+    for settings in (
+        issuers({"cluster_issuer": "letsencrypt"}, {"cluster_issuer": "letsencrypt"}, {}),
+        issuers({"cluster_issuer": "letsencrypt"}, {}, cluster_issuer="letsencrypt"),
+        issuers({}, cluster_issuer="letsencrypt"),
+    ):
+        [gateway] = [m for m in routes(settings).values() if m["kind"] == "Gateway"]
+        assert gateway["metadata"]["annotations"] == {"cert-manager.io/cluster-issuer": "letsencrypt"}
 
 
 OPERATOR_WEBHOOK = {"name": "vcluster.cnpg.io", "clientConfig": {"service": {"name": "cnpg-webhook-service", "path": "/validate"}}}
