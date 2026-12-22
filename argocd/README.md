@@ -45,7 +45,7 @@ All keys live under `parameters.generators.argocd`.
 | `install` | Argo CD's release manifest, see [Installing Argo CD](#installing-argo-cd) | `install/<name>-<kind>` |
 | `install.cmp` | the Kapitan plugin, see [Kapitan config management plugin](#kapitan-config-management-plugin) | `install/kapitan-plugin-configmap` |
 
-Every entry accepts `name` (default: the entry key), `namespace`, `labels`, `annotations` and a `spec` dict that passes through to the resource `spec`. Two entries that render the same output file fail the compile. Precedence is generator defaults < `spec` < flat keys: a flat key wins over the same field in `spec` and logs `Flat key '<key>' overrides spec passthrough '<field>' for resource '<name>'`.
+Every entry accepts `name` (default: the entry key), `namespace`, `labels`, `annotations` and a `spec` dict that passes through to the resource `spec`. Two entries of `applications`, `projects` or `application_sets` that render the same output file fail the compile. Precedence is generator defaults < `spec` < flat keys: a flat key wins over the same field in `spec` and logs `Flat key '<key>' overrides spec passthrough '<field>' for resource '<name>'`.
 
 `parameters.namespace` is not read: Argo CD reconciles these resources only in its control-plane namespace unless [apps in any namespace](https://github.com/argoproj/argo-cd/blob/v3.6.6/docs/operator-manual/app-any-namespace.md) is enabled.
 
