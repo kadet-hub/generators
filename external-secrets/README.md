@@ -48,7 +48,7 @@ All keys live under `parameters.generators.external_secrets`.
 | `pushsecrets.<name>` | resource | PushSecret. `spec` is passed through; shorthands below. |
 | `passwords.<name>` | resource | Password generator. `spec` is required and passed through. |
 
-Every resource entry accepts `name` (overrides the map key), `labels`, `annotations`, and, for namespaced kinds, `namespace`. Two entries that render the same output file fail the compile.
+Every resource entry accepts `name` (overrides the map key), `labels`, `annotations`, and, for namespaced kinds, `namespace`.
 
 ExternalSecret, ClusterExternalSecret and PushSecret shorthands. In a PushSecret the store becomes the only item of `secretStoreRefs`:
 
@@ -196,4 +196,4 @@ Output files:
 | PushSecret | `<namespace>/<name>-ps` |
 | Password | `<namespace>/<name>-pw` |
 
-Validation failures raise `ValueError: external-secrets <Kind> '<name>': <reason>` and stop the compile.
+Validation failures raise `ValueError: external-secrets <Kind> '<name>': <reason>` and stop the compile. For two entries that render the same output file the error is `ValueError: external-secrets: two entries render '<output key>'`.
