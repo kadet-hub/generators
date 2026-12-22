@@ -110,19 +110,30 @@ overwrite, so a key that cannot be checked is refused.
   - Test: `external-secrets/tests/test_push.py::test_data_to_without_remote_key`
   - Since: #267
 
+## Reading from a provider
+
+- ESO-11: `deny_cluster_scoped` MUST fail the compile on an ExternalSecret
+  with a `sourceRef` in `data` or `dataFrom` that names a
+  ClusterSecretStore or a ClusterGenerator.
+
+  A `sourceRef` replaces the entry's `secretStoreRef` for one item. Up to
+  1.x only `secretStoreRef` was checked, so such an item read from a
+  cluster-wide store although the flag was on. Inventories that do this
+  compile today and fail with 2.0.0. They need a namespaced store or
+  generator, or the flag off.
+
+  - Test: `external-secrets/tests/test_push.py::test_external_secret_cluster_source_denied`
+  - Since: this change
+
 ## Open questions
 
-- OQ-1: In an ExternalSecret `deny_cluster_scoped` looks at
-  `secretStoreRef` only. A `sourceRef.storeRef` of kind ClusterSecretStore
-  in `data` or `dataFrom` and a `dataFrom[].sourceRef.generatorRef` of kind
-  ClusterGenerator have always passed. Refusing them could fail inventories
-  that compile today, so it is left for a separate change.
+None.
 
 ## Implementation inventory
 
 | Item | Value |
 |---|---|
-| PushSecret and shorthands | `external-secrets/__init__.py` (`_secret_spec`, ESO-1, ESO-2, ESO-7) |
+| PushSecret and shorthands | `external-secrets/__init__.py` (`_secret_spec`, ESO-1, ESO-2, ESO-7, ESO-11) |
 | Password | `external-secrets/__init__.py` (`_required_spec`, ESO-3) |
 | Remote keys | `external-secrets/__init__.py` (`_remote_keys`, `_check_remote_keys`, ESO-5, ESO-6) |
 | Operator behaviour | External Secrets Operator 2.15.0: `providers/v1/vault/client_push.go`, `pkg/controllers/pushsecret/pushsecret_controller.go`, `generators/v1/password/password.go`; `hashicorp/vault/api` 1.23.0, `api/client.go` (`NewRequest`) |
