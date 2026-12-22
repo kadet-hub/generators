@@ -623,6 +623,46 @@ changes. The inventory keeps referring to the plain name.
   - Test: `kubernetes/tests/test_components.py::test_versioned_names`, `::test_versioned_name_of_a_renamed_entry`, `::test_versioned_name_in_another_namespace`, `::test_versioned_name_in_a_direct_container`, `::test_own_versioned_objects_in_volumes`; fixture target `complete`
   - Since: #281
 
+## Volume of a claim
+
+- K8S-35: The PersistentVolume of a claim with `create_pv: true` MUST have
+  the `storageClassName`, `accessModes` and `volumeMode` the claim renders.
+  A claim without a class falls back to its `storage_class_name`.
+
+  Kubernetes binds a claim only to a volume of the same class, and only if
+  the volume offers its access modes and its mode. Before, the volume read
+  `storage_class_name` while the claim reads `storage_class`, and it ignored
+  the claim's `spec`, so the pod waited for its volume.
+
+  - Test: `kubernetes/tests/test_components.py::test_bound_volume_matches_claim`; fixture target `complete`
+  - Since: this change
+
+## Schedule of a component
+
+- K8S-36: A component with `schedule` and a `type` other than `job`, the
+  default `deployment` included, MUST fail the compile, naming the
+  component.
+
+  A CronJob wraps a Job. Before, it wrapped the Deployment, whose
+  `replicas` and `selector` the API does not accept there.
+
+  - Test: `kubernetes/tests/test_components.py::test_schedule_needs_job`; fixture target `complete`
+  - Since: this change
+
+## Binary files
+
+- K8S-37: A file from `directory` or `file` that is not UTF-8 text MUST
+  render in a Secret as base64 in `data`, with `string_data` and
+  `use_tesoro` too. In a ConfigMap it MUST fail the compile, naming the
+  ConfigMap and the key.
+
+  A Java keystore is such a file. Before, reading it failed the compile
+  without naming the file. `stringData` holds text only, so a binary file
+  cannot go there. Text files render as before.
+
+  - Test: `kubernetes/tests/test_components.py::test_binary_file_in_secret`, `::test_binary_file_in_config_map_fails`
+  - Since: this change
+
 ## RBAC for one workload
 
 DEC-2: There is no generator mechanism for several roles per set of
@@ -768,6 +808,9 @@ because it already sits below `namespaces`.
 | ValidatingWebhookConfigurations of a `validating_webhooks` mapping | `kubernetes/generators.py` (`_build_workload_extras`) |
 | Workload name | `kubernetes/base.py` (`Workload.body`), `kubernetes/scaling.py` (`HorizontalPodAutoscaler.body`, `VerticalPodAutoscaler.body`) |
 | Chainsaw Test, external workloads | `kubernetes/generators.py` (`generate_chainsaw_asserts`, `_EXTERNAL_WORKLOADS`, `_resource_asserts`) |
+| Volume of a claim | `kubernetes/storage.py` (`PersistentVolumeClaim.bind_persistent_volume`) |
+| Schedule | `kubernetes/workloads.py` (`CronJob.body`) |
+| Binary files | `kubernetes/utils.py` (`read_file`), `kubernetes/config.py` (`ConfigMap.add_item`, `Secret.add_item`) |
 | Volume mounts | `kubernetes/base.py` (`Container.add_volume_mounts`) |
 | Namespace output path | `kubernetes/generators.py` (`generate_resource_manifests`) |
 | Unit tests | `kubernetes/tests/test_components.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider kubernetes/tests` (bytecode in the tree fails SEC-5) |
