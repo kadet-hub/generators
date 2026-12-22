@@ -8,7 +8,7 @@ from typing import Any, cast
 
 from kapitan.inputs.kadet import BaseObj
 
-from .utils import _convert_to_dict, get_namespace, inv, j2, merge
+from .utils import _convert_to_dict, get_namespace, inv, j2, merge, read_file
 
 
 logger = logging.getLogger(__name__)
@@ -466,14 +466,12 @@ class SharedConfig:
             # Sorted: filesystem enumeration order varies by machine and
             # feeds the versioning() content hash.
             for filename in sorted(os.listdir(directory)):
-                with open(f"{directory}/{filename}") as f:
-                    file_content = f.read()
-                    self.add_item(
-                        filename,
-                        file_content,
-                        request_encode=encode,
-                        stringdata=stringdata,
-                    )
+                self.add_item(
+                    filename,
+                    read_file(f"{directory}/{filename}"),
+                    request_encode=encode,
+                    stringdata=stringdata,
+                )
 
     def add_data(self, data):
         from .config import ConfigMap
@@ -493,8 +491,7 @@ class SharedConfig:
                 value = j2(spec.get("template"), spec.get("values", {}))
                 has_source = True
             if "file" in spec:
-                with open(spec.get("file")) as f:
-                    value = f.read()
+                value = read_file(spec.get("file"))
                 has_source = True
             if not has_source:
                 raise ValueError(
@@ -516,8 +513,7 @@ class SharedConfig:
                 value = j2(spec.get("template"), spec.get("values", {}))
                 has_source = True
             if "file" in spec:
-                with open(spec.get("file")) as f:
-                    value = f.read()
+                value = read_file(spec.get("file"))
                 has_source = True
             if not has_source:
                 raise ValueError(

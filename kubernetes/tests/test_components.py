@@ -1,5 +1,9 @@
 """Unit tests of the kubernetes generator (docs/specs/kubernetes.md); command in the spec's implementation inventory."""
 
+import base64
+import tempfile
+from pathlib import Path
+
 from box import Box
 
 from .. import utils
@@ -14,6 +18,7 @@ from ..generators import (
     generate_gateway,
     generate_resource_manifests,
 )
+from ..storage import PersistentVolumeClaim
 from ..webhooks import APIService, MutatingWebhookConfiguration, ValidatingWebhookConfiguration, _webhooks
 from ..workloads import CronJob
 
@@ -912,3 +917,65 @@ def test_own_versioned_objects_in_volumes():  # K8S-34
         assert rendered["both"]["projected"]["sources"] == [
             {"configMap": {"name": config}}, {"secret": {"name": secret}}, {"secret": {"name": "external"}}
         ]
+
+
+def test_bound_volume_matches_claim():  # K8S-35
+    for claim, storage_class in (
+        ({"storage_class": "fast", "access_modes": ["ReadWriteMany"], "volume_mode": "Block"}, "fast"),
+        ({"spec": {"storageClassName": "fast", "accessModes": ["ReadWriteMany"], "volumeMode": "Block"}}, "fast"),
+        ({}, None),
+    ):
+        pvc = PersistentVolumeClaim(name="data", volume_claim={"storage": "1Gi", "pv_capacity": {"storage": "1Gi"}, **claim})
+        volume = pvc.bind_persistent_volume().root.to_dict()["spec"]
+        spec = pvc.root.to_dict()["spec"]
+        assert spec["volumeName"] == "data"
+        assert volume.get("storageClassName") == storage_class
+        for key in ("storageClassName", "accessModes", "volumeMode"):
+            assert volume.get(key) == spec.get(key), (claim, key)
+    pvc = PersistentVolumeClaim(name="data", volume_claim={"storage_class_name": "old"})
+    assert pvc.bind_persistent_volume().root.to_dict()["spec"]["storageClassName"] == "old"
+
+
+def test_schedule_needs_job():  # K8S-36
+    for component_type in ("deployment", "statefulset", "daemonset"):
+        comp = component(type=component_type, schedule="0 3 * * *")
+        try:
+            CronJob(name="web", component=comp, job=Workload(name="web", component=comp))
+        except ValueError as e:
+            assert str(e) == f"component 'web': schedule needs type job, not '{component_type}'"
+        else:
+            raise AssertionError(f"a {component_type} with a schedule compiled")
+
+
+KEYSTORE = b"\xfe\xed\xfe\xed\x00\x00\r\n"
+
+
+def with_binary_file(render):
+    """render(directory), where the directory holds a keystore and a text file."""
+    with tempfile.TemporaryDirectory() as directory:
+        Path(directory, "app.jks").write_bytes(KEYSTORE)
+        Path(directory, "app.txt").write_text("text")
+        return render(directory)
+
+
+def test_binary_file_in_secret():  # K8S-37
+    keystore, text = (base64.b64encode(content).decode() for content in (KEYSTORE, b"text"))
+    for entry in (
+        lambda d: {"directory": d},
+        lambda d: {"data": {name: {"file": f"{d}/{name}"} for name in ("app.jks", "app.txt")}},
+    ):
+        [secret] = with_binary_file(lambda d: resources({"secrets": {"app": entry(d)}})).values()
+        assert secret["data"] == {"app.jks": keystore, "app.txt": text}
+    string_data = lambda d: {"string_data": {"app.jks": {"file": f"{d}/app.jks"}}}
+    [secret] = with_binary_file(lambda d: resources({"secrets": {"app": string_data(d)}})).values()
+    assert secret["data"] == {"app.jks": keystore}
+    assert "stringData" not in secret
+
+
+def test_binary_file_in_config_map_fails():  # K8S-37
+    try:
+        with_binary_file(lambda d: resources({"configs": {"app": {"directory": d}}}))
+    except ValueError as e:
+        assert str(e) == "ConfigMap 'app': 'app.jks' is not UTF-8 text, put the file in a Secret"
+    else:
+        raise AssertionError("a ConfigMap with a binary file compiled")

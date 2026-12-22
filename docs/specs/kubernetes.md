@@ -632,10 +632,14 @@ changes. The inventory keeps referring to the plain name.
   Kubernetes binds a claim only to a volume of the same class, and only if
   the volume offers its access modes and its mode. Before, the volume read
   `storage_class_name` while the claim reads `storage_class`, and it ignored
-  the claim's `spec`, so the pod waited for its volume.
+  the claim's `spec`, so the two could not bind.
 
-  - Test: `kubernetes/tests/test_components.py::test_bound_volume_matches_claim`; fixture target `complete`
-  - Since: this change
+  The volume has no volume source, and no key sets one. The API server
+  rejects it until something else, such as a mutate step, adds the source.
+  The fixtures leave `create_pv` out for that reason.
+
+  - Test: `kubernetes/tests/test_components.py::test_bound_volume_matches_claim`
+  - Since: #275
 
 ## Schedule of a component
 
@@ -647,7 +651,7 @@ changes. The inventory keeps referring to the plain name.
   `replicas` and `selector` the API does not accept there.
 
   - Test: `kubernetes/tests/test_components.py::test_schedule_needs_job`; fixture target `complete`
-  - Since: this change
+  - Since: #275
 
 ## Binary files
 
@@ -661,7 +665,7 @@ changes. The inventory keeps referring to the plain name.
   cannot go there. Text files render as before.
 
   - Test: `kubernetes/tests/test_components.py::test_binary_file_in_secret`, `::test_binary_file_in_config_map_fails`
-  - Since: this change
+  - Since: #275
 
 ## RBAC for one workload
 

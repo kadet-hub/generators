@@ -5,6 +5,7 @@ resources. Supports versioning for immutable configurations and both
 data and stringData fields for secrets.
 """
 
+import base64
 import re
 
 from . import k8s
@@ -49,6 +50,10 @@ class ConfigMap(k8s.Base, SharedConfig):
             request_encode: Whether to base64 encode the value.
             stringdata: Unused for ConfigMap (kept for interface compatibility).
         """
+        if isinstance(value, bytes):
+            raise ValueError(
+                f"ConfigMap {self.root.metadata.name!r}: {key!r} is not UTF-8 text, put the file in a Secret"
+            )
         encode = request_encode
         self.root["data"][key] = (
             encode_string(str(value)) if encode else str(value)
@@ -114,6 +119,9 @@ class Secret(k8s.Base):
             request_encode: Whether to base64 encode the value.
             stringdata: If True, use stringData field instead of data.
         """
+        if isinstance(value, bytes):  # K8S-37: stringData holds text only
+            self.root["data"][key] = base64.b64encode(value).decode("ascii")
+            return
         encode = not stringdata and request_encode
         field = "stringData" if stringdata else "data"
         if encode and not KAPITAN_REF.fullmatch(str(value)):

@@ -156,6 +156,16 @@ def merge(source: dict[str, Any], destination: dict[str, Any]) -> dict[str, Any]
     return destination
 
 
+def read_file(path: str) -> str | bytes:
+    """Content of a file, as bytes if it is not UTF-8 text (K8S-37)."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read()
+    except UnicodeDecodeError:
+        with open(path, "rb") as f:
+            return f.read()
+
+
 def encode_string(unencoded_string: str) -> str:
     """Base64 encode a string.
 
