@@ -155,7 +155,7 @@ signatures with `freshclam`, or warns and scans with the shipped database.
   value.
 
   - Test: `tools/test_k8s_copies.py`, run when a `k8s.py` changes
-  - Since: this change
+  - Since: #278
 
 - CHK-5: The `check` workflow MUST NOT use workflow caches, as the
   registry's GI-10 requires for its own workflows.
