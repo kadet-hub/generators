@@ -33,8 +33,9 @@ A change to the code or the rendered output also
 - adds a heading `## <version>` for the new version, without a date (PUB-1
   in [docs/specs/published.md](docs/specs/published.md)), at the top of the
   generator's `CHANGELOG.md`, which the registry gate requires for every
-  release. The entries say whether output changes for inventories that do
-  not use the change.
+  release. The `check` workflow fails without it when anything outside
+  `tests/` changes (CHK-12). The entries say whether output changes for
+  inventories that do not use the change.
 - documents a new key in the generator's `README.md`.
 - sets the key in a fixture target under `tests/fixtures`, usually
   `complete`, so that `./check` compiles it and validates the output
