@@ -178,6 +178,8 @@ def _network(key, spec, seen, storage_subnets):
     except ValueError as err:
         raise ValueError(f"{where}: address_space must be one IPv4 CIDR: {err}") from None
     subnets = _require(spec, "subnets", where)
+    for name in sorted(subnets):
+        _warn_unknown(f"terraform-azurerm: {where} subnet {name}", subnets[name] or {}, *SUBNET_KEYS)
     prefixes = _allocate(space, subnets, where)
     rg = f"${{azurerm_resource_group.{net}.name}}"
     doc = {}
@@ -192,7 +194,6 @@ def _network(key, spec, seen, storage_subnets):
     subnet_ids = {}
     for name in sorted(subnets):
         sub, swhere = subnets[name] or {}, f"{where} subnet {name}"
-        _warn_unknown(f"terraform-azurerm: {swhere}", sub, *SUBNET_KEYS)
         sn = _tf_name(name, swhere, f"{net}_")
         subnet = {
             "name": f"snet-{name}-{suffix}",
