@@ -23,7 +23,7 @@ def missing(index, root=ROOT):
     found = []
     for manifest in root.glob("*/kapitan-generator.yaml"):
         name = manifest.parent.name
-        version = re.search(r"^## (.*)$", (manifest.parent / "CHANGELOG.md").read_text(), re.MULTILINE)[1]
+        version = re.search(r"^## (.*)$", (manifest.parent / "CHANGELOG.md").read_text(encoding="utf-8"), re.MULTILINE)[1]
         if version not in index["generators"].get(name, {}):
             log = ["git", "-C", root, "log", "--first-parent", "--format=%ct", f"-S## {version}\n", "--", f"{name}/CHANGELOG.md"]
             added = subprocess.run(log, check=True, stdout=subprocess.PIPE, text=True).stdout.split()[-1]

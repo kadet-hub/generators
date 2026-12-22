@@ -88,10 +88,10 @@ signatures with `freshclam`, or warns and scans with the shipped database.
   request or a push to `main` changes, and for every generator when `check`,
   `conftest.py` or `.github/workflows/check.yml` changes.
 
-  No other file under `.github/` reaches `./check` or a unit test. The
-  other workflows scan images, update schemas, request reviews and set the
-  `published` status. Until this change any file there checked all 38
-  generators. #185 and #135 changed `images.yml` and no other workflow,
+  No other file under `.github/` reaches `./check` or the unit tests of a
+  generator. It only runs the tests of `tools/`. The other workflows scan
+  images, update schemas, request reviews and set the `published` status.
+  Until this change any file there checked all 38 generators. #185 and #135 changed `images.yml` and no other workflow,
   and their runs took 24 and 31 minutes. `conftest.py` sets the target
   that the unit tests run from the repository root import with (CHK-10).
 

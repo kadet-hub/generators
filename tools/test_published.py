@@ -61,6 +61,7 @@ class Published(unittest.TestCase):
         missing, status = self.status(START + 26 * HOUR, alpha=["1.0.0"], beta=["0.1.0"])
         self.assertEqual([m[1:] for m in missing], [("alpha", "1.1.0"), ("beta", "0.2.0")])
         self.assertEqual(status["state"], "failure")
+        self.assertIn("longest: alpha 1.1.0 since", status["description"])
 
     def test_unexpected_heading_does_not_fall_through_to_an_older_version(self):
         self.release("alpha", ["1.1.0 (2027-01-15)", "1.0.0"], START + HOUR)
