@@ -796,7 +796,7 @@ def test_env_value_from():  # K8S-33
 
 
 def versioned_references(settings, config, secret):
-    """The names a pod renders for references to config and secret, after rendering settings."""
+    """The rendered names by output key, and the names a pod renders for references to config and secret."""
     comp = component(
         env={"A": {"configMapKeyRef": {"name": config, "key": "a"}}, "B": {"secretKeyRef": {"name": secret, "key": "b"}}},
         env_from={"all": [{"configMapRef": {"name": config}}, {"secretRef": {"name": secret}}]},
@@ -810,7 +810,7 @@ def versioned_references(settings, config, secret):
     inventory = Box(parameters={"namespace": "demo", "generators": {"kubernetes": settings}})
     utils.inventory = lambda: inventory
     try:
-        rendered = [m.root.to_dict()["metadata"]["name"] for m in generate_resource_manifests({}).root.values()]
+        rendered = {key: m.root.to_dict()["metadata"]["name"] for key, m in generate_resource_manifests({}).root.items()}
         spec = Workload(name="web", component=comp).root.spec.template.spec.to_dict()
     finally:
         utils.inventory = previous
@@ -834,7 +834,8 @@ def versioned_references(settings, config, secret):
 
 def test_versioned_names():  # K8S-34
     entry = {"versioned": True, "data": {"a": {"value": "1"}}}
-    [secret, config], configs, secrets = versioned_references({"secrets": {"s1": entry}, "configs": {"c1": entry}}, "c1", "s1")
+    names, configs, secrets = versioned_references({"secrets": {"s1": entry}, "configs": {"c1": entry}}, "c1", "s1")
+    secret, config = names["demo/s1-secret"], names["demo/c1-config"]
     assert secret.startswith("s1-") and config.startswith("c1-")
     assert configs == [config] * 4
     assert secrets == [secret] * 4
@@ -847,7 +848,8 @@ def test_versioned_names():  # K8S-34
 
 def test_versioned_name_of_a_renamed_entry():  # K8S-34
     entry = {"name": "app", "versioned": True, "data": {"a": {"value": "1"}}}
-    [secret, config], configs, secrets = versioned_references({"secrets": {"key": entry}, "configs": {"key": entry}}, "app", "app")
+    names, configs, secrets = versioned_references({"secrets": {"key": entry}, "configs": {"key": entry}}, "app", "app")
+    secret, config = names["demo/app-secret"], names["demo/app-config"]
     assert configs == [config] * 4
     assert secrets == [secret] * 4
 
@@ -859,8 +861,8 @@ def test_versioned_name_in_another_namespace():  # K8S-34
     other, own = entry("other", "1"), entry("demo", "2")
     both = {"other": other, "own": own}
     names, configs, secrets = versioned_references({"secrets": both, "configs": both}, "app", "app")
-    [_, secret, _, config] = names
-    assert len(set(names)) == 4, names
+    secret, config = names["demo/app-secret"], names["demo/app-config"]
+    assert len(set(names.values())) == 4, names
     assert configs == [config] * 4
     assert secrets == [secret] * 4
     only_other = {"other": other}
