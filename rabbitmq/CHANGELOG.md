@@ -2,7 +2,7 @@
 
 ## 1.1.4
 
-A `data` or `string_data` entry without `value`, `template` or `file` now fails the compile. Before, it took the value of the entry above it, so `username: {vaule: app}` below a `password` rendered the password as the username. Two users of `rabbitmq_resources` in one namespace whose `permissions` share a name also fail; before, only the last user's Permission was rendered. In different namespaces both Permissions are now rendered. Output is unchanged for inventories without such entries.
+A `data` or `string_data` entry without `value`, `template` or `file` now fails the compile. Before, it took the value of the entry above it, so `username: {vaule: app}` below a `password` rendered the password as the username. Two users of `rabbitmq_resources` in one namespace whose `permissions` share a name also fail; before, only the last user's Permission was rendered. In different namespaces both Permissions are now rendered. An entry of `rabbitmq_resources` that renders the same Permission, User or Vhost as an entry of the top-level `permission`, `user` or `vhost` section fails too; before, it replaced that entry's output file. Output is unchanged for inventories without such entries.
 
 ## 1.1.3
 

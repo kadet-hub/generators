@@ -51,3 +51,36 @@ def test_same_permission_in_two_namespaces():
     out = render(rabbitmq_resources={"users": users})
     assert out["messaging/main-permission"]["spec"]["userReference"] == {"name": "alice"}
     assert out["apps/main-permission"]["spec"]["userReference"] == {"name": "bob"}
+
+
+def assert_section_and_resources_fail(output, **sections):
+    try:
+        render(**sections)
+    except ValueError as e:
+        assert str(e) == f"rabbitmq: rabbitmq_resources and a top-level section both render '{output}'"
+    else:
+        raise AssertionError(f"two entries rendering {output} compiled")
+
+
+def test_same_permission_in_section_and_resources_fails():
+    assert_section_and_resources_fail(
+        "messaging/main-permission",
+        permission={"main": {"spec": {"user": "carol", "permissions": {"read": ".*"}}}},
+        rabbitmq_resources={"users": {"alice": {"permissions": {"main": {}}}}},
+    )
+
+
+def test_same_user_in_section_and_resources_fails():
+    assert_section_and_resources_fail(
+        "messaging/alice-user",
+        user={"alice": {"spec": {"tags": ["administrator"]}}},
+        rabbitmq_resources={"users": {"alice": {}}},
+    )
+
+
+def test_same_vhost_in_section_and_resources_fails():
+    assert_section_and_resources_fail(
+        "messaging/orders-vhost",
+        vhost={"orders": {}},
+        rabbitmq_resources={"vhosts": {"orders": {}}},
+    )

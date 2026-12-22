@@ -438,6 +438,11 @@ def main(input_params):
 
     # Generate RabbitMQ resources (users, permissions, vhosts)
     rabbitmq_resources_manifests = generate_rabbitmq_resources(input_params)
+    for output in rabbitmq_resources_manifests.root:
+        if output in all_manifests.root:
+            raise ValueError(
+                f"rabbitmq: rabbitmq_resources and a top-level section both render '{output}'"
+            )
     all_manifests.root.update(rabbitmq_resources_manifests.root)
 
     # Generate ConfigMaps and Secrets

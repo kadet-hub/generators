@@ -55,13 +55,20 @@ for the reason DEC-1 of the cloudnative-pg spec gives.
 
 - RMQ-3: Two users of `rabbitmq_resources` in one namespace with a permission
   of the same name MUST fail the compile, naming both users. In different
-  namespaces both Permissions MUST be rendered.
+  namespaces both Permissions MUST be rendered. An entry of
+  `rabbitmq_resources` and an entry of the top-level `permission`, `user` or
+  `vhost` section that render the same name in one namespace MUST fail the
+  compile, naming the output.
 
   Permissions are listed per user, but a Permission is named after its own
-  key. Before, the last user's Permission replaced the others.
+  key. Before, the last user's Permission replaced the others, and an entry
+  of `rabbitmq_resources` replaced the one of the top-level section.
 
   - Test: `rabbitmq/tests/test_names.py::test_same_permission_of_two_users_fails`,
-    `::test_same_permission_in_two_namespaces`
+    `::test_same_permission_in_two_namespaces`,
+    `::test_same_permission_in_section_and_resources_fails`,
+    `::test_same_user_in_section_and_resources_fails`,
+    `::test_same_vhost_in_section_and_resources_fails`
   - Since: #271
 
 ## Secrets and ConfigMaps
@@ -89,7 +96,7 @@ import policy allows.
 
 | Item | Value |
 |---|---|
-| Resource names | `rabbitmq/__init__.py` (`generate_rabbitmq_obj`, `generate_rabbitmq_resources`) |
+| Resource names | `rabbitmq/__init__.py` (`generate_rabbitmq_obj`, `generate_rabbitmq_resources`, `main`) |
 | Secret and ConfigMap values | `rabbitmq/__init__.py` (`SharedConfig`) |
 | Unit tests | `rabbitmq/tests/test_names.py` and `rabbitmq/tests/test_data.py` with `conftest.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider rabbitmq/tests` (bytecode in the tree fails SEC-5) |
 | Fixture | `rabbitmq/tests/fixtures`, targets `minimal` and `complete` |
