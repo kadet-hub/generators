@@ -62,7 +62,7 @@ for the reason DEC-1 of the cloudnative-pg spec gives.
 
   - Test: `rabbitmq/tests/test_names.py::test_same_permission_of_two_users_fails`,
     `::test_same_permission_in_two_namespaces`
-  - Since: this change
+  - Since: #271
 
 ## Secrets and ConfigMaps
 
@@ -74,7 +74,7 @@ for the reason DEC-1 of the cloudnative-pg spec gives.
 
   - Test: `rabbitmq/tests/test_data.py::test_entry_without_source_fails`,
     `::test_sources`
-  - Since: this change
+  - Since: #271
 
 ## Unit tests
 
