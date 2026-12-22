@@ -603,7 +603,7 @@ hash of its content in its name, so a pod restarts when the content
 changes. The inventory keeps referring to the plain name.
 
 - K8S-34: Every reference by name from a component's `env`, `env_from` and
-  `volumes`, `projected` sources included, to such an entry of the
+  `configMap`, `secret` and `projected` volumes to such an entry of the
   component itself or of `generators.kubernetes` in the component's
   namespace MUST render the name with its hash. References to other names
   MUST stay unchanged.
@@ -616,7 +616,7 @@ changes. The inventory keeps referring to the plain name.
   and the pod did not start. The hash belongs to the entry, so an entry with
   its own `name` works, and a component's own ConfigMap of the same key
   does not replace it. References to a component's own entries followed the
-  hash in `env` and `env_from`, but not in `volumes`.
+  hash in `env` and `env_from`, but not in these volumes.
 
   - Test: `kubernetes/tests/test_components.py::test_versioned_names`, `::test_versioned_name_of_a_renamed_entry`, `::test_versioned_name_in_another_namespace`, `::test_own_versioned_objects_in_volumes`; fixture target `complete`
   - Since: #281
