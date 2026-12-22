@@ -136,6 +136,9 @@ def test_null_and_boolean():
     )
     assert out["environment"] == {"DEBUG": "true", "EMPTY": "", "TLS": "false", "LOG": "true"}
     assert (out["entrypoint"], out["command"]) == (["/bin/app", "false"], ["true", "True"])
+    fails("args.port has a null item", args={"port": ["--port", None]})
+    fails("args has a null item", args=["--port", None])
+    fails("command has a null item", command=["/bin/app", None])
     for item in (None, {"value": None}):
         fails(
             "env.TLS: no secrets entry has string_data.TLS",

@@ -149,16 +149,18 @@ gets is dropped without a message. The rejected options are in
 - DKR-10: An `env` entry, and a `secrets` or `config_maps` item, that is
   `null` or has the value `null` MUST be left out. A boolean in `env`,
   `command`, `args` and in a value read by DKR-5 MUST render as `true` or
-  `false`.
+  `false`. A `null` item in a list of `command` or `args` MUST fail the
+  compile. A whole `null` value of an `args` mapping is left out (DKR-3).
 
-  The kubernetes generator does the same since 2.0.0. Before, Compose got
-  Python's words `None` and `True`, and one class gave its container
-  different values on the cluster and on the Docker host. A ref to an item
+  The kubernetes generator does the same since 2.0.0 for `env`, refs and
+  `args` mappings. Before, Compose got Python's words `None` and `True`, and
+  one class gave its container different values on the cluster and on the
+  Docker host. A ref to an item
   that is left out fails the compile, as a ref to a missing key does
   (DKR-5).
 
   - Test: `docker/tests/test_compose.py::test_null_and_boolean`
-  - Since: this change
+  - Since: #285
 
 ## Health check
 

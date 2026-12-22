@@ -54,6 +54,8 @@ def _expanded(name, what, value):
 def _strings(name, what, value):
     if not isinstance(value, list):
         raise ValueError(f"components.{name}: {what} must be a list")
+    if None in value:  # DKR-10
+        raise ValueError(f"components.{name}: {what} has a null item")
     return [_expanded(name, what, v) for v in value]
 
 
@@ -184,17 +186,18 @@ def _service(name, component):
 
     if component.get("command"):
         out["entrypoint"] = _strings(name, "command", component["command"])
-    args = component.get("args")
+    args = component.get("args") or []
     if isinstance(args, dict):  # K8S-4 of the kubernetes generator
         listed = []
         for key, value in args.items():
             if isinstance(value, dict):
                 raise ValueError(f"components.{name}: args.{key} must be a string or a list, not a mapping")
             if value is not None:
-                listed += value if isinstance(value, list) else [value]
-        args = listed
-    if args:
-        out["command"] = _strings(name, "args", args)
+                listed += _strings(name, f"args.{key}", value if isinstance(value, list) else [value])
+    else:
+        listed = _strings(name, "args", args)
+    if listed:
+        out["command"] = listed
 
     env = _env(name, component)
     if env:
