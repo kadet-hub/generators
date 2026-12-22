@@ -74,7 +74,7 @@ gets is dropped without a message. The rejected options are in
   | `image` | `image` | required |
   | `command` | `entrypoint` | list |
   | `args` | `command` | list, or mapping as in K8S-4 of [kubernetes.md](kubernetes.md) |
-  | `env` | `environment` | scalars as strings, refs as in DKR-5 |
+  | `env` | `environment` | scalars as strings, `null` and booleans as in DKR-10, refs as in DKR-5 |
   | `secrets`, `config_maps` | none | the sources of DKR-5 only |
   | `ports` | `expose` | `container_port`, else `service_port`, with `/udp` or `/sctp` for those protocols |
   | `volume_mounts`, `volume_claims` | `volumes` | DKR-8 |

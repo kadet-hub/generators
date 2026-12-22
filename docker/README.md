@@ -122,7 +122,7 @@ parameters:
 |---|---|
 | `image` | `image` |
 | `command`; `args` as list or mapping | `entrypoint`; `command` |
-| `env`: scalars, and `secretKeyRef` or `configMapKeyRef` with only `key` | `environment`, the value taken from the component's `secrets.<s>.string_data` or `config_maps.<c>.data` entry with `value`. `null` leaves an entry out, booleans render as `true` and `false` |
+| `env`: scalars, and `secretKeyRef` or `configMapKeyRef` with only `key` | `environment`, the value taken from the component's `secrets.<s>.string_data` or `config_maps.<c>.data` entry with `value` |
 | `ports` | `expose`: the container port, with `/udp` or `/sctp` for those protocols |
 | `volume_claims`; `volume_mounts` of a claim (`mount_path`, `volume`, `read_only`) | a named volume per claim; `<claim>:<mount_path>[:ro]` |
 | `healthcheck.readiness` with `type: command` | `healthcheck`: `period_seconds`, `timeout_seconds`, `failure_threshold` and `initial_delay_seconds` as `interval`, `timeout`, `retries` and `start_period`, defaults 10, 5, 3 and 0 as the kubernetes generator renders them |
@@ -130,6 +130,8 @@ parameters:
 | `security_context`: `runAsUser`, `runAsGroup`, `readOnlyRootFilesystem`; `read_only_root_filesystem` | `user`; `read_only` |
 | `type`: `deployment`, `statefulset` | `restart: always` |
 | `application`, `enabled`, `service`, `enable_service_links: false` | nothing; services reach each other by service name on the container port |
+
+An `env` entry that is `null`, and a `secrets` or `config_maps` item that is `null` or has `value: null`, is left out. A `null` item in a `command`, `args` or readiness `command` list fails the compile. Booleans render as `true` and `false`.
 
 Any other component key, and a value the table does not cover, fails the compile with `components.<name>: no Compose mapping for <key>`. That includes `security_profile`, `workload_security_context`, `replicas`, `init_containers`, `volumes`, labels and annotations, `liveness` and `startup` probes and readiness probes of type `http`, `tcp` or `grpc`: a Compose health check runs inside the container and needs a client the image has. Keep such keys in the cluster target, and put a Compose `healthcheck` under `generators.docker.compose.services.<name>`.
 
