@@ -128,7 +128,7 @@ signatures with `freshclam`, or warns and scans with the shipped database.
   because its version may be tagged while the run is still going.
 
   - Test: `tools/test_new_version.py`
-  - Since: this change
+  - Since: #274
 
 - CHK-13: Once a week the `check` workflow MUST check every generator on
   `main`.
