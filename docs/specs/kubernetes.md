@@ -593,27 +593,33 @@ field as not mappable. `optional` is a field of `configMapRef` and
   container started without the variable.
 
   - Test: `kubernetes/tests/test_components.py::test_env_value_from`; fixture target `complete`
-  - Since: #274
+  - Since: #281
 
 ## Names of versioned ConfigMaps and Secrets
 
-An entry of `generators.kubernetes.configs` or `secrets` with
-`versioned: true` gets a hash of its content in its name, so a pod
-restarts when the content changes. The inventory keeps referring to the
-plain name.
+An entry of `generators.kubernetes.configs` or `secrets`, or of a
+component's own `config_maps` or `secrets`, with `versioned: true` gets a
+hash of its content in its name, so a pod restarts when the content
+changes. The inventory keeps referring to the plain name.
 
 - K8S-34: Every reference by name from a component's `env`, `env_from` and
-  `volumes`, `projected` sources included, to such an entry MUST render
-  the name with its hash. References to other names MUST stay unchanged.
+  `volumes`, `projected` sources included, to such an entry of the
+  component itself or of `generators.kubernetes` in the component's
+  namespace MUST render the name with its hash. References to other names
+  MUST stay unchanged.
+
+  An entry without a `namespace` is in the target's namespace, as when it
+  is rendered. The same name in another namespace is another object.
 
   Before, only `env_from` did so always, and a `configMap` volume when that
   was its first key. The others kept the plain name, which no object has,
   and the pod did not start. The hash belongs to the entry, so an entry with
   its own `name` works, and a component's own ConfigMap of the same key
-  does not replace it.
+  does not replace it. References to a component's own entries followed the
+  hash in `env` and `env_from`, but not in `volumes`.
 
-  - Test: `kubernetes/tests/test_components.py::test_versioned_names`, `::test_versioned_name_of_a_renamed_entry`; fixture target `complete`
-  - Since: #274
+  - Test: `kubernetes/tests/test_components.py::test_versioned_names`, `::test_versioned_name_of_a_renamed_entry`, `::test_versioned_name_in_another_namespace`, `::test_own_versioned_objects_in_volumes`; fixture target `complete`
+  - Since: #281
 
 ## RBAC for one workload
 
@@ -752,7 +758,7 @@ because it already sits below `namespaces`.
 | Pod `shareProcessNamespace`, `topologySpreadConstraints` | `kubernetes/base.py` (`Workload.body`) |
 | Container args, tty, stdin, workingDir, unnamed ports | `kubernetes/base.py` (`Container.body`) |
 | Container `env`, `envFrom` | `kubernetes/base.py` (`Container.process_envs`) |
-| Names of versioned ConfigMaps and Secrets | `kubernetes/base.py` (`_versioned_name`), `kubernetes/generators.py` (`generate_resource_manifests`) |
+| Names of versioned ConfigMaps and Secrets | `kubernetes/base.py` (`_versioned_name`, `WorkloadCommon.add_volumes_for_objects`), `kubernetes/generators.py` (`generate_resource_manifests`) |
 | Routes, path redirects | `kubernetes/generators.py` (`_generate_routes`), `kubernetes/networking.py` (`GatewayRoute`) |
 | Gateway issuer | `kubernetes/generators.py` (`_add_cert_manager_annotations`) |
 | Webhook CA | `kubernetes/webhooks.py` (`_webhooks`) |

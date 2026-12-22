@@ -284,13 +284,31 @@ def _warn_best_practices(name: str, component: Any, pod_spec: dict) -> None:
         )
 
 
-def _versioned_name(section: str, name: str) -> str:
-    """The name with its content hash if it is a versioned entry of generators.kubernetes.<section> (K8S-34)."""
+def _versioned_name(section: str, name: str, namespace: str) -> str:
+    """The name with its content hash if it is a versioned entry of generators.kubernetes.<section> in namespace (K8S-34)."""
     entries = inv.parameters.get("generators", {}).get("kubernetes", {}).get(section, {})
     for key, entry in entries.items():
-        if (entry.get("name") or key) == name and entry.get("versioned") and entry.get("hash"):
+        if (
+            (entry.get("name") or key) == name
+            and get_namespace(entry, default="default") == namespace
+            and entry.get("versioned")
+            and entry.get("hash")
+        ):
             return f"{name}-{entry['hash']}"
     return name
+
+
+def _volume_refs(volume):
+    """(section, reference, name key) of each ConfigMap and Secret the volume names."""
+    projected = (volume.get("projected") or {}).get("sources") or []
+    for section, ref, name_key in (
+        ("configs", volume.get("configMap"), "name"),
+        ("secrets", volume.get("secret"), "secretName"),
+        *(("configs", source.get("configMap"), "name") for source in projected),
+        *(("secrets", source.get("secret"), "name") for source in projected),
+    ):
+        if ref and ref.get(name_key):
+            yield section, ref, name_key
 
 
 class WorkloadCommon(BaseObj):
@@ -319,18 +337,12 @@ class WorkloadCommon(BaseObj):
     def add_volumes(self, volumes):
         if volumes:
             self.root.spec.template.spec.volumes = []
+        namespace = get_namespace(self.kwargs.component, default="default")
         for name, volume in volumes.items():
             if not volume.get("name"):
                 volume.name = name
-            projected = (volume.get("projected") or {}).get("sources") or []
-            for section, ref, name_key in (
-                ("configs", volume.get("configMap"), "name"),
-                ("secrets", volume.get("secret"), "secretName"),
-                *(("configs", source.get("configMap"), "name") for source in projected),
-                *(("secrets", source.get("secret"), "name") for source in projected),
-            ):
-                if ref and ref.get(name_key):
-                    ref[name_key] = _versioned_name(section, ref[name_key])
+            for section, ref, name_key in _volume_refs(volume):
+                ref[name_key] = _versioned_name(section, ref[name_key], namespace)
 
             self.root.spec.template.spec.volumes.append(volume)
 
@@ -381,11 +393,16 @@ class WorkloadCommon(BaseObj):
                 source["items"] = [{"key": v, "path": v} for v in object.items]
             template.spec.volumes += [{"name": object_name, key: source}]
 
-            # versioned: env and envFrom refs carry the hashed name
+            # versioned: volume, env and envFrom refs carry the hashed name
             unhashed = object.kwargs.get("rendered_name", object_name)
             if rendered_name != unhashed:
                 ref_key = "configMapKeyRef" if key == "configMap" else "secretKeyRef"
                 env_from_key = "configMapRef" if key == "configMap" else "secretRef"
+                object_section = "configs" if key == "configMap" else "secrets"
+                for volume in template.spec.volumes:
+                    for section, ref, ref_name_key in _volume_refs(volume):
+                        if section == object_section and ref[ref_name_key] == unhashed:
+                            ref[ref_name_key] = rendered_name
                 for container in template.spec.get("containers", []) + (
                     template.spec.get("initContainers") or []
                 ):
@@ -551,6 +568,7 @@ class Container(BaseObj):
         return f"{self.kwargs.name}-{config_name}"
 
     def process_envs(self, container):
+        namespace = self.kwargs.get("namespace")
         for name, value in container.get("env", {}).items():
             if isinstance(value, dict):
                 for ref_type, objects, section in (
@@ -560,7 +578,7 @@ class Container(BaseObj):
                     if ref_type in value:
                         ref = value[ref_type]
                         if "name" in ref:
-                            ref["name"] = _versioned_name(section, ref["name"])
+                            ref["name"] = _versioned_name(section, ref["name"], namespace)
                         else:  # an object of the component itself, see add_volumes_for_objects
                             ref["name"] = self.get_detailed_name(container.get(objects, {}), value, ref_type)
                 self.root.env += [{"name": name, "valueFrom": value}]
@@ -576,7 +594,7 @@ class Container(BaseObj):
                 section = "secrets" if ref_type == "secretRef" else "configs"
                 ref_name = ref[ref_type].get("name")
                 if ref_name:
-                    ref_name = _versioned_name(section, ref_name)
+                    ref_name = _versioned_name(section, ref_name, namespace)
                 else:
                     refs_container = (
                         container.get("secrets", {})
@@ -823,18 +841,19 @@ class Workload(WorkloadCommon):
 
         container = []
         # The env references take the component name, as the ConfigMaps and Secrets do.
-        container = Container(name=name, container=component)
+        pod_namespace = get_namespace(component, default="default")
+        container = Container(name=name, container=component, namespace=pod_namespace)
         container.root.name = workload_name
         additional_containers = []
         additional_containers = [
-            Container(name=name, container=component)
+            Container(name=name, container=component, namespace=pod_namespace)
             for name, component in component.get("additional_containers", {}).items()
         ]
         workload.add_containers([container])
         workload.add_containers(additional_containers)
         init_containers = []
         init_containers = [
-            Container(name=name, container=component, init=True)
+            Container(name=name, container=component, namespace=pod_namespace, init=True)
             for name, component in component.get("init_containers", {}).items()
         ]
 

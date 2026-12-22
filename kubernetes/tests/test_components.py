@@ -10,6 +10,7 @@ from ..generators import (
     _build_service_bundle,
     _build_workload_extras,
     generate_chainsaw_asserts,
+    generate_component_manifests,
     generate_gateway,
     generate_resource_manifests,
 )
@@ -849,3 +850,49 @@ def test_versioned_name_of_a_renamed_entry():  # K8S-34
     [secret, config], configs, secrets = versioned_references({"secrets": {"key": entry}, "configs": {"key": entry}}, "app", "app")
     assert configs == [config] * 4
     assert secrets == [secret] * 4
+
+
+def test_versioned_name_in_another_namespace():  # K8S-34
+    def entry(namespace, value):
+        return {"name": "app", "namespace": namespace, "versioned": True, "data": {"a": {"value": value}}}
+
+    other, own = entry("other", "1"), entry("demo", "2")
+    both = {"other": other, "own": own}
+    names, configs, secrets = versioned_references({"secrets": both, "configs": both}, "app", "app")
+    [_, secret, _, config] = names
+    assert len(set(names)) == 4, names
+    assert configs == [config] * 4
+    assert secrets == [secret] * 4
+    only_other = {"other": other}
+    _, configs, secrets = versioned_references({"secrets": only_other, "configs": only_other}, "app", "app")
+    assert configs == ["app"] * 4 and secrets == ["app"] * 4
+
+
+def test_own_versioned_objects_in_volumes():  # K8S-34
+    entry = {"versioned": True, "data": {"a": {"value": "1"}}}
+    sources = [{"configMap": {"name": "web"}}, {"secret": {"name": "web"}}, {"secret": {"name": "external"}}]
+    volumes = {
+        "config": {"configMap": {"name": "web"}},
+        "secret": {"secret": {"secretName": "web"}},
+        "both": {"projected": {"sources": sources}},
+    }
+    previous = utils.inventory
+    for keys in ({}, {"schedule": "0 0 * * *", "type": "job"}):
+        comp = component(config_maps={"settings": entry}, secrets={"tls": entry}, volumes=volumes, **keys)
+        inventory = Box(parameters={"components": {"web": comp}})
+        utils.inventory = lambda: inventory
+        try:
+            manifests = generate_component_manifests({}).root
+        finally:
+            utils.inventory = previous
+        [config] = [m.root.metadata.name for m in manifests["demo/web-cm"]]
+        [secret] = [m.root.metadata.name for m in manifests["demo/web-secret"]]
+        assert config.startswith("web-") and secret.startswith("web-") and config != secret
+        [workload] = [m for key in ("demo/web-deploy", "demo/web-cj") for m in manifests.get(key, [])]
+        spec = workload.spec.jobTemplate.spec if keys else workload.spec
+        rendered = {volume["name"]: volume for volume in spec.template.spec.volumes}
+        assert rendered["config"]["configMap"]["name"] == config
+        assert rendered["secret"]["secret"]["secretName"] == secret
+        assert rendered["both"]["projected"]["sources"] == [
+            {"configMap": {"name": config}}, {"secret": {"name": secret}}, {"secret": {"name": "external"}}
+        ]
