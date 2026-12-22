@@ -132,6 +132,32 @@ its Gateway needs no ReferenceGrant.
   - Test: `kubernetes/tests/test_components.py::test_redirect_path`, `::test_redirect_both_paths_fails`; fixture target `complete`
   - Since: #107
 
+- K8S-30: A route of `gateways` or `routes`, or a `services` entry, with a
+  `type` other than `http`, `grpc`, `tcp`, `tls` or `udp` MUST fail the
+  compile, naming the route. Without `type` or with `null` it MUST render
+  an HTTPRoute.
+
+  Before, any other value such as `HTTP` rendered an HTTPRoute without
+  its matches, and a route meant for `/admin` took every path.
+
+  - Test: `kubernetes/tests/test_components.py::test_route_unknown_type_fails`, `::test_gateway_service_type`
+  - Since: #273
+
+- K8S-31: A match with a key other than `type` and `value`, or on a
+  GRPCRoute other than `type`, `service` and `method`, MUST fail the
+  compile, naming the route, the match and the key. `matches` on a rule of
+  a `tcp`, `tls` or `udp` route, and `headers` or `method` on a rule itself,
+  MUST fail the compile, naming the route. So MUST `headers`, `method` or
+  `matches` on a route itself, on a `services` entry or on its `backend`, and
+  `backend.path` on a `services` entry of type `grpc`, `tcp`, `tls` or `udp`.
+
+  The generator renders path matches and gRPC method matches. A dropped
+  `headers` or `method` condition makes a route match more requests than
+  its author wrote. Such a route goes in `generators.kubernetes.manifests`.
+
+  - Test: `kubernetes/tests/test_components.py::test_route_unsupported_match_fails`, `::test_gateway_service_path_needs_http`, `::test_gateway_service_unsupported_match_fails`
+  - Since: #273
+
 DEC-3: Routes to a Gateway outside the inventory get a section of their
 own. A flag on `gateways.<gateway>` that skips the Gateway was considered.
 The key of a `gateways` entry is the Gateway's name, which for a route to
@@ -139,6 +165,26 @@ the user's Gateway is the user's choice. A recipe may only write keys below
 its own name (RCP-18 in kadet-hub/recipes), so its route needs a key of
 its own, and `parent_refs` can name the Gateway from the inventory. A
 `routes` entry can also attach to several Gateways.
+
+## Certificate issuer of a Gateway
+
+The `services` entries of a Gateway name their issuer in `cluster_issuer`
+or `issuer`. cert-manager reads it from an annotation on the Gateway, so
+one Gateway has one issuer for all its certificates.
+
+- K8S-32: A Gateway whose `services` entries and own `annotations`
+  (`cert-manager.io/cluster-issuer`, `cert-manager.io/issuer`) together name
+  more than one issuer MUST fail the compile, naming the Gateway and the
+  issuers. A ClusterIssuer and an Issuer of the same name count as two. The
+  same issuer named twice counts once.
+
+  Before, the first ClusterIssuer in the alphabet won, and `internal-ca`
+  replaced `letsencrypt` on a public site. An issuer of a `services` entry
+  also replaced the one in the Gateway's `annotations`. Services with
+  different issuers need a Gateway each.
+
+  - Test: `kubernetes/tests/test_components.py::test_gateway_issuers`; fixture target `complete`
+  - Since: #273
 
 ## Webhooks with a CA from their server
 
@@ -674,6 +720,7 @@ because it already sits below `namespaces`.
 | Container args, tty, stdin, workingDir, unnamed ports | `kubernetes/base.py` (`Container.body`) |
 | Container `envFrom` | `kubernetes/base.py` (`Container.process_envs`) |
 | Routes, path redirects | `kubernetes/generators.py` (`_generate_routes`), `kubernetes/networking.py` (`GatewayRoute`) |
+| Gateway issuer | `kubernetes/generators.py` (`_add_cert_manager_annotations`) |
 | Webhook CA | `kubernetes/webhooks.py` (`_webhooks`) |
 | Webhook configuration names, labels | `kubernetes/webhooks.py` (`MutatingWebhookConfiguration`, `ValidatingWebhookConfiguration`) |
 | ValidatingWebhookConfigurations of a `validating_webhooks` mapping | `kubernetes/generators.py` (`_build_workload_extras`) |
