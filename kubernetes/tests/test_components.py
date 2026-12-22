@@ -1016,6 +1016,58 @@ def test_null_and_boolean_data():  # K8S-38
     assert secret["stringData"] == text
 
 
+def test_null_and_boolean_args():  # K8S-4, K8S-38
+    assert args({"debug": True, "cache": ["--cache", False], "dropped": None, "word": "True", "partial": ["-v", None]}) == [
+        "true", "--cache", "false", "True", "-v",
+    ]
+
+
+def test_null_entry():  # K8S-38
+    entries = {"proxy": None, "level": {"value": "info"}}
+    [config] = resources({"configs": {"app": {"data": entries}}}).values()
+    assert config["data"] == {"level": "info"}
+    [secret] = resources({"secrets": {"app": {"data": entries}}}).values()
+    assert secret["data"] == {"level": base64.b64encode(b"info").decode()}
+    [secret] = resources({"secrets": {"app": {"string_data": entries}}}).values()
+    assert secret["stringData"] == {"level": "info"}
+
+
+def test_key_lookup_skips_null_entries():  # K8S-38
+    def ref_name(kind, ref, objects):
+        container = {"image": "x/web:1.0", "env": {"E": {ref: {"key": "X"}}}, kind: objects}
+        [env] = Container(name="web", container=container).root.to_dict()["env"]
+        return env["valueFrom"][ref]["name"]
+
+    for kind, ref, field in (
+        ("config_maps", "configMapKeyRef", "data"),
+        ("secrets", "secretKeyRef", "data"),
+        ("secrets", "secretKeyRef", "string_data"),
+    ):
+        for dropped in (None, {"value": None}):
+            first = {field: {"X": dropped}}
+            assert ref_name(kind, ref, {"a": first, "b": {field: {"X": {"value": "v"}}}}) == "web-b", (kind, field, dropped)
+            try:
+                ref_name(kind, ref, {"a": first, "b": {field: {}}})
+            except ValueError as e:
+                assert "Unable to find key X" in str(e), str(e)
+            else:
+                raise AssertionError("no ValueError")
+
+
+def test_null_takes_generator_default():  # K8S-38
+    previous = utils.inventory
+    utils.inventory = lambda: Box(parameters={
+        "generators": {"manifest": {"default_config": {"env": {"PROXY": "http://proxy", "NO_PROXY": "local"}}}},
+        "components": {"web": component(env={"PROXY": None, "NO_PROXY": ""})},
+    })
+    try:
+        [(name, comp)] = utils.get_components()
+        env = Container(name=name, container=comp).root.to_dict()["env"]
+    finally:
+        utils.inventory = previous
+    assert {e["name"]: e["value"] for e in env} == {"PROXY": "http://proxy", "NO_PROXY": ""}
+
+
 def unknown_keys(components, **settings):
     """The unknown-key messages of a compile with these components, and its component manifests."""
     messages = []

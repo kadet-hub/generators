@@ -8,7 +8,7 @@ from typing import Any, cast
 
 from kapitan.inputs.kadet import BaseObj
 
-from .utils import _convert_to_dict, get_namespace, inv, j2, merge, read_file, to_text
+from .utils import _convert_to_dict, get_namespace, inv, is_null_entry, j2, merge, read_file, to_text
 
 
 logger = logging.getLogger(__name__)
@@ -479,15 +479,15 @@ class SharedConfig:
         stringdata = inv.parameters.get("use_tesoro", False)
 
         for key, spec in data.items():
+            if is_null_entry(spec):
+                continue
             # Secret data must be base64 (core/v1 Secret.data); ConfigMap data is plain.
             encode = spec.get("b64_encode", not isinstance(self, ConfigMap))
 
             value = None
             has_source = False
             if "value" in spec:
-                value = spec.get("value")
-                if value is not None:
-                    value = to_text(value)
+                value = to_text(spec.get("value"))
                 has_source = True
             if "template" in spec:
                 value = j2(spec.get("template"), spec.get("values", {}))
@@ -500,19 +500,18 @@ class SharedConfig:
                     f"data entry '{key}' needs one of 'value', 'template' or 'file'"
                 )
 
-            if value is not None:
-                self.add_item(key, value, request_encode=encode, stringdata=stringdata)
+            self.add_item(key, value, request_encode=encode, stringdata=stringdata)
 
     def add_string_data(self, string_data, encode=False):
         stringdata = True
 
         for key, spec in string_data.items():
+            if is_null_entry(spec):
+                continue
             value = None
             has_source = False
             if "value" in spec:
-                value = spec.get("value")
-                if value is not None:
-                    value = to_text(value)
+                value = to_text(spec.get("value"))
                 has_source = True
             if "template" in spec:
                 value = j2(spec.get("template"), spec.get("values", {}))
@@ -525,8 +524,7 @@ class SharedConfig:
                     f"string_data entry '{key}' needs one of 'value', 'template' or 'file'"
                 )
 
-            if value is not None:
-                self.add_item(key, value, request_encode=encode, stringdata=stringdata)
+            self.add_item(key, value, request_encode=encode, stringdata=stringdata)
 
     def versioning(self):
         keys_of_interest = ["data", "binaryData", "stringData"]
@@ -555,7 +553,12 @@ class Container(BaseObj):
         import os
 
         for name, config in configs.items():
-            keys = set(config.get("data") or {}) | set(config.get("string_data") or {})
+            keys = {
+                entry
+                for field in ("data", "string_data")
+                for entry, spec in (config.get(field) or {}).items()
+                if not is_null_entry(spec)
+            }
             directory = config.get("directory")
             if directory and os.path.isdir(directory):
                 keys |= set(os.listdir(directory))
@@ -709,8 +712,7 @@ class Container(BaseObj):
             for key, value in args.items():
                 if isinstance(value, dict):
                     raise ValueError(f"{name}: args.{key} must be a string or a list, not a mapping")
-                if value is not None:
-                    listed += [str(v) for v in value] if isinstance(value, list) else [str(value)]
+                listed += [to_text(v) for v in (value if isinstance(value, list) else [value]) if v is not None]
             args = listed
         if args:
             self.root.args = args
