@@ -53,6 +53,31 @@ and `configs` and for every entry of the cloudnative-pg generator (CNPG-1).
 Letting kadet-hub/recipes accept the examples recipe's names was rejected
 for the reason DEC-1 of the cloudnative-pg spec gives.
 
+- RMQ-3: Two users of `rabbitmq_resources` in one namespace with a permission
+  of the same name MUST fail the compile, naming both users. In different
+  namespaces both Permissions MUST be rendered.
+
+  Permissions are listed per user, but a Permission is named after its own
+  key. Before, the last user's Permission replaced the others.
+
+  - Test: `rabbitmq/tests/test_names.py::test_same_permission_of_two_users_fails`,
+    `::test_same_permission_in_two_namespaces`
+  - Since: this change
+
+## Secrets and ConfigMaps
+
+- RMQ-4: An entry of `data` or `string_data` without `value`, `template` or
+  `file` MUST fail the compile, naming the entry and its resource.
+
+  Before, it took the value of the entry above it, so a misspelled `value`
+  copied a password into the next field.
+
+  - Test: `rabbitmq/tests/test_data.py::test_entry_without_source_fails`,
+    `::test_sources`
+  - Since: this change
+
+## Unit tests
+
 The generator reads the inventory when its package is imported, so a unit
 test needs a target before the package loads. `conftest.py` at the
 repository root registers the empty target `unit-test` for that. It lies
@@ -64,6 +89,7 @@ import policy allows.
 
 | Item | Value |
 |---|---|
-| Resource names | `rabbitmq/__init__.py` (`generate_rabbitmq_obj`) |
-| Unit tests | `rabbitmq/tests/test_names.py` with `conftest.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider rabbitmq/tests` (bytecode in the tree fails SEC-5) |
+| Resource names | `rabbitmq/__init__.py` (`generate_rabbitmq_obj`, `generate_rabbitmq_resources`) |
+| Secret and ConfigMap values | `rabbitmq/__init__.py` (`SharedConfig`) |
+| Unit tests | `rabbitmq/tests/test_names.py` and `rabbitmq/tests/test_data.py` with `conftest.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider rabbitmq/tests` (bytecode in the tree fails SEC-5) |
 | Fixture | `rabbitmq/tests/fixtures`, targets `minimal` and `complete` |
