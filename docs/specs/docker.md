@@ -122,8 +122,8 @@ gets is dropped without a message. The rejected options are in
 
 - DKR-5: An `env` value `secretKeyRef` with `key` only MUST render the
   `value` of that key from the first of the component's `secrets` whose
-  `string_data` holds it, and `configMapKeyRef` with `key` only from the
-  first of its `config_maps` whose `data` holds it. Any other `env`
+  `string_data` has a value for it, and `configMapKeyRef` with `key` only
+  from the first of its `config_maps` whose `data` has one. Any other `env`
   mapping, such as `fieldRef` or a ref with `name`, a `secrets` entry with
   a key other than `string_data`, a `config_maps` entry with a key other
   than `data`, and an item with a key other than `value` MUST fail the
@@ -156,9 +156,9 @@ gets is dropped without a message. The rejected options are in
   The kubernetes generator does the same since 2.0.0 for `env`, refs and
   `args` mappings. Before, Compose got Python's words `None` and `True`, and
   one class gave its container different values on the cluster and on the
-  Docker host. A ref to an item
-  that is left out fails the compile, as a ref to a missing key does
-  (DKR-5).
+  Docker host. A ref to an item that is left out takes the next entry with
+  a value for the key. It fails the compile if there is none, as a ref to a
+  missing key does (DKR-5).
 
   - Test: `docker/tests/test_compose.py::test_null_and_boolean`
   - Since: #285
