@@ -102,8 +102,8 @@ signatures with `freshclam`, or warns and scans with the shipped database.
   request behind `main` it is older, and the diff against it also holds
   everything `main` changed since, up to every generator when that
   touches `check` or `check.yml` (#142). A push to `main` diffs against
-  `github.event.before`. The tests of `tools/upstream.py` use the same
-  base.
+  `github.event.before`. The step that runs the tests of `tools/` uses
+  the same base.
 
   - Test: manual: the job log names the generators it checks
     (`generators: ...`); on a pull request behind `main` only those the
