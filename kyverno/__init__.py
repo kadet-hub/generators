@@ -13,7 +13,7 @@ Schema reference: kyverno.io/v1, kyverno.io/v2, policies.kyverno.io/v1beta1
 See: https://kyverno.io/docs/
 """
 
-__version__ = "1.1.4"
+__version__ = "1.1.5"
 
 import logging
 import re
@@ -958,6 +958,13 @@ _CEL_KINDS = {
 # =============================================================================
 
 
+def _new_output(obj: BaseObj, output: str) -> str:
+    """The key of a new output file; a second entry must not replace the first."""
+    if output in obj.root:
+        raise ValueError(f"kyverno: two entries render '{output}'")
+    return output
+
+
 def main(input_params) -> BaseObj:
     """Generate Kyverno resources from inventory.
 
@@ -979,7 +986,7 @@ def main(input_params) -> BaseObj:
     for name, config in cluster_policies.items():
         config = _convert_to_dict(config) or {}
         policy_name = config.get("name", name)
-        obj.root[f"{policy_name}-cpol"] = ClusterPolicy(name=policy_name, config=config)
+        obj.root[_new_output(obj, f"{policy_name}-cpol")] = ClusterPolicy(name=policy_name, config=config)
 
     # Policies (namespace-scoped)
     policies = kyverno_config.get("policies", {})
@@ -987,7 +994,7 @@ def main(input_params) -> BaseObj:
         config = _convert_to_dict(config) or {}
         policy_name = config.get("name", name)
         namespace = config.get("namespace", _default_namespace())
-        obj.root[f"{namespace}/{policy_name}-pol"] = Policy(
+        obj.root[_new_output(obj, f"{namespace}/{policy_name}-pol")] = Policy(
             name=policy_name, config=config
         )
 
@@ -997,7 +1004,7 @@ def main(input_params) -> BaseObj:
         config = _convert_to_dict(config) or {}
         exc_name = config.get("name", name)
         namespace = config.get("namespace", _default_namespace())
-        obj.root[f"{namespace}/{exc_name}-polex"] = PolicyException(
+        obj.root[_new_output(obj, f"{namespace}/{exc_name}-polex")] = PolicyException(
             name=exc_name, config=config
         )
 
@@ -1006,7 +1013,7 @@ def main(input_params) -> BaseObj:
     for name, config in cluster_cleanup.items():
         config = _convert_to_dict(config) or {}
         policy_name = config.get("name", name)
-        obj.root[f"{policy_name}-ccleanup"] = ClusterCleanupPolicy(
+        obj.root[_new_output(obj, f"{policy_name}-ccleanup")] = ClusterCleanupPolicy(
             name=policy_name, config=config
         )
 
@@ -1016,7 +1023,7 @@ def main(input_params) -> BaseObj:
         config = _convert_to_dict(config) or {}
         policy_name = config.get("name", name)
         namespace = config.get("namespace", _default_namespace())
-        obj.root[f"{namespace}/{policy_name}-cleanup"] = CleanupPolicy(
+        obj.root[_new_output(obj, f"{namespace}/{policy_name}-cleanup")] = CleanupPolicy(
             name=policy_name, config=config
         )
 
@@ -1028,7 +1035,7 @@ def main(input_params) -> BaseObj:
             path = f"{resource_name}-{suffix}"
             if namespaced:
                 path = f"{config.get('namespace', _default_namespace())}/{path}"
-            obj.root[path] = CelPolicy(
+            obj.root[_new_output(obj, path)] = CelPolicy(
                 name=resource_name,
                 config=config,
                 kind=kind,

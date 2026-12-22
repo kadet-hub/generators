@@ -35,4 +35,4 @@ None.
 | Item | Value |
 |---|---|
 | Resource names | `rook-ceph/__init__.py` (`_new_output`) |
-| Unit tests | `rook-ceph/tests/test_names.py` with `conftest.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider rook-ceph/tests` (bytecode in the tree fails SEC-5) |
+| Unit tests | `rook-ceph/tests/test_names.py` with `conftest.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider --import-mode=importlib rook-ceph/tests` (bytecode in the tree fails SEC-5; the directory name is no Python identifier) |

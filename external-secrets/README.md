@@ -48,7 +48,7 @@ All keys live under `parameters.generators.external_secrets`.
 | `pushsecrets.<name>` | resource | PushSecret. `spec` is passed through; shorthands below. |
 | `passwords.<name>` | resource | Password generator. `spec` is required and passed through. |
 
-Every resource entry accepts `name` (overrides the map key), `labels`, `annotations`, and, for namespaced kinds, `namespace`.
+Every resource entry accepts `name` (overrides the map key), `labels`, `annotations`, and, for namespaced kinds, `namespace`. Two entries that render the same output file fail the compile.
 
 ExternalSecret, ClusterExternalSecret and PushSecret shorthands. In a PushSecret the store becomes the only item of `secretStoreRefs`:
 

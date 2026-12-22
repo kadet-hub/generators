@@ -34,7 +34,7 @@ try:
 except ImportError:
     _OMEGACONF_TYPES = ()
 
-__version__ = "1.0.5"
+__version__ = "1.0.6"
 
 
 # =============================================================================
@@ -478,6 +478,13 @@ class CephClient(RookCephBase):
 # =============================================================================
 
 
+def _new_output(obj: BaseObj, output: str) -> str:
+    """The key of a new output file; a second entry must not replace the first."""
+    if output in obj.root:
+        raise ValueError(f"rook-ceph: two entries render '{output}'")
+    return output
+
+
 def main(input_params: dict | None = None) -> BaseObj:
     """Generate rook-ceph resources from inventory.
 
@@ -512,7 +519,7 @@ def main(input_params: dict | None = None) -> BaseObj:
     for name, config in clusters.items():
         config = {"namespace": default_ns, **(_convert_to_dict(config) or {})}
         cluster_name = config.get("name", name)
-        obj.root[f"{config['namespace']}/{cluster_name}-cephcluster"] = CephCluster(
+        obj.root[_new_output(obj, f"{config['namespace']}/{cluster_name}-cephcluster")] = CephCluster(
             name=cluster_name, config=config
         )
 
@@ -521,7 +528,7 @@ def main(input_params: dict | None = None) -> BaseObj:
     for name, config in block_pools.items():
         config = {"namespace": default_ns, **(_convert_to_dict(config) or {})}
         pool_name = config.get("name", name)
-        obj.root[f"{config['namespace']}/{pool_name}-blockpool"] = CephBlockPool(
+        obj.root[_new_output(obj, f"{config['namespace']}/{pool_name}-blockpool")] = CephBlockPool(
             name=pool_name, config=config
         )
 
@@ -530,7 +537,7 @@ def main(input_params: dict | None = None) -> BaseObj:
     for name, config in filesystems.items():
         config = {"namespace": default_ns, **(_convert_to_dict(config) or {})}
         fs_name = config.get("name", name)
-        obj.root[f"{config['namespace']}/{fs_name}-cephfs"] = CephFilesystem(
+        obj.root[_new_output(obj, f"{config['namespace']}/{fs_name}-cephfs")] = CephFilesystem(
             name=fs_name, config=config
         )
 
@@ -539,7 +546,7 @@ def main(input_params: dict | None = None) -> BaseObj:
     for name, config in object_stores.items():
         config = {"namespace": default_ns, **(_convert_to_dict(config) or {})}
         store_name = config.get("name", name)
-        obj.root[f"{config['namespace']}/{store_name}-objectstore"] = CephObjectStore(
+        obj.root[_new_output(obj, f"{config['namespace']}/{store_name}-objectstore")] = CephObjectStore(
             name=store_name, config=config
         )
 
@@ -548,7 +555,7 @@ def main(input_params: dict | None = None) -> BaseObj:
     for name, config in object_store_users.items():
         config = {"namespace": default_ns, **(_convert_to_dict(config) or {})}
         user_name = config.get("name", name)
-        obj.root[f"{config['namespace']}/{user_name}-objectuser"] = CephObjectStoreUser(
+        obj.root[_new_output(obj, f"{config['namespace']}/{user_name}-objectuser")] = CephObjectStoreUser(
             name=user_name, config=config
         )
 
@@ -557,7 +564,7 @@ def main(input_params: dict | None = None) -> BaseObj:
     for name, config in nfs.items():
         config = {"namespace": default_ns, **(_convert_to_dict(config) or {})}
         nfs_name = config.get("name", name)
-        obj.root[f"{config['namespace']}/{nfs_name}-nfs"] = CephNFS(
+        obj.root[_new_output(obj, f"{config['namespace']}/{nfs_name}-nfs")] = CephNFS(
             name=nfs_name, config=config
         )
 
@@ -566,7 +573,7 @@ def main(input_params: dict | None = None) -> BaseObj:
     for name, config in rbd_mirrors.items():
         config = {"namespace": default_ns, **(_convert_to_dict(config) or {})}
         mirror_name = config.get("name", name)
-        obj.root[f"{config['namespace']}/{mirror_name}-rbdmirror"] = CephRBDMirror(
+        obj.root[_new_output(obj, f"{config['namespace']}/{mirror_name}-rbdmirror")] = CephRBDMirror(
             name=mirror_name, config=config
         )
 
@@ -575,7 +582,7 @@ def main(input_params: dict | None = None) -> BaseObj:
     for name, config in clients.items():
         config = {"namespace": default_ns, **(_convert_to_dict(config) or {})}
         client_name = config.get("name", name)
-        obj.root[f"{config['namespace']}/{client_name}-client"] = CephClient(
+        obj.root[_new_output(obj, f"{config['namespace']}/{client_name}-client")] = CephClient(
             name=client_name, config=config
         )
 

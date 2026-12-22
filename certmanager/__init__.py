@@ -11,7 +11,7 @@ using Kapitan's kadet input type. Supports Issuer, ClusterIssuer, Certificate,
 and trust-manager Bundle resources.
 """
 
-__version__ = "1.1.0"
+__version__ = "1.1.1"
 
 from kapitan.inputs.kadet import BaseObj, inventory
 
@@ -228,6 +228,13 @@ class CertManagerBundle(k8s.Base):
         self.root.spec = _require_spec(config_spec, self.kwargs.kind, self.kwargs.name)
 
 
+def _new_output(obj: BaseObj, output: str) -> str:
+    """The key of a new output file; a second entry must not replace the first."""
+    if output in obj.root:
+        raise ValueError(f"certmanager: two entries render '{output}'")
+    return output
+
+
 def main(input_params: dict | None = None) -> BaseObj:
     """Main entry point for the cert-manager generator.
 
@@ -300,7 +307,7 @@ def main(input_params: dict | None = None) -> BaseObj:
             cert = CertManagerCertificate(
                 name=name, config_spec={**cert_spec, "namespace": ns}
             )
-            obj.root[f"{ns}/{name}-cert"] = cert
+            obj.root[_new_output(obj, f"{ns}/{name}-cert")] = cert
 
     # Generate Issuers
     for issuer_name, issuer_spec in (cert_manager_config.get("issuers") or {}).items():
@@ -310,7 +317,7 @@ def main(input_params: dict | None = None) -> BaseObj:
             issuer = CertManagerIssuer(
                 name=name, config_spec={**issuer_spec, "namespace": ns}
             )
-            obj.root[f"{ns}/{name}-issuer"] = issuer
+            obj.root[_new_output(obj, f"{ns}/{name}-issuer")] = issuer
 
     # Generate ClusterIssuers
     for issuer_name, issuer_spec in (
@@ -320,14 +327,14 @@ def main(input_params: dict | None = None) -> BaseObj:
             name = issuer_spec.get("name", issuer_name)
             issuer = CertManagerClusterIssuer(name=name, config_spec=issuer_spec)
             # ClusterIssuer is cluster-scoped: omit namespace from output key
-            obj.root[f"{name}-cissuer"] = issuer
+            obj.root[_new_output(obj, f"{name}-cissuer")] = issuer
 
     # Generate Bundles
     for bundle_name, bundle_spec in (cert_manager_config.get("bundles") or {}).items():
         if bundle_spec.get("type", "certmanager") == "certmanager":
             name = bundle_spec.get("name", bundle_name)
             bundle = CertManagerBundle(name=name, config_spec=bundle_spec)
-            obj.root[f"{name}-bundle"] = bundle
+            obj.root[_new_output(obj, f"{name}-bundle")] = bundle
 
     # Generate CA ClusterIssuers, bootstrapped like
     # https://cert-manager.io/docs/configuration/selfsigned/#bootstrapping-ca-issuers
