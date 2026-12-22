@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.18.3
+
+- An `env` value with a source other than `fieldRef`, `secretKeyRef` or `configMapKeyRef`, such as `resourceFieldRef`, renders as `valueFrom`. Before, the variable was dropped.
+- References by name to a `versioned` entry of `generators.kubernetes.configs` or `secrets` render its hashed name in `secretKeyRef` and `configMapKeyRef` variables, in `secret` volumes and in `projected` sources, as `env_from` and most `configMap` volumes did before. They kept the plain name, which no object has, so the pod did not start. An entry with its own `name` is found as well.
+
+Output changes only for inventories with such a variable or such a reference. The pods of a reference that now resolves restart once.
+
 ## 1.18.2
 
 These inventories rendered something other than what they said and now fail the compile:
