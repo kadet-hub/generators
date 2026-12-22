@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.18.2
+
+These inventories rendered something other than what they said and now fail the compile:
+
+- A route or a Gateway `services` entry with an unknown `type`, such as `HTTP` for `http`. It rendered an HTTPRoute without its matches, which takes every path. A `services` entry with `type: null` now keeps its `backend.path` and its redirect route.
+- A match with a key the generator does not render, such as `headers` or `method` on an HTTPRoute. The same holds for `headers` or `method` on a rule itself, for `matches` on a `tcp`, `tls` or `udp` route, for `headers`, `method` or `matches` on a route itself, on a `services` entry or on its `backend`, and for `backend.path` on a `services` entry of a type other than `http`. The condition was dropped. Such a route goes in `generators.kubernetes.manifests`.
+- `services` entries of one Gateway with more than one `cluster_issuer` or `issuer`, or with another issuer than the cert-manager annotation in the Gateway's `annotations`. The Gateway got the first ClusterIssuer of its `services` in the alphabet, else the first Issuer, for all its certificates. Give each issuer its own Gateway.
+
+Output of other inventories is unchanged.
+
 ## 1.18.1
 
 Ships the Kubernetes 1.37.3 schemas of the built-in kinds instead of 1.37.2. kubernetes-json-schema has the same files for both releases, so validation and rendered output are unchanged.

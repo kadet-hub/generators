@@ -47,9 +47,7 @@ chart's names need was considered. RCP-18 there keeps one recipe from
 writing into another's keys, and an exception for chart names would have
 to tell a chart name from any other key.
 
-The generator has no unit tests. Its directory name is not a Python
-identifier, so a test module cannot import it relatively, and the gate's
-import policy allows neither `sys` nor `importlib`.
+The generator has no unit tests.
 
 ## Implementation inventory
 

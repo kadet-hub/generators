@@ -31,3 +31,4 @@ request, as its first commit.
 | [argocd.md](argocd.md) | argocd generator (`ACD-`) |
 | [docker.md](docker.md) | docker generator (`DKR-`) |
 | [external-secrets.md](external-secrets.md) | external-secrets generator (`ESO-`) |
+| [terraform.md](terraform.md) | Terraform generators (`TF-`) |
