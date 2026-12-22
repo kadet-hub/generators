@@ -114,4 +114,6 @@ and a maintainer approved it, and a push after the approval dismisses it.
 
 After the merge the maintainer tags the release `<generator>-v<version>`
 and proposes it in kadet-hub/registry, whose gate checks the generator
-again before the release is published.
+again before the release is published. The commit status `published` on
+`main` turns green once every newest version is published, and fails when
+one is still missing after 24 hours (PUB-1, PUB-2).
