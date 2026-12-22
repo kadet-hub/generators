@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.2.0
+## 1.3.0
 
 - A misspelled `deny_cluster_scoped` or `namespace_key_prefix`, such as `deny_cluster_scope`, fails the compile. Before, it was ignored and the guard was off.
 - Any other unknown key of `generators.external_secrets` or of an entry of its sections logs a warning that names it.
