@@ -14,8 +14,8 @@ these images, so their known vulnerabilities matter. On 2026-10-29 trivy
 defaults. These images are upstream's, and the fix is a newer default.
 
 The kadet-hub catalog shows consumers a security report per default image.
-This repository gets a weekly scan for the maintainers, which reports and
-does not block. A gate on pull requests was considered and rejected,
+This repository gets a weekly scan for the maintainers, which reports,
+opens an issue for critical advisories and does not block. A gate on pull requests was considered and rejected,
 because it would block unrelated changes on advisories that only upstream
 can fix.
 
@@ -60,6 +60,20 @@ can fix.
   - Test: manual: dispatch the workflow; the summary lists every image
     `tools/default_images.py` prints, with counts
   - Since: #135
+
+- IMG-4: When the scan finds a critical advisory, the `images` workflow
+  MUST open an issue that lists the affected images with their critical
+  advisory IDs. While that issue is open, later scans MUST update it
+  and MUST NOT open a second one.
+
+  Nobody reads the job summary of a green weekly run. An edited issue
+  notifies nobody, so the workflow also adds a comment when the list has
+  changed. A list without entries stays in the issue as "None", and a
+  person closes it.
+
+  - Test: manual: dispatch the workflow; the issue lists the images with a
+    critical count in the job summary, and a second run leaves it unchanged
+  - Since: this change
 
 ## Updates
 
