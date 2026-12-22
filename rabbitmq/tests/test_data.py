@@ -3,15 +3,21 @@
 from .test_names import render
 
 
+def error(section, field):
+    """The message of a compile with an entry that has no source."""
+    entries = {"password": {"value": "hunter2"}, "username": {"vaule": "app"}}
+    try:
+        render(**{section: {"app": {field: entries}}})
+    except ValueError as e:
+        return str(e)
+    raise AssertionError(f"{section} {field}: an entry without a source compiled")
+
+
 def test_entry_without_source_fails():
-    for section, field in (("secrets", "data"), ("secrets", "string_data"), ("configs", "data")):
-        entries = {"password": {"value": "hunter2"}, "username": {"vaule": "app"}}
-        try:
-            render(**{section: {"app": {field: entries}}})
-        except ValueError as e:
-            assert str(e) == f"rabbitmq: {field} entry 'username' of 'app' needs one of 'value', 'template' or 'file'"
-        else:
-            raise AssertionError(f"{section} {field}: an entry without a source compiled")
+    reason = "of 'app' needs one of 'value', 'template' or 'file'"
+    assert error("secrets", "data") == f"rabbitmq: data entry 'username' {reason}"
+    assert error("secrets", "string_data") == f"rabbitmq: string_data entry 'username' {reason}"
+    assert error("configs", "data") == f"rabbitmq: data entry 'username' {reason}"
 
 
 def test_sources():

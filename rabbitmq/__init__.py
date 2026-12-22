@@ -166,10 +166,10 @@ class SharedConfig:
     def _source_value(self, field, key, spec):
         """The value of one entry; file wins over template, template over value."""
         if "file" in spec:
-            with open(spec.file) as f:
+            with open(spec["file"]) as f:
                 return f.read()
         if "template" in spec:
-            return j2(spec.template, spec.get("values", {}))
+            return j2(spec["template"], spec.get("values", {}))
         if "value" in spec:
             return spec.get("value")
         raise ValueError(
