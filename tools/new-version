@@ -11,6 +11,8 @@ status=0
 fail() { echo "CHK-12: $1"; status=1; }
 newest() { git grep -hm1 '^## ' "$1" -- "$generator/CHANGELOG.md" || true; }
 
+git rev-parse --verify "$1^{commit}" >/dev/null
+
 for manifest in */kapitan-generator.yaml; do
   generator=${manifest%/*}
   git diff --quiet "$1" HEAD -- "$generator" ":!$generator/tests" ":!$generator/README.md" && continue

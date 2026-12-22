@@ -89,6 +89,14 @@ class NewVersion(unittest.TestCase):
         self.changelog("gamma", "0.1.0")
         self.assertEqual(self.check(), (0, ""))
 
+    def test_unknown_base_fails(self):
+        # without the base, every generator with an untagged version would pass
+        self.git("tag", "-d", "alpha-v1.0.0")
+        self.git("tag", "-d", "beta-v1.0.0")
+        proc = subprocess.run([self.root / "tools" / "new-version", "nobase"], capture_output=True, text=True, check=False)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertEqual(proc.stdout, "")
+
     def test_other_headings_fail(self):
         # an unreleased or dated heading has no tag either, so it would pass as new
         for heading in ("Unreleased", "1.0.1 (2027-01-05)"):
