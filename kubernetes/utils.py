@@ -224,13 +224,6 @@ def get_components() -> Generator[tuple[str, Any], None, None]:
                         .get("component_defaults", {})
                     )
                     merge(generator_defaults, application_defaults)
-                    if component.get("type", "undefined") in component.get(
-                        "globals", {}
-                    ):
-                        merge(
-                            application_defaults,
-                            component.get("globals", {}).get(component.get("type"), {}),
-                        )
                     merge(application_defaults, component)
 
                 merge(generator_defaults, component)

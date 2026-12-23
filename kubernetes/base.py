@@ -19,10 +19,11 @@ logger = logging.getLogger(__name__)
 
 VALID_IMAGE_PULL_POLICIES = {"Always", "IfNotPresent", "Never"}
 VALID_RESTART_POLICIES = {"Always", "OnFailure", "Never"}
-VALID_SERVICE_TYPES = {"ClusterIP", "NodePort", "LoadBalancer", "ExternalName"}
-VALID_DNS_POLICIES = {"ClusterFirst", "Default", "ClusterFirstWithHostNet", "None"}
 VALID_PROTOCOL_TYPES = {"TCP", "UDP", "SCTP"}
 VALID_SECURITY_PROFILES = {"baseline", "restricted"}
+# Deprecated: the generator does not read them. Kept for code that imports them.
+VALID_SERVICE_TYPES = {"ClusterIP", "NodePort", "LoadBalancer", "ExternalName"}
+VALID_DNS_POLICIES = {"ClusterFirst", "Default", "ClusterFirstWithHostNet", "None"}
 
 # Pod Security Standards allowed values:
 # https://kubernetes.io/docs/concepts/security/pod-security-standards/
