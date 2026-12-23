@@ -99,7 +99,7 @@ class NewVersion(unittest.TestCase):
 
     def test_other_headings_fail(self):
         # an unreleased or dated heading has no tag either, so it would pass as new
-        for heading in ("Unreleased", "1.0.1 (2027-01-05)"):
+        for heading in ("Unreleased", "1.0.1 (2027-01-05)", "1.0", "v1.0.1", "1.0.1-rc1"):
             self.changelog("alpha", heading, "1.0.0")
             self.assertEqual(self.check(), (1, f"CHK-12: alpha/CHANGELOG.md starts with '{heading}', not with a version\n"))
 
