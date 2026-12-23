@@ -1,6 +1,6 @@
 name: images
 
-# IMG-2: reports the advisories of the default images; never a gate.
+# IMG-2, IMG-4: reports the advisories of the default images; never a gate.
 on:
   schedule:
     - cron: "0 4 * * 1"
@@ -13,6 +13,9 @@ jobs:
   scan:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    permissions:
+      contents: read
+      issues: write # IMG-4
     env:
       # renovate: datasource=github-release-attachments depName=aquasecurity/trivy
       TRIVY_VERSION: v0.76.1
@@ -39,5 +42,32 @@ jobs:
               | [$g, ($i | sub("@sha256:.*"; "")),
                  ("CRITICAL", "HIGH", "MEDIUM", "LOW", "UNKNOWN") as $s | ($v | map(select(.Severity == $s).VulnerabilityID) | unique | length)]
               | "| " + (map(tostring) | join(" | ")) + " |"' "$RUNNER_TEMP/out.json" >> "$GITHUB_STEP_SUMMARY"
+            jq -r --arg g "$gen" --arg i "$image" '[.Results[]?.Vulnerabilities[]? | select(.Severity == "CRITICAL").VulnerabilityID] | unique
+              | select(length > 0) | "| \($g) | \($i | sub("@sha256:.*"; "")) | \(join(", ")) |"' "$RUNNER_TEMP/out.json" >> "$RUNNER_TEMP/critical.md"
           done < "$RUNNER_TEMP/images.txt"
           echo "$(wc -l < "$RUNNER_TEMP/images.txt") images, unique advisory IDs per image" >> "$GITHUB_STEP_SUMMARY"
+      - name: Issue for critical advisories (IMG-4)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: Critical advisories in default images
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo "Critical advisories that the weekly \`images\` workflow finds in the default images. It updates this list. The fix is a newer default image in a new version of the generator."
+            echo
+            if [ -s "$RUNNER_TEMP/critical.md" ]; then
+              echo "| Generator | Image | Critical advisories |"
+              echo "|---|---|---|"
+              cat "$RUNNER_TEMP/critical.md"
+            else
+              echo "None"
+            fi
+          } > "$RUNNER_TEMP/issue.md"
+          issue=$(gh issue list --author 'github-actions[bot]' --limit 100 --json number,title --jq 'map(select(.title == env.TITLE))[0].number // empty')
+          if [ -z "$issue" ]; then
+            if [ -s "$RUNNER_TEMP/critical.md" ]; then gh issue create --title "$TITLE" --body-file "$RUNNER_TEMP/issue.md"; fi
+          elif [ "$(gh issue view "$issue" --json body --jq .body)" != "$(cat "$RUNNER_TEMP/issue.md")" ]; then
+            gh issue edit "$issue" --body-file "$RUNNER_TEMP/issue.md"
+            gh issue comment "$issue" --body "The list has changed: $RUN"
+          fi
