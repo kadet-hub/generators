@@ -104,3 +104,6 @@ jobs:
         run: |
           docker compose version
           docker compose -f docker/tests/golden/compose.yml config --quiet
+      - name: Changed generators have a new version (CHK-12)
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        run: tools/new-version HEAD^1
