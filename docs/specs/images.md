@@ -63,8 +63,9 @@ changes on advisories that only upstream can fix.
 
 - IMG-4: When the scan finds a critical advisory, the `images` workflow
   MUST open an issue that lists the affected images with their critical
-  advisory IDs. While that issue is open, later scans MUST update it
-  and MUST NOT open a second one.
+  advisory IDs. Later scans MUST update that issue and MUST NOT open a
+  second one. When the issue is closed and the scan finds a critical
+  advisory, the workflow MUST reopen it.
 
   Nobody reads the job summary of a green weekly run. An edited issue
   notifies nobody, so the workflow also adds a comment when the list has
@@ -72,8 +73,9 @@ changes on advisories that only upstream can fix.
   person closes it.
 
   - Test: manual: dispatch the workflow; the issue lists the images with a
-    critical count in the job summary, and a second run leaves it unchanged
-  - Since: #280
+    critical count in the job summary, a second run leaves it unchanged, and
+    a run after the issue was closed reopens it
+  - Since: #280; reopened in place of a new issue: #290
 
 ## Updates
 
