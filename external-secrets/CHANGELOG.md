@@ -6,6 +6,13 @@
 
 Without the flag, rendered output is unchanged.
 
+## 1.3.0
+
+- A misspelled `deny_cluster_scoped` or `namespace_key_prefix`, such as `deny_cluster_scope`, fails the compile. Before, it was ignored and the guard was off.
+- Any other unknown key of `generators.external_secrets` or of an entry of its sections logs a warning that names it.
+
+Rendered output is unchanged.
+
 ## 1.2.0
 
 Two entries of one section that render the same output file, such as two with the same `name` in one namespace, now fail the compile. Before, the later one replaced the earlier without a message. Output of inventories without such entries is unchanged.

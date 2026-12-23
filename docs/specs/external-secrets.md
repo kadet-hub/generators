@@ -122,6 +122,35 @@ overwrite, so a key that cannot be checked is refused.
     `::test_same_name_in_two_namespaces`
   - Since: #272
 
+## Unknown keys
+
+- ESO-9: A key of `generators.external_secrets` that is similar to
+  `deny_cluster_scoped` or `namespace_key_prefix` but neither of them nor a
+  key of a section entry MUST fail the compile, naming both.
+
+  These two settings refuse output that would reach secrets of others.
+  `deny_cluster_scope: true`, without the last letter, compiled without a
+  message and left the guard off. Similar means a ratio of at least 0.65 in
+  Python's `difflib`, ignoring case, which finds missing, swapped and extra
+  letters, camelCase, capitals and a missing word such as in `key_prefix`.
+  A key of a section entry is no misspelled guard: `cluster_store` at this
+  level is similar to `deny_cluster_scoped`, but only logs the warning of
+  ESO-10.
+
+  - Test: `external-secrets/tests/test_push.py::test_misspelled_guard_fails`
+  - Since: #279
+
+- ESO-10: Any other key the generator does not know MUST log a warning that
+  names it and where it is, in `generators.external_secrets` and in an entry
+  of its sections. The output stays the same.
+
+  It is a warning because inventories with leftover keys compile today. The
+  content of `spec` is not checked here, the resource schemas cover it.
+  `namespace` is unknown in an entry of a cluster-scoped kind, which has none.
+
+  - Test: `external-secrets/tests/test_push.py::test_unknown_keys_warn`
+  - Since: #279
+
 ## Reading from a provider
 
 - ESO-11: `deny_cluster_scoped` MUST fail the compile on an ExternalSecret
@@ -149,6 +178,7 @@ None.
 | Password | `external-secrets/__init__.py` (`_required_spec`, ESO-3) |
 | Remote keys | `external-secrets/__init__.py` (`_remote_keys`, `_check_remote_keys`, ESO-5, ESO-6) |
 | Resource names | `external-secrets/__init__.py` (`main`, ESO-8) |
+| Known keys | `external-secrets/__init__.py` (`_check_keys`, ESO-9, ESO-10) |
 | Operator behaviour | External Secrets Operator 2.15.0: `providers/v1/vault/client_push.go`, `pkg/controllers/pushsecret/pushsecret_controller.go`, `generators/v1/password/password.go`; `hashicorp/vault/api` 1.23.0, `api/client.go` (`NewRequest`) |
 | Unit tests | `external-secrets/tests/test_push.py` with `conftest.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider --import-mode=importlib external-secrets/tests` (bytecode in the tree fails SEC-5; the directory name is no Python identifier) |
 | Fixture | `external-secrets/tests/fixtures`, targets `minimal`, `complete` and `policy` |
