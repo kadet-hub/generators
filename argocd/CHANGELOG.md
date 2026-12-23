@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.0
+
+Two entries of `applications`, `projects` or `application_sets` that render the same output file, such as two with the same `name` in one namespace, now fail the compile. Before, the later one replaced the earlier without a message. Output of inventories without such entries is unchanged.
+
 ## 1.3.0
 
 Built for Argo CD 3.6.6.

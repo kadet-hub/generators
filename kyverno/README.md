@@ -55,7 +55,7 @@ parameters:
 
 All keys live under `parameters.generators.kyverno`. `namespace` at that level sets the default namespace of the namespaced kinds, falling back to `parameters.namespace`, then `default`.
 
-Every resource entry accepts `name` (overrides the map key), `labels`, `annotations` and `spec`; namespaced kinds also accept `namespace`. For the same field, `spec` loses to the flat keys and shorthands below, and a flat key that overrides a `spec` value logs a warning.
+Every resource entry accepts `name` (overrides the map key), `labels`, `annotations` and `spec`; namespaced kinds also accept `namespace`. Two entries that render the same output file fail the compile. For the same field, `spec` loses to the flat keys and shorthands below, and a flat key that overrides a `spec` value logs a warning.
 
 Flat keys are the snake_case spelling of the CRD `spec` fields; values pass through unchanged unless a shorthand or the mapping of deprecated keys below applies:
 
