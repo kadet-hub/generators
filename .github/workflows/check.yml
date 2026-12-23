@@ -4,6 +4,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  schedule: # CHK-13
+    - cron: "0 2 * * 1"
 
 permissions:
   contents: read
@@ -17,6 +19,9 @@ jobs:
   check:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    env:
+      # CHK-4; the empty tree in the weekly run, so that every file counts as changed (CHK-13)
+      BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event_name == 'schedule' && '4b825dc642cb6eb9a060e54bf8d69288fbee4904' || github.event.before }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -30,17 +35,32 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: tools/workflow-policy
-      - name: Tests of tools/
+      - name: Lint the workflows (CHK-14)
         env:
-          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }} # CHK-4
+          GH_TOKEN: ${{ github.token }}
+          # renovate: datasource=github-release-attachments depName=rhysd/actionlint
+          ACTIONLINT_VERSION: v1.7.12
+          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+          # renovate: datasource=github-release-attachments depName=zizmorcore/zizmor
+          ZIZMOR_VERSION: v1.33.1
+          ZIZMOR_SHA256: 3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43
+        run: |
+          if git diff --quiet "$BASE" HEAD -- .github; then exit 0; fi
+          gh release download "$ACTIONLINT_VERSION" -R rhysd/actionlint -p "actionlint_${ACTIONLINT_VERSION#v}_linux_amd64.tar.gz" -O "$RUNNER_TEMP/actionlint.tar.gz"
+          echo "$ACTIONLINT_SHA256  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum -c --quiet -
+          gh release download "$ZIZMOR_VERSION" -R zizmorcore/zizmor -p zizmor-x86_64-unknown-linux-gnu.tar.gz -O "$RUNNER_TEMP/zizmor.tar.gz"
+          echo "$ZIZMOR_SHA256  $RUNNER_TEMP/zizmor.tar.gz" | sha256sum -c --quiet -
+          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
+          tar -xzf "$RUNNER_TEMP/zizmor.tar.gz" -C "$RUNNER_TEMP" zizmor
+          "$RUNNER_TEMP/actionlint"
+          "$RUNNER_TEMP/zizmor" --offline --format plain .github
+      - name: Tests of tools/
         run: |
           if git diff --name-only "$BASE" HEAD | grep -qE '^(tools/|\.github/|[^/]+/k8s\.py$)'; then
             uv run --with pyyaml==6.0.3 python3 -m unittest discover -s tools
           fi
       - name: Changed generators (CHK-4)
         id: changed
-        env:
-          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }} # CHK-4
         run: |
           changed=$(git diff --name-only "$BASE" HEAD)
           if grep -qE '^(check|conftest\.py|\.github/workflows/check\.yml)$' <<<"$changed"; then
@@ -56,6 +76,7 @@ jobs:
           PYTHONDONTWRITEBYTECODE: "1" # SEC-5: ./check fails on bytecode in the tree
         run: |
           pytest=(uv run -p 3.12 --with pytest==9.2.0 --with kapitan==0.36.3 --with omegaconf==2.4.0.dev4)
+          failed=
           for d in $DIRS; do
             compgen -G "$d/tests/test_*.py" >/dev/null || continue
             echo "unit tests: $d"
@@ -66,14 +87,20 @@ jobs:
               # the directory name is no Python identifier
               *-*) "${pytest[@]}" python3 -m pytest -q -p no:cacheprovider --import-mode=importlib "$d/tests" ;;
               *) "${pytest[@]}" python3 -m pytest -q -p no:cacheprovider "$d/tests" ;;
-            esac
+            esac || failed+=" $d"
           done
+          if [ -n "$failed" ]; then echo "failed:$failed"; exit 1; fi
       - name: Gate checks for changed generators
+        if: ${{ !cancelled() && steps.changed.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }} # CHK-9: downloads from GitHub
           DIRS: ${{ steps.changed.outputs.dirs }}
-        run: for d in $DIRS; do ./check "$d"; done
+        run: |
+          failed=
+          for d in $DIRS; do ./check "$d" || failed+=" $d"; done
+          if [ -n "$failed" ]; then echo "failed:$failed"; exit 1; fi
       - name: Compose golden of the docker generator (CHK-8)
+        if: ${{ !cancelled() && steps.changed.outcome == 'success' }}
         run: |
           docker compose version
           docker compose -f docker/tests/golden/compose.yml config --quiet
