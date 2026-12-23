@@ -68,7 +68,7 @@ def test_no_images_unchanged():
 
 
 def test_default_images_pinned():
-    # Renovate moves the installer's tag and drops its digest (IMG-5)
+    # Renovate moves the installer's tag and leaves its digest empty (IMG-5)
     for image in (DEFAULT_INSTALLER_IMAGE, *IMAGES.values()):
         assert re.fullmatch(r"\S+:v[\d.]+@sha256:[0-9a-f]{64}", image), f"tag and digest expected: {image}"
 

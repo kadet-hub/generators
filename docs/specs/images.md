@@ -123,7 +123,9 @@ changes on advisories that only upstream can fix.
 
   No datasource knows the digest of a factory image, and Renovate drops an
   update whose digest it cannot find. The proposal therefore writes the
-  image with its new tag and no digest. The unit test of TAL-4 fails until
+  image with its new tag and an empty digest, `<tag>@sha256:`. The
+  extraction of IMG-1 rejects that literal, so a scan fails instead of
+  leaving the installer out. The unit test of TAL-4 fails as well until
   the reviewer adds the digest, which the factory returns as
   `docker-content-digest` of
   `/v2/metal-installer/<schematic>/manifests/<tag>`. The Image Factory's
