@@ -131,6 +131,8 @@ parameters:
 | `type`: `deployment`, `statefulset` | `restart: always` |
 | `application`, `enabled`, `service`, `enable_service_links: false` | nothing; services reach each other by service name on the container port |
 
+An `env` entry that is `null`, and a `secrets` or `config_maps` item that is `null` or has `value: null`, is left out. A `null` item in a `command`, `args` or readiness `command` list fails the compile. Booleans in `compose.yml` render as `true` and `false`.
+
 Any other component key, and a value the table does not cover, fails the compile with `components.<name>: no Compose mapping for <key>`. That includes `security_profile`, `workload_security_context`, `replicas`, `init_containers`, `volumes`, labels and annotations, `liveness` and `startup` probes and readiness probes of type `http`, `tcp` or `grpc`: a Compose health check runs inside the container and needs a client the image has. Keep such keys in the cluster target, and put a Compose `healthcheck` under `generators.docker.compose.services.<name>`.
 
 `generators.docker.compose` is merged over the rendered document: mappings key by key, other values replace, `null` removes. It holds what only a Docker host needs, such as published `ports`, `depends_on`, another `restart` or services that are no component, and is written as given, with Compose interpolation. Values taken from components have `$` written as `$$`, so the container gets them as Kubernetes passes them. `env`, `command` and `args` with `$(` or `$$` fail the compile, because Kubernetes expands those and Compose does not.

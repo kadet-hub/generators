@@ -103,7 +103,8 @@ signatures with `freshclam`, or warns and scans with the shipped database.
   request behind `main` it is older, and the diff against it also holds
   everything `main` changed since, up to every generator when that
   touches `check` or `check.yml` (#142). A push to `main` diffs against
-  `github.event.before`. The tests of `tools/` use the same base.
+  `github.event.before`. The step that runs the tests of `tools/` uses
+  the same base.
 
   - Test: manual: the job log names the generators it checks
     (`generators: ...`); on a pull request behind `main` only those the
@@ -142,6 +143,21 @@ signatures with `freshclam`, or warns and scans with the shipped database.
     (`unit tests: <generator>`); a broken assert fails the step; a pull
     request that changes only generators without tests runs none
   - Since: #209
+
+- CHK-15: The `k8s.py` copies of the generators MUST run the same code.
+  The `body` methods of certmanager, rook-ceph and strimzi MAY differ.
+
+  A generator ships alone and carries its own copy of the base class, so a
+  fix has to reach every copy. The comparison leaves out comments,
+  docstrings and type annotations. They differ today, and making them equal
+  would need a new version of 14 generators without any effect.
+  certmanager's `body` adds the entry's labels and annotations, rook-ceph's
+  has no `rendered_name`, and strimzi's does not check the name as a label
+  value, so strimzi needs no `import re`. The test checks that each of the
+  three imports `re` exactly when its `body` uses it.
+
+  - Test: `tools/test_k8s_copies.py`, run when a `k8s.py` changes
+  - Since: #278
 
 - CHK-5: The `check` workflow MUST NOT use workflow caches, as the
   registry's GI-10 requires for its own workflows.

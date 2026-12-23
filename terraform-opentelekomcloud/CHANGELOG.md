@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0
+
+An unknown inventory key logs a warning that names it and where it is. Before, it was ignored without a message and the default applied. Rendered output is unchanged.
+
 ## 0.1.5
 
 Pins opentelekomcloud/opentelekomcloud 1.37.14 instead of 1.37.12 in `providers.tf.json` and ships its provider schema extract under `schemas/terraform/`, so the catalog shows "Built for opentelekomcloud/opentelekomcloud 1.37.14". The extracts of both versions are the same, and the release notes of 1.37.13 and 1.37.14 name none of the seven resource types the generator emits. The 1.37.13 fix that always reads the default WORM retention policy during bucket refresh concerns `worm_policy`, which the generator does not set. Rendered output differs only in the provider version.

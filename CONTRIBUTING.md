@@ -71,8 +71,8 @@ The tests of `ocm` and `mutate` run from their own directory, and those of
 generators with a hyphen in their name need `--import-mode=importlib`, as
 their spec or test file says.
 
-For a change to `tools/` or `.github/`, also run the tests of `tools/`, as
-CI does:
+A change to `tools/`, `.github/` or a generator's `k8s.py` also runs the
+tests of `tools/`, as CI does:
 
 ```sh
 uv run --with pyyaml==6.0.3 python3 -m unittest discover -s tools
@@ -104,10 +104,10 @@ one, although no check enforces it.
 
 The first workflow run of a new contributor waits until a maintainer
 approves it. The `check` workflow then runs `./check` for every generator
-the pull request changes, and for all of them when `check`, `conftest.py`
-or `.github/workflows/check.yml` changes (CHK-4). `check` is the required
-status check, and the branch has to be up to date with `main` before the
-merge.
+the pull request changes, and for all of them when a file changes that
+every check depends on (CHK-4 in [docs/specs/check.md](docs/specs/check.md)).
+`check` is the required status check, and the branch has to be up to date
+with `main` before the merge.
 
 `neat-bot`, a review bot with write access, reviews every pull request. On
 a fork a maintainer requests it after a first look (CHK-6). The `main`

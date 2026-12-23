@@ -65,7 +65,9 @@ parameters:
               value: |
                 checkout_v2: true
       secrets:
+        # K8S-34: web refers to the plain name
         payment-provider:
+          versioned: true
           string_data:
             api_key:
               value: not-a-real-api-key
@@ -396,12 +398,23 @@ parameters:
           memory: 256Mi
       env:
         LOG_LEVEL: info
+        # K8S-38: renders "true"; null leaves the variable out
+        METRICS_ENABLED: true
+        HTTP_PROXY: null
         CHECKOUT_URL:
           configMapKeyRef:
             key: checkout_url
         SESSION_KEY:
           secretKeyRef:
             key: session_key
+        PAYMENT_API_KEY:
+          secretKeyRef:
+            name: payment-provider
+            key: api_key
+        # K8S-33: any other source passes through
+        MEMORY_LIMIT:
+          resourceFieldRef:
+            resource: limits.memory
       # K8S-29: loaded only when the Secret exists
       env_from:
         extra:

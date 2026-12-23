@@ -34,12 +34,12 @@ parameters:
 
 ### Inventory Contract
 
-All keys live under `parameters.generators.external_secrets`.
+All keys live under `parameters.generators.external_secrets`. An unknown key logs a warning, and one that looks like a misspelled `deny_cluster_scoped` or `namespace_key_prefix` fails the compile.
 
 | Key | Scope | Description |
 |---|---|---|
 | `namespace` | generator | Default namespace for namespaced kinds. Falls back to `parameters.namespace`, then `default`. |
-| `deny_cluster_scoped` | generator | `true` fails the compile on any ClusterSecretStore, ClusterExternalSecret, `secretStoreRef` or `secretStoreRefs` item of kind ClusterSecretStore, or PushSecret `selector.generatorRef` of kind ClusterGenerator. |
+| `deny_cluster_scoped` | generator | `true` fails the compile on any ClusterSecretStore, ClusterExternalSecret, `secretStoreRef`, `secretStoreRefs` item or `sourceRef.storeRef` of kind ClusterSecretStore, and any `sourceRef.generatorRef` or PushSecret `selector.generatorRef` of kind ClusterGenerator. |
 | `namespace_key_prefix` | generator | Every `data[].remoteRef.key` and `dataFrom[].extract.key` of an ExternalSecret, and every `data[].match.remoteRef.remoteKey` and `dataTo[].remoteKey` of a PushSecret, must start with `<prefix>/<namespace>/` and must not contain a `..` segment. `dataFrom[].find`, `dataTo` without `remoteKey` and ClusterExternalSecret fail the compile because their keys cannot be checked per namespace. |
 | `secretstores.<name>` | resource | SecretStore. `spec` is required and passed through. |
 | `clustersecretstores.<name>` | resource | ClusterSecretStore. `spec` is required and passed through. |
@@ -196,4 +196,4 @@ Output files:
 | PushSecret | `<namespace>/<name>-ps` |
 | Password | `<namespace>/<name>-pw` |
 
-Validation failures raise `ValueError: external-secrets <Kind> '<name>': <reason>` and stop the compile.
+Validation failures raise `ValueError: external-secrets <Kind> '<name>': <reason>` and stop the compile. For two entries that render the same output file the error is `ValueError: external-secrets: two entries render '<output key>'`.
