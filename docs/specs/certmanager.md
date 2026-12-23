@@ -42,8 +42,22 @@ that way, and could not do the same for its Certificate.
     fixture target `complete`
   - Since: #178
 
+## Resource names
+
+- CM-3: Two entries that render the same output file MUST fail the compile,
+  naming the file.
+
+  The file name holds the kind, the name and, for Certificate and Issuer,
+  the namespace. A `ca_issuers` entry already failed when one of its three
+  files existed. Two `certs`, `issuers`, `clusterissuers` or `bundles`
+  entries with one name did not, and the later one replaced the earlier.
+
+  - Test: `certmanager/tests/test_names.py::test_same_name_fails`,
+    `::test_same_name_in_two_namespaces`
+  - Since: #272
+
 The unit tests need a target before the package loads, which `conftest.py`
-at the repository root registers (rabbitmq spec, DEC-1).
+at the repository root registers (rabbitmq spec, "Unit tests").
 
 ## Open questions
 
@@ -54,5 +68,6 @@ None.
 | Item | Value |
 |---|---|
 | Entry metadata | `certmanager/k8s.py` (`Base.body`, CM-1), `certmanager/__init__.py` (`main`, `ca_issuers`, CM-2) |
-| Unit tests | `certmanager/tests/test_metadata.py` with `conftest.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider certmanager/tests` (bytecode in the tree fails SEC-5) |
+| Resource names | `certmanager/__init__.py` (`_new_output`, CM-3) |
+| Unit tests | `certmanager/tests/test_metadata.py` and `certmanager/tests/test_names.py` with `conftest.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider certmanager/tests` (bytecode in the tree fails SEC-5) |
 | Fixture | `certmanager/tests/fixtures`, targets `minimal` and `complete` |

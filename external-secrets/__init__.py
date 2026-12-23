@@ -242,6 +242,8 @@ def main(input_params: dict | None = None) -> BaseObj:
             output_key = (
                 f"{namespace}/{name}-{suffix}" if namespaced else f"{name}-{suffix}"
             )
+            if output_key in obj.root:
+                raise ValueError(f"external-secrets: two entries render '{output_key}'")
             obj.root[output_key] = ExternalSecretsResource(
                 kind=kind, name=name, config=config, spec=spec, namespace=namespace
             )

@@ -25,7 +25,7 @@ RULES for inventory access:
      pass that check but behave differently.
 """
 
-__version__ = "1.3.0"
+__version__ = "1.4.0"
 
 from kapitan.inputs.kadet import BaseObj, inventory, topics
 
@@ -317,6 +317,13 @@ def _deep_merge(base: dict, override: dict) -> dict:
     return merged
 
 
+def _new_output(obj: BaseObj, output: str) -> str:
+    """The key of a new output file; a second entry must not replace the first."""
+    if output in obj.root:
+        raise ValueError(f"argocd: two entries render '{output}'")
+    return output
+
+
 def main(input_params: dict | None = None) -> BaseObj:
     """Main entry point for the ArgoCD generator.
 
@@ -360,7 +367,7 @@ def main(input_params: dict | None = None) -> BaseObj:
         app_name = config.get("name", name)
         app = ArgoCDApplication(name=app_name, config=config)
         namespace = config.get("namespace", default_namespace)
-        obj.root[f"{namespace}/{app_name}-application"] = app
+        obj.root[_new_output(obj, f"{namespace}/{app_name}-application")] = app
 
     # One Application per target publishing kapitan.topics.<topic>.parameters,
     # merged over the topic's defaults. Kapitan requires the compiling target
@@ -383,14 +390,14 @@ def main(input_params: dict | None = None) -> BaseObj:
         project_name = config.get("name", name)
         project = ArgoCDAppProject(name=project_name, config=config)
         namespace = config.get("namespace", default_namespace)
-        obj.root[f"{namespace}/{project_name}-appproject"] = project
+        obj.root[_new_output(obj, f"{namespace}/{project_name}-appproject")] = project
 
     # Generate ApplicationSets
     for name, config in argocd_config.get("application_sets", {}).items():
         appset_name = config.get("name", name)
         appset = ArgoCDApplicationSet(name=appset_name, config=config)
         namespace = config.get("namespace", default_namespace)
-        obj.root[f"{namespace}/{appset_name}-appset"] = appset
+        obj.root[_new_output(obj, f"{namespace}/{appset_name}-appset")] = appset
 
     # Argo CD itself, from its release manifest (docs/specs/argocd.md).
     if argocd_config.get("install") is not None:

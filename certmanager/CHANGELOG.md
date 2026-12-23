@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0
+
+Two entries of `certs`, `issuers`, `clusterissuers` or `bundles` that render the same output file, such as two with the same `name` in one namespace, now fail the compile. Before, the later one replaced the earlier without a message. Output of inventories without such entries is unchanged.
+
 ## 1.1.0
 
 Every entry accepts `labels` and `annotations` and adds them to the metadata of the resources it renders; a `ca_issuers` entry adds them to all three. Up to 1.0.4 both keys were ignored without an error. Output of entries without them is unchanged.

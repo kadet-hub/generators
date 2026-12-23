@@ -196,4 +196,4 @@ Output files:
 | PushSecret | `<namespace>/<name>-ps` |
 | Password | `<namespace>/<name>-pw` |
 
-Validation failures raise `ValueError: external-secrets <Kind> '<name>': <reason>` and stop the compile.
+Validation failures raise `ValueError: external-secrets <Kind> '<name>': <reason>` and stop the compile. For two entries that render the same output file the error is `ValueError: external-secrets: two entries render '<output key>'`.

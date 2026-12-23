@@ -10,6 +10,7 @@ from ..generators import (
     _build_service_bundle,
     _build_workload_extras,
     generate_chainsaw_asserts,
+    generate_component_manifests,
     generate_gateway,
     generate_resource_manifests,
 )
@@ -782,3 +783,132 @@ def test_namespaces_in_own_directory():  # K8S-15
         ({"namespaces_in_own_directory": True}, {"in_own_directory": False}, top),
     ):
         assert resources({"namespaces": {"payments": {**labels, **entry}}, **default}) == expected, (default, entry)
+
+
+def test_env_value_from():  # K8S-33
+    env = {
+        "MEMORY_LIMIT": {"resourceFieldRef": {"resource": "limits.memory"}},
+        "POD_IP": {"fieldRef": {"fieldPath": "status.podIP"}},
+        "TOKEN": {"secretKeyRef": {"name": "web-extra", "key": "token"}},
+    }
+    for container in pod_containers(env=env):
+        assert container["env"] == [{"name": name, "valueFrom": source} for name, source in env.items()], container
+
+
+def versioned_references(settings, config, secret):
+    """The rendered names by output key, and the names a pod renders for references to config and secret."""
+    comp = component(
+        env={"A": {"configMapKeyRef": {"name": config, "key": "a"}}, "B": {"secretKeyRef": {"name": secret, "key": "b"}}},
+        env_from={"all": [{"configMapRef": {"name": config}}, {"secretRef": {"name": secret}}]},
+        volumes={
+            "config": {"name": "config", "configMap": {"name": config}},
+            "secret": {"secret": {"secretName": secret}},
+            "both": {"projected": {"sources": [{"configMap": {"name": config}}, {"secret": {"name": secret}}]}},
+        },
+    )
+    previous = utils.inventory
+    inventory = Box(parameters={"namespace": "demo", "generators": {"kubernetes": settings}})
+    utils.inventory = lambda: inventory
+    try:
+        rendered = {key: m.root.to_dict()["metadata"]["name"] for key, m in generate_resource_manifests({}).root.items()}
+        spec = Workload(name="web", component=comp).root.spec.template.spec.to_dict()
+    finally:
+        utils.inventory = previous
+    [container] = spec["containers"]
+    volumes = {volume["name"]: volume for volume in spec["volumes"]}
+    projected = volumes["both"]["projected"]["sources"]
+    configs = [
+        container["env"][0]["valueFrom"]["configMapKeyRef"]["name"],
+        container["envFrom"][0]["configMapRef"]["name"],
+        volumes["config"]["configMap"]["name"],
+        projected[0]["configMap"]["name"],
+    ]
+    secrets = [
+        container["env"][1]["valueFrom"]["secretKeyRef"]["name"],
+        container["envFrom"][1]["secretRef"]["name"],
+        volumes["secret"]["secret"]["secretName"],
+        projected[1]["secret"]["name"],
+    ]
+    return rendered, configs, secrets
+
+
+def test_versioned_names():  # K8S-34
+    entry = {"versioned": True, "data": {"a": {"value": "1"}}}
+    names, configs, secrets = versioned_references({"secrets": {"s1": entry}, "configs": {"c1": entry}}, "c1", "s1")
+    secret, config = names["demo/s1-secret"], names["demo/c1-config"]
+    assert secret.startswith("s1-") and config.startswith("c1-")
+    assert configs == [config] * 4
+    assert secrets == [secret] * 4
+    plain = {"data": {"a": {"value": "1"}}}
+    _, configs, secrets = versioned_references({"secrets": {"s1": plain}, "configs": {"c1": plain}}, "c1", "s1")
+    assert configs == ["c1"] * 4 and secrets == ["s1"] * 4
+    _, configs, secrets = versioned_references({}, "c1", "s1")
+    assert configs == ["c1"] * 4 and secrets == ["s1"] * 4
+
+
+def test_versioned_name_of_a_renamed_entry():  # K8S-34
+    entry = {"name": "app", "versioned": True, "data": {"a": {"value": "1"}}}
+    names, configs, secrets = versioned_references({"secrets": {"key": entry}, "configs": {"key": entry}}, "app", "app")
+    secret, config = names["demo/app-secret"], names["demo/app-config"]
+    assert configs == [config] * 4
+    assert secrets == [secret] * 4
+
+
+def test_versioned_name_in_another_namespace():  # K8S-34
+    def entry(namespace, value):
+        return {"name": "app", "namespace": namespace, "versioned": True, "data": {"a": {"value": value}}}
+
+    other, own = entry("other", "1"), entry("demo", "2")
+    both = {"other": other, "own": own}
+    names, configs, secrets = versioned_references({"secrets": both, "configs": both}, "app", "app")
+    secret, config = names["demo/app-secret"], names["demo/app-config"]
+    assert len(set(names.values())) == 4, names
+    assert configs == [config] * 4
+    assert secrets == [secret] * 4
+    only_other = {"other": other}
+    _, configs, secrets = versioned_references({"secrets": only_other, "configs": only_other}, "app", "app")
+    assert configs == ["app"] * 4 and secrets == ["app"] * 4
+
+
+def test_versioned_name_in_a_direct_container():  # K8S-34
+    inventory = Box(parameters={"namespace": "demo", "generators": {"kubernetes": {"secrets": {"s1": {"versioned": True, "hash": "abc"}}}}})
+    previous = utils.inventory
+    utils.inventory = lambda: inventory
+    try:
+        for keys, name in (({}, "s1-abc"), ({"namespace": "other"}, "s1")):
+            config = Box(image="x/web:1.0", env_from={"all": [{"secretRef": {"name": "s1"}}]}, env={"A": {"secretKeyRef": {"name": "s1", "key": "a"}}})
+            container = Container(name="web", container=config, **keys).root.to_dict()
+            assert container["envFrom"] == [{"secretRef": {"name": name}}], keys
+            assert container["env"][0]["valueFrom"]["secretKeyRef"]["name"] == name, keys
+    finally:
+        utils.inventory = previous
+
+
+def test_own_versioned_objects_in_volumes():  # K8S-34
+    entry = {"versioned": True, "data": {"a": {"value": "1"}}}
+    previous = utils.inventory
+    for keys in ({}, {"schedule": "0 0 * * *", "type": "job"}):
+        sources = [{"configMap": {"name": "web"}}, {"secret": {"name": "web"}}, {"secret": {"name": "external"}}]
+        volumes = {
+            "config": {"configMap": {"name": "web"}},
+            "secret": {"secret": {"secretName": "web"}},
+            "both": {"projected": {"sources": sources}},
+        }
+        comp = component(config_maps={"settings": entry}, secrets={"tls": entry}, volumes=volumes, **keys)
+        inventory = Box(parameters={"components": {"web": comp}})
+        utils.inventory = lambda: inventory
+        try:
+            manifests = generate_component_manifests({}).root
+        finally:
+            utils.inventory = previous
+        [config] = [m.root.metadata.name for m in manifests["demo/web-cm"]]
+        [secret] = [m.root.metadata.name for m in manifests["demo/web-secret"]]
+        assert config.startswith("web-") and secret.startswith("web-") and config != secret
+        [workload] = [m for key in ("demo/web-deploy", "demo/web-cj") for m in manifests.get(key, [])]
+        spec = workload.spec.jobTemplate.spec if keys else workload.spec
+        rendered = {volume["name"]: volume for volume in spec.template.spec.volumes}
+        assert rendered["config"]["configMap"]["name"] == config
+        assert rendered["secret"]["secret"]["secretName"] == secret
+        assert rendered["both"]["projected"]["sources"] == [
+            {"configMap": {"name": config}}, {"secret": {"name": secret}}, {"secret": {"name": "external"}}
+        ]
