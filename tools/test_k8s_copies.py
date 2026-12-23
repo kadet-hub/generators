@@ -45,6 +45,8 @@ class Copies(unittest.TestCase):
                 self.assertEqual(found, expected)
                 if generator not in OWN_BODY:
                     self.assertEqual(found_body, expected_body)
+                else:
+                    self.assertEqual("import re" in found_body.split("\n"), "re.fullmatch(" in found_body)
 
 
 if __name__ == "__main__":

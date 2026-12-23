@@ -152,7 +152,8 @@ signatures with `freshclam`, or warns and scans with the shipped database.
   would need a new version of 14 generators without any effect.
   certmanager's `body` adds the entry's labels and annotations, rook-ceph's
   has no `rendered_name`, and strimzi's does not check the name as a label
-  value, so strimzi needs no `import re`.
+  value, so strimzi needs no `import re`. The test checks that each of the
+  three imports `re` exactly when its `body` uses it.
 
   - Test: `tools/test_k8s_copies.py`, run when a `k8s.py` changes
   - Since: #278
