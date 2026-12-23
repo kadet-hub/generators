@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.4.1
+
+Built for Argo CD 3.6.7.
+
+- `install` renders the release manifest of Argo CD 3.6.7 instead of 3.6.6. The two manifests differ only in the Argo CD image, now `quay.io/argoproj/argocd:v3.6.7`, pinned by digest. The dex and redis images stay where they were.
+- Argo CD 3.6.7 fixes two critical advisories that let a repository run commands on the repo server ([GHSA-32j2-vqvw-hj3m](https://github.com/argoproj/argo-cd/security/advisories/GHSA-32j2-vqvw-hj3m), [GHSA-43vj-mr2c-f2gw](https://github.com/argoproj/argo-cd/security/advisories/GHSA-43vj-mr2c-f2gw)) and two high ones in the status badge ([GHSA-88wr-8qw5-5gwv](https://github.com/argoproj/argo-cd/security/advisories/GHSA-88wr-8qw5-5gwv)) and the extension proxy ([GHSA-fjhc-m6c2-3224](https://github.com/argoproj/argo-cd/security/advisories/GHSA-fjhc-m6c2-3224)).
+- With these fixes, a Kustomize `helmCharts` entry fails when its `releaseName` holds anything but lower-case letters, digits, `.` and `-`, or starts with `-`. Git in the Argo CD image also uses a bare repository only when it is named explicitly (`safe.bareRepository=explicit`). An installation that replaces `git` or `/etc/gitconfig` has to [keep that setting](https://github.com/argoproj/argo-cd/blob/v3.6.7/docs/operator-manual/git_configuration.md).
+- The Application, ApplicationSet and AppProject CRDs are the same files as in 3.6.6, so the shipped schemas are unchanged. The README's links move to the `v3.6.7` tag, where the files they cite as sources have the same content.
+
+Output of inventories without `install` is unchanged.
+
 ## 1.4.0
 
 Two entries of `applications`, `projects` or `application_sets` that render the same output file, such as two with the same `name` in one namespace, now fail the compile. Before, the later one replaced the earlier without a message. Output of inventories without such entries is unchanged.

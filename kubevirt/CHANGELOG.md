@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.4
+
+Built for CDI 1.67.0. The CRD schemas of the cdi.kubevirt.io group are regenerated from v1.67.0's `crds_generated.go`. Only the DataVolume changes: `spec.source.registry` gains the optional `layer.matchAnnotations`, which selects one layer of an OCI artifact as the disk image. `source` passes through, so inventories can set it. CDI rejects `layer` without annotations and together with `pullMethod: node`. The DataSource and ObjectTransfer schemas are the same files as before.
+
+Rendered output is unchanged.
+
 ## 1.4.3
 
 Renders the csi-snapshotter sidecar and the snapshot-controller at external-snapshotter v8.7.1 by digest instead of v8.7.0, and ships the Kubernetes 1.37.3 schemas of the built-in kinds the CSI driver uses instead of 1.37.2. The `snapshot.storage.k8s.io` CRDs and the Kubernetes schemas are the same files as before. v8.7.1 changes only dependencies and release tooling, so the RBAC, the snapshot-controller manifests and the flags the generator passes are unchanged, and the README links to them move to the v8.7.1 tag. Rendered output changes in the two image references. Inventories without `csi` render the same output.
