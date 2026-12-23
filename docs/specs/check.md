@@ -86,7 +86,8 @@ signatures with `freshclam`, or warns and scans with the shipped database.
 
 - CHK-4: The `check` workflow MUST run `./check` for each generator a pull
   request or a push to `main` changes, and for every generator when `check`,
-  `conftest.py` or `.github/workflows/check.yml` changes.
+  `conftest.py` or `.github/workflows/check.yml` changes. A generator that
+  fails its unit tests or `./check` MUST NOT stop the checks of the others.
 
   No other file under `.github/` reaches `./check` or a unit test. The
   other workflows build images, update schemas and request reviews. Until
@@ -108,18 +109,43 @@ signatures with `freshclam`, or warns and scans with the shipped database.
   - Test: manual: the job log names the generators it checks
     (`generators: ...`); on a pull request behind `main` only those the
     pull request changes; on a pull request that changes only
-    `request-review.yml`, none
+    `request-review.yml`, none; with two broken generators, the `failed:`
+    line names both
   - Since: #28, #159; `check.yml` and `conftest.py` in place of `.github/`:
     this change
+
+- CHK-13: Once a week the `check` workflow MUST check every generator on
+  `main`.
+
+  `./check` uses the newest registry `main` and the newest scanner
+  signatures, so a generator that passed can fail later without a change of
+  its own. The weekly run shows this before the next pull request of that
+  generator does. It diffs against git's empty tree, so every file counts
+  as changed (CHK-4). GitHub mails a failed scheduled run to the person who
+  last changed its cron line.
+
+  - Test: manual: the job log of a scheduled run names every generator
+  - Since: #280
+
+- CHK-14: actionlint and zizmor MUST pass on `.github/` when a pull request
+  or a push to `main` changes it.
+
+  Both are release downloads at a pinned version and SHA-256, like trivy
+  (IMG-2). actionlint also runs shellcheck on the `run` scripts. The
+  registry lints its workflows with the same two tools (registry GI-11).
+
+  - Test: manual: a workflow with an unquoted variable in `run` fails
+    actionlint, and one with an action pinned by tag only fails zizmor
+  - Since: #280
 
 - CHK-11: A newer commit of a pull request MUST cancel the `check` run of
   its older commit. A run on a push to `main` MUST NOT be cancelled.
 
   The workflow's `concurrency` group is `check-<pull request number>` with
-  `cancel-in-progress: true`, and a push takes its run ID as the group.
-  Before, a superseded run that checked every generator went on for up to
-  32 minutes. The run on `main` checks the merged tree, which a release
-  tag is cut from.
+  `cancel-in-progress: true`, and any other run takes its run ID as the
+  group. Before, a superseded run that checked every generator went on for
+  up to 32 minutes. The run on `main` checks the merged tree, which a
+  release tag is cut from.
 
   - Test: manual: on the pull request that introduced this, the second
     commit cancelled the run of the first
@@ -231,4 +257,6 @@ None.
 | Review request | `.github/workflows/request-review.yml`, `pull_request` (CHK-6) |
 | Licence allow list | registry `policy/licenses.txt`, first column (CHK-7) |
 | Compose validation | `.github/workflows/check.yml`, `docker compose config --quiet` on `docker/tests/golden/compose.yml` (CHK-8) |
+| Weekly run | `.github/workflows/check.yml`, cron Monday 02:00 UTC, before the `upstream` workflow (CHK-13) |
+| Workflow lint | actionlint and zizmor release tarballs, versions and SHA-256 in `.github/workflows/check.yml`, moved by Renovate (CHK-14) |
 | Unit tests | `.github/workflows/check.yml`, step for CHK-10: pytest 9.2.0, kapitan 0.36.3, omegaconf 2.4.0.dev4, and jsonschema 4.26.0 for ocm |
