@@ -6,6 +6,6 @@
 # the 1 MiB file limit; its content is unchanged.
 argoproj.io:
   software: Argo CD
-  version: 3.6.6
-  source: https://github.com/argoproj/argo-cd/tree/v3.6.6/manifests/crds
+  version: 3.6.7
+  source: https://github.com/argoproj/argo-cd/tree/v3.6.7/manifests/crds
   license: Apache-2.0

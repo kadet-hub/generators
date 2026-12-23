@@ -32,8 +32,8 @@ snapshot.kubevirt.io:
   license: Apache-2.0
 cdi.kubevirt.io:
   software: KubeVirt Containerized Data Importer (CDI)
-  version: 1.66.1
-  source: https://github.com/kubevirt/containerized-data-importer/blob/v1.66.1/pkg/operator/resources/crds_generated.go
+  version: 1.67.0
+  source: https://github.com/kubevirt/containerized-data-importer/blob/v1.67.0/pkg/operator/resources/crds_generated.go
   license: Apache-2.0
 snapshot.storage.k8s.io:
   software: Kubernetes CSI external-snapshotter
