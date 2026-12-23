@@ -119,7 +119,7 @@ can fix.
   - Test: `talos/tests/test_multidoc.py::test_default_images_pinned`
     (partial: the missing digest); manual: Dependency Dashboard #187 lists
     no failed lookup for the image
-  - Since: this change
+  - Since: #287
 
 ## Open questions
 
