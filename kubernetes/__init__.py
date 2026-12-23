@@ -14,9 +14,11 @@ from . import k8s
 
 # Re-export base classes and validation helpers
 from .base import (
+    VALID_DNS_POLICIES,
     VALID_IMAGE_PULL_POLICIES,
     VALID_PROTOCOL_TYPES,
     VALID_RESTART_POLICIES,
+    VALID_SERVICE_TYPES,
     Container,
     SharedConfig,
     Workload,
@@ -115,6 +117,8 @@ __all__ = [
     # Validation constants
     "VALID_IMAGE_PULL_POLICIES",
     "VALID_RESTART_POLICIES",
+    "VALID_SERVICE_TYPES",
+    "VALID_DNS_POLICIES",
     "VALID_PROTOCOL_TYPES",
     # Helper functions
     "_validate_enum",

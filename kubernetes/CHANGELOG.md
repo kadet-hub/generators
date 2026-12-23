@@ -3,7 +3,7 @@
 ## 2.0.1
 
 - Removes the merge of a component's `globals.<type>`. It never reached the component and the README does not list it.
-- Removes the constants `VALID_SERVICE_TYPES` and `VALID_DNS_POLICIES`. Nothing read them, so neither value was checked.
+- Deprecates the constants `VALID_SERVICE_TYPES` and `VALID_DNS_POLICIES`. The generator never read them, so neither value was checked. They stay importable.
 
 Rendered output is unchanged.
 
