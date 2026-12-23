@@ -1,7 +1,9 @@
 """Unit tests of the talos generator (docs/specs/talos.md); command in the spec's implementation inventory."""
 
 import copy
+import hashlib
 import re
+from pathlib import Path
 
 import yaml
 
@@ -71,6 +73,16 @@ def test_default_images_pinned():
     # Renovate moves the installer's tag and leaves its digest empty (IMG-5)
     for image in (DEFAULT_INSTALLER_IMAGE, *IMAGES.values()):
         assert re.fullmatch(r"\S+:v[\d.]+@sha256:[0-9a-f]{64}", image), f"tag and digest expected: {image}"
+
+
+def test_installer_schematic_is_empty():
+    # Renovate keeps the ID when it moves the tag; the Image Factory derives it from the schematic (TAL-4)
+    empty = hashlib.sha256(b"customization: {}\n").hexdigest()
+    assert DEFAULT_INSTALLER_IMAGE.startswith(f"factory.talos.dev/metal-installer/{empty}:"), DEFAULT_INSTALLER_IMAGE
+    for name in ("README.md", "tests/fixtures/inventory/targets/complete.yml"):
+        text = (Path(__file__).parents[1] / name).read_text(encoding="utf-8")
+        ids = re.findall(r"factory\.talos\.dev/[\w-]+-installer/([^:\s]+)", text)
+        assert set(ids) == {empty}, f"{name}: {ids}"
 
 
 TRIM = {"apiVersion": "v1alpha1", "kind": "FilesystemTrimConfig", "interval": "168h0m0s"}
