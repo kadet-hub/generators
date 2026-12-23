@@ -27,7 +27,7 @@ Example inventory:
               cmd: ["python", "main.py"]
 """
 
-__version__ = "1.1.0"
+__version__ = "2.0.0"
 
 import json
 from typing import Any

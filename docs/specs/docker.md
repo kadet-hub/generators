@@ -74,7 +74,7 @@ gets is dropped without a message. The rejected options are in
   | `image` | `image` | required |
   | `command` | `entrypoint` | list |
   | `args` | `command` | list, or mapping as in K8S-4 of [kubernetes.md](kubernetes.md) |
-  | `env` | `environment` | scalars as strings, refs as in DKR-5 |
+  | `env` | `environment` | scalars as strings, `null` and booleans as in DKR-10, refs as in DKR-5 |
   | `secrets`, `config_maps` | none | the sources of DKR-5 only |
   | `ports` | `expose` | `container_port`, else `service_port`, with `/udp` or `/sctp` for those protocols |
   | `volume_mounts`, `volume_claims` | `volumes` | DKR-8 |
@@ -122,8 +122,8 @@ gets is dropped without a message. The rejected options are in
 
 - DKR-5: An `env` value `secretKeyRef` with `key` only MUST render the
   `value` of that key from the first of the component's `secrets` whose
-  `string_data` holds it, and `configMapKeyRef` with `key` only from the
-  first of its `config_maps` whose `data` holds it. Any other `env`
+  `string_data` has a value for it, and `configMapKeyRef` with `key` only
+  from the first of its `config_maps` whose `data` has one. Any other `env`
   mapping, such as `fieldRef` or a ref with `name`, a `secrets` entry with
   a key other than `string_data`, a `config_maps` entry with a key other
   than `data`, and an item with a key other than `value` MUST fail the
@@ -145,6 +145,23 @@ gets is dropped without a message. The rejected options are in
   - Test: `docker/tests/test_compose.py::test_golden`, `::test_refusals`;
     `manual:` the compiled fixture target `compose` holds hashed ref tags
   - Since: #183
+
+- DKR-10: An `env` entry, and a `secrets` or `config_maps` item, that is
+  `null` or has the value `null` MUST be left out. A boolean in `env`,
+  `command`, `args`, `healthcheck.readiness.command` and in a value read by
+  DKR-5 MUST render as `true` or `false`. A `null` item in a list of
+  `command`, `args` or `healthcheck.readiness.command` MUST fail the
+  compile. A whole `null` value of an `args` mapping is left out (DKR-3).
+
+  #284 gives the kubernetes generator the same rules for `env`, refs and
+  `args` mappings. Without DKR-10, Compose got Python's words `None` and
+  `True`, and one class gave its container different values on the cluster
+  and on the Docker host. A ref to an item that is left out takes the next
+  entry with a value for the key. It fails the compile if there is none, as
+  a ref to a missing key does (DKR-5).
+
+  - Test: `docker/tests/test_compose.py::test_null_and_boolean`
+  - Since: #285
 
 ## Health check
 
@@ -260,7 +277,7 @@ Miniflux healthy behind its published port, was shown once by hand
 
 | Item | Value |
 |---|---|
-| Compose rendering | `docker/compose.py` (`render`, DKR-2 to DKR-9), called from `main` in `docker/__init__.py` (DKR-1) |
+| Compose rendering | `docker/compose.py` (`render`, DKR-2 to DKR-10), called from `main` in `docker/__init__.py` (DKR-1) |
 | Fixture | `docker/tests/fixtures`, target `compose` (Miniflux and PostgreSQL), with the refs it reads in `refs/fixture/` |
 | Golden | `docker/tests/golden/compose.yml` |
 | Unit tests | `docker/tests/test_compose.py` with `conftest.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider docker/tests` (bytecode in the tree fails SEC-5) |

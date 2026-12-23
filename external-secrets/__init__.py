@@ -16,7 +16,7 @@ from kapitan.inputs.kadet import BaseObj, inventory
 from . import k8s
 
 
-__version__ = "1.3.0"
+__version__ = "2.0.0"
 
 logger = logging.getLogger(__name__)
 
@@ -152,19 +152,18 @@ def _secret_spec(
             "'refresh_interval' is required (or set allow_default_refresh: true)",
         )
 
-    refs = target.get(store_key) or {}
-    if generator_config.get("deny_cluster_scoped") and any(
-        ref.get("kind") == "ClusterSecretStore" for ref in (refs if push else [refs])
-    ):
-        raise _error(
-            kind, name, "ClusterSecretStore reference denied by deny_cluster_scoped"
-        )
-    if push and generator_config.get("deny_cluster_scoped"):
-        generator_ref = (target.get("selector") or {}).get("generatorRef") or {}
-        if generator_ref.get("kind") == "ClusterGenerator":
-            raise _error(
-                kind, name, "ClusterGenerator reference denied by deny_cluster_scoped"
-            )
+    if generator_config.get("deny_cluster_scoped"):
+        refs = target.get(store_key) or []
+        refs = [*refs] if push else [refs]
+        refs.append((target.get("selector") or {}).get("generatorRef"))
+        for item in [*(target.get("data") or []), *(target.get("dataFrom") or [])]:
+            refs += (item.get("sourceRef") or {}).values()
+        for ref in refs:
+            ref_kind = (ref or {}).get("kind")
+            if ref_kind in ("ClusterSecretStore", "ClusterGenerator"):
+                raise _error(
+                    kind, name, f"{ref_kind} reference denied by deny_cluster_scoped"
+                )
 
     prefix = generator_config.get("namespace_key_prefix")
     if prefix:

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0
+
+**Breaking:** `deny_cluster_scoped` also fails the compile on an ExternalSecret with a `sourceRef` in `data` or `dataFrom` that names a ClusterSecretStore or a ClusterGenerator. Before, only `secretStoreRef` was checked, and such an item read from the cluster-wide store although the flag was on. To migrate, point the `sourceRef` to a SecretStore or a namespaced generator.
+
+Without the flag, rendered output is unchanged.
+
 ## 1.3.0
 
 - A misspelled `deny_cluster_scoped` or `namespace_key_prefix`, such as `deny_cluster_scope`, fails the compile. Before, it was ignored and the guard was off.

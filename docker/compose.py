@@ -31,14 +31,19 @@ def _fail(name, what):
     raise ValueError(f"components.{name}: no Compose mapping for {what}")
 
 
+def _string(value):
+    """A value as text, booleans as the kubernetes generator writes them (DKR-10)."""
+    return str(value).lower() if isinstance(value, bool) else str(value)
+
+
 def _text(value):
     """A literal for Compose, which interpolates $ (DKR-4)."""
-    return str(value).replace("$", "$$")
+    return _string(value).replace("$", "$$")
 
 
 def _expanded(name, what, value):
     """A value Kubernetes expands $( and $$ in (DKR-4)."""
-    text = str(value)
+    text = _string(value)
     if "$(" in text or "$$" in text:
         raise ValueError(
             f"components.{name}: {what}: Kubernetes expands $( and $$ here and Compose does not"
@@ -49,6 +54,8 @@ def _expanded(name, what, value):
 def _strings(name, what, value):
     if not isinstance(value, list):
         raise ValueError(f"components.{name}: {what} must be a list")
+    if None in value:  # DKR-10
+        raise ValueError(f"components.{name}: {what} has a null item")
     return [_expanded(name, what, v) for v in value]
 
 
@@ -84,10 +91,12 @@ def _env(name, component):
             if extra:
                 _fail(name, ", ".join(f"{section}.{entry_name}.{k}" for k in extra))
             for key, item in ((entry or {}).get(field) or {}).items():
-                if not isinstance(item, dict) or set(item) != {"value"}:
+                if item is not None and (not isinstance(item, dict) or set(item) != {"value"}):
                     _fail(name, f"{section}.{entry_name}.{field}.{key} other than value")
     env = {}
     for var, value in (component.get("env") or {}).items():
+        if value is None:
+            continue
         if not isinstance(value, dict):
             env[var] = _expanded(name, f"env.{var}", value)
             continue
@@ -96,11 +105,12 @@ def _env(name, component):
             _fail(name, f"env.{var}")
         section, field = SOURCES[kind]
         key = value[kind]["key"]
-        found = [e[field][key] for e in (component.get(section) or {}).values() if key in ((e or {}).get(field) or {})]
+        items = [((e or {}).get(field) or {}).get(key) or {} for e in (component.get(section) or {}).values()]
+        found = [item["value"] for item in items if item.get("value") is not None]
         if not found:
             raise ValueError(f"components.{name}: env.{var}: no {section} entry has {field}.{key}")
         # Secret and ConfigMap data reach the container unexpanded.
-        env[var] = _text(found[0]["value"])
+        env[var] = _text(found[0])
     return env
 
 
@@ -120,6 +130,8 @@ def _healthcheck(name, probes):
         extra = sorted(set(probe) - PROBE)
         if extra or not isinstance(probe.get("command"), list):
             _fail(name, ", ".join(f"healthcheck.readiness.{k}" for k in extra) or "healthcheck.readiness.command other than a list")
+        if None in probe["command"]:  # DKR-10
+            raise ValueError(f"components.{name}: healthcheck.readiness.command has a null item")
         # The kubernetes generator's defaults; probes are not expanded by Kubernetes.
         out = {
             "test": ["CMD", *(_text(a) for a in probe["command"])],
@@ -176,17 +188,18 @@ def _service(name, component):
 
     if component.get("command"):
         out["entrypoint"] = _strings(name, "command", component["command"])
-    args = component.get("args")
+    args = component.get("args") or []
     if isinstance(args, dict):  # K8S-4 of the kubernetes generator
         listed = []
         for key, value in args.items():
             if isinstance(value, dict):
                 raise ValueError(f"components.{name}: args.{key} must be a string or a list, not a mapping")
             if value is not None:
-                listed += value if isinstance(value, list) else [value]
-        args = listed
-    if args:
-        out["command"] = _strings(name, "args", args)
+                listed += _strings(name, f"args.{key}", value if isinstance(value, list) else [value])
+    else:
+        listed = _strings(name, "args", args)
+    if listed:
+        out["command"] = listed
 
     env = _env(name, component)
     if env:
