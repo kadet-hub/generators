@@ -25,12 +25,14 @@ def missing(index, root=ROOT):
     for manifest in root.glob("*/kapitan-generator.yaml"):
         name = manifest.parent.name
         versions = re.findall(r"^## (.*)$", (manifest.parent / "CHANGELOG.md").read_text(encoding="utf-8"), re.MULTILINE)
+        if not versions:
+            raise ValueError(f"{name}/CHANGELOG.md has no '## <version>' heading")
         published = index["generators"].get(name, {})
         if versions[0] not in published:
             waiting = next((i for i, v in enumerate(versions) if v in published), len(versions))
             version = versions[waiting - 1]
             log = ["git", "-C", root, "log", "--first-parent", "--format=%ct", f"-S## {version}\n", "--", f"{name}/CHANGELOG.md"]
-            added = subprocess.run(log, check=True, stdout=subprocess.PIPE, text=True).stdout.split()[-1]
+            added = subprocess.run(log, check=True, stdout=subprocess.PIPE).stdout.split()[-1]
             found.append((int(added), name, version))
     return sorted(found)
 
@@ -50,7 +52,7 @@ def status(waiting, total, now):
 
 
 if __name__ == "__main__":
-    waiting = missing(json.loads(Path(sys.argv[1]).read_text()))
+    waiting = missing(json.loads(Path(sys.argv[1]).read_bytes()))
     for added, name, version in waiting:
         print(f"- {name} {version}, on main since {utc(added)}", file=sys.stderr)
     print(json.dumps(status(waiting, len(list(ROOT.glob("*/kapitan-generator.yaml"))), time.time())))

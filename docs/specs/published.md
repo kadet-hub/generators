@@ -26,7 +26,8 @@ run asks again every hour instead.
 
   The newest version is the whole text of the first `## ` heading. A
   heading with more than the version in it, such as a date, therefore
-  counts as missing.
+  counts as missing. A `CHANGELOG.md` without any such heading cannot be
+  compared, so the run fails with an error that names the generator.
 
   The description counts the generators whose newest version is missing and
   names the version that waits longest (PUB-2). The job summary lists each

@@ -3,6 +3,7 @@
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -83,8 +84,15 @@ class Published(unittest.TestCase):
 
     def test_changelog_without_a_version_is_an_error(self):
         self.release("alpha", [], START + HOUR)
-        with self.assertRaises(IndexError):
+        with self.assertRaisesRegex(ValueError, "alpha/CHANGELOG.md"):
             self.status(START + HOUR, alpha=["1.0.0"], beta=["0.1.0"])
+
+    def test_no_file_is_read_in_the_locale_encoding(self):
+        index = self.root / "index.json"
+        index.write_text('{"generators": {}}')
+        strict = [sys.executable, "-X", "warn_default_encoding", "-W", "error::EncodingWarning"]
+        run = subprocess.run([*strict, published.ROOT / "tools/published.py", index], capture_output=True)
+        self.assertEqual(run.returncode, 0, run.stderr.decode())
 
     def test_this_repository(self):
         # every generator has a version heading that git history knows
