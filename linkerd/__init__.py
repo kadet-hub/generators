@@ -4,7 +4,7 @@ import logging
 from typing import Any
 
 
-__version__ = "1.0.6"
+__version__ = "1.0.7"
 
 from kapitan.inputs.kadet import BaseObj, inventory
 
