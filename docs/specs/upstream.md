@@ -413,7 +413,7 @@ None.
 
 | Item | Value |
 |---|---|
-| Script | `tools/upstream.py`, tests `tools/test_upstream.py`, run by the `check` workflow when `tools/` or `.github/` changes |
+| Script | `tools/upstream.py`. The `check` workflow runs its tests, `tools/test_upstream.py`, when `tools/`, `.github/` or a `<generator>/k8s.py` changes |
 | Workflow | `.github/workflows/upstream.yml`, cron weekly Monday 03:00 UTC, `workflow_dispatch` |
 | Terraform image | `TERRAFORM_IMAGE` in the registry's `.github/workflows/tf-schema-verify.yml` on `main`, run with docker |
 | Branch | `upstream/batch` |

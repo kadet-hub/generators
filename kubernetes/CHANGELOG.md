@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.1
+
+- Removes the merge of a component's `globals.<type>`. It never reached the component and the README does not list it.
+- Deprecates the constants `VALID_SERVICE_TYPES` and `VALID_DNS_POLICIES`. The generator never read them, so neither value was checked. They stay importable.
+
+Rendered output is unchanged.
+
 ## 2.0.0
 
 Breaking: `null` and booleans render differently in `env`, in `args` mappings and in `data` and `string_data` of ConfigMaps and Secrets, on components and standalone.
