@@ -100,7 +100,9 @@ default and supports 1.37.2.
   empty schematic, `customization: {}` with a trailing newline. It
   depends on that content and stays the same across Talos releases.
   Talos names it `DefaultInstallerImageSchematic` in
-  `pkg/images/images.go`, with one value from v1.14.0 to v1.14.9.
+  `pkg/images/images.go`, with one value from v1.14.0 to v1.14.9. The
+  installer images in `talos/README.md` and in the fixture `complete`,
+  also those for `nocloud`, have the same ID.
 
   - Test: `talos/tests/test_multidoc.py::test_default_images_pinned`,
     `talos/tests/test_multidoc.py::test_installer_schematic_is_empty`
