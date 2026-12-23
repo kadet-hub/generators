@@ -53,7 +53,8 @@ so a target could not change or drop one argument that a class sets.
 
 - K8S-4: `args` as a mapping MUST render its values in the order of the
   mapping: a scalar value as one argument, a list value as its items in
-  order, a `null` value as nothing.
+  order, a `null` value as nothing. A `null` item in a list value MUST
+  fail the compile, naming the container and the key.
 
   The keys are names only and do not appear in the output. A target
   overrides a class's argument by its key, drops it with `null` and adds
@@ -61,10 +62,11 @@ so a target could not change or drop one argument that a class sets.
   both keep an overridden key in its place and append new keys, the order
   `env` already renders in. Scalars render as strings, as `env` values
   do. A list value keeps a flag and its value together, such as
-  `[--leader-election-namespace, kube-system]`.
+  `[--leader-election-namespace, kube-system]`. If a `null` item were
+  dropped, the flag would take the next argument as its value.
 
-  - Test: `kubernetes/tests/test_components.py::test_args_mapping`; fixture target `complete`
-  - Since: #102
+  - Test: `kubernetes/tests/test_components.py::test_args_mapping`, `::test_args_mapping_null_list_item_fails`; fixture target `complete`
+  - Since: #102, #284
 
 - K8S-5: An `args` mapping value that is itself a mapping MUST fail the
   compile, naming the container and the key.
@@ -669,6 +671,30 @@ changes. The inventory keeps referring to the plain name.
   - Test: `kubernetes/tests/test_components.py::test_binary_file_in_secret`, `::test_binary_file_in_config_map_fails`
   - Since: #282
 
+## Empty and boolean values
+
+- K8S-38: An `env` entry, a value of an `args` mapping, and a `data` or
+  `string_data` entry of a ConfigMap or Secret MUST be left out when it is
+  `null`, and MUST render a boolean as `true` or `false`.
+
+  All of them take only text in the API. The generator wrote Python's own
+  words, `None` and `True`, so an app connected to a host named `None` or
+  did not see a switch. `null` in `string_data` rendered as it is. A target
+  drops a value that a class sets with `null`. An empty value is `""`. In
+  `args`, only a whole value can be `null`, not an item of a list (K8S-4).
+
+  In `data` and `string_data`, `KEY: null` drops an entry from any source,
+  and `KEY: {value: null}` drops one that has no `template` or `file`. A
+  `configMapKeyRef` or `secretKeyRef` without `name` skips dropped entries
+  when it looks for its key in several ConfigMaps or Secrets.
+
+  `null` does not drop what `default_config`, `resource_defaults` or
+  `component_defaults` set, because the defaults fill `null` keys before
+  the component renders. `""` overrides a default there.
+
+  - Test: `kubernetes/tests/test_components.py::test_null_and_boolean_env`, `::test_null_and_boolean_args`, `::test_null_and_boolean_data`, `::test_null_entry`, `::test_key_lookup_skips_null_entries`, `::test_null_takes_generator_default`; fixture target `complete`
+  - Since: #284
+
 ## Unknown keys
 
 - K8S-39: A key the generator does not know MUST log a warning that names
@@ -828,6 +854,7 @@ because it already sits below `namespaces`.
 | Container args, tty, stdin, workingDir, unnamed ports | `kubernetes/base.py` (`Container.body`) |
 | Container `env`, `envFrom` | `kubernetes/base.py` (`Container.process_envs`) |
 | Names of versioned ConfigMaps and Secrets | `kubernetes/base.py` (`_versioned_name`, `WorkloadCommon.add_volumes_for_objects`), `kubernetes/generators.py` (`generate_resource_manifests`) |
+| Values as text, `null` entries | `kubernetes/utils.py` (`to_text`, `is_null_entry`) |
 | Routes, path redirects | `kubernetes/generators.py` (`_generate_routes`), `kubernetes/networking.py` (`GatewayRoute`) |
 | Gateway issuer | `kubernetes/generators.py` (`_add_cert_manager_annotations`) |
 | Webhook CA | `kubernetes/webhooks.py` (`_webhooks`) |

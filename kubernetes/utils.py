@@ -176,6 +176,18 @@ def read_file(path: str) -> str | bytes:
             return f.read()
 
 
+def to_text(value: Any) -> str:
+    """A value as the text an app expects: true and false as YAML writes them (K8S-38)."""
+    return str(value).lower() if isinstance(value, bool) else str(value)
+
+
+def is_null_entry(spec: Any) -> bool:
+    """Whether a data or string_data entry is null, itself or its value, and so left out (K8S-38)."""
+    return spec is None or (
+        "value" in spec and spec["value"] is None and "template" not in spec and "file" not in spec
+    )
+
+
 def encode_string(unencoded_string: str) -> str:
     """Base64 encode a string.
 

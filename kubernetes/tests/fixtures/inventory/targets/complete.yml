@@ -398,6 +398,9 @@ parameters:
           memory: 256Mi
       env:
         LOG_LEVEL: info
+        # K8S-38: renders "true"; null leaves the variable out
+        METRICS_ENABLED: true
+        HTTP_PROXY: null
         CHECKOUT_URL:
           configMapKeyRef:
             key: checkout_url
