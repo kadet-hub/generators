@@ -15,7 +15,7 @@ from kapitan.inputs.kadet import BaseObj, inventory
 from . import k8s
 
 
-__version__ = "1.1.1"
+__version__ = "1.2.0"
 
 logger = logging.getLogger(__name__)
 
@@ -243,6 +243,8 @@ def main(input_params: dict | None = None) -> BaseObj:
             output_key = (
                 f"{namespace}/{name}-{suffix}" if namespaced else f"{name}-{suffix}"
             )
+            if output_key in obj.root:
+                raise ValueError(f"external-secrets: two entries render '{output_key}'")
             obj.root[output_key] = ExternalSecretsResource(
                 kind=kind, name=name, config=config, spec=spec, namespace=namespace
             )

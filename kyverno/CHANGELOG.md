@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0
+
+Two entries of one section that render the same output file, such as two with the same `name` in one namespace, now fail the compile. Before, the later one replaced the earlier without a message. Output of inventories without such entries is unchanged.
+
 ## 1.1.4
 
 Built for Kyverno 1.19.2. The ClusterPolicy and Policy schemas and CRDs gain an optional `filter` on `imageExtractors` entries, in rules and in the autogen status; `image_extractors` passes it through. The `policies.kyverno.io` schemas are unchanged. Rendered output is unchanged. The upstream lines the README cites are unchanged at v1.19.2, and their links move to that tag.

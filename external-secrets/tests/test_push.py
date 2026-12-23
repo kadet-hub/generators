@@ -128,3 +128,24 @@ def test_data_to_without_remote_key():
     entry = push(dataTo=[{"storeRef": {"name": "backend"}}])
     assert render(pushsecrets={"db": entry})
     assert "dataTo without remoteKey cannot be checked" in error(**PREFIX, pushsecrets={"db": entry})
+
+
+def test_same_name_fails():
+    store, password = {"spec": {"provider": {}}}, {"spec": {"length": 32}}
+    secret = {"store": "backend", "refresh_interval": "1h"}
+    for section, entry, output in (
+        ("secretstores", store, "a/second-ss"),
+        ("clustersecretstores", store, "second-css"),
+        ("externalsecrets", secret, "a/second-es"),
+        ("clusterexternalsecrets", secret, "second-ces"),
+        ("pushsecrets", push("a/db"), "a/second-ps"),
+        ("passwords", password, "a/second-pw"),
+    ):
+        message = error(**{section: {"first": {**entry, "name": "second"}, "second": entry}})
+        assert message == f"external-secrets: two entries render '{output}'"
+
+
+def test_same_name_in_two_namespaces():
+    entry = {"spec": {"length": 32}, "name": "db"}
+    out = render(passwords={"one": entry, "two": {**entry, "namespace": "b"}})
+    assert set(out) == {"a/db-pw", "b/db-pw"}

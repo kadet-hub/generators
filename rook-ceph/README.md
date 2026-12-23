@@ -25,7 +25,7 @@ parameters:
 
 ### Inventory Contract
 
-All keys live under `parameters.generators.rook-ceph`. Each entry becomes one resource named after its key, or after its `name` if set. The namespace resolves from the entry's `namespace`, then `parameters.generators.rook-ceph.namespace`, then `parameters.namespace`, then `default`.
+All keys live under `parameters.generators.rook-ceph`. Each entry becomes one resource named after its key, or after its `name` if set. Two entries that render the same output file fail the compile. The namespace resolves from the entry's `namespace`, then `parameters.generators.rook-ceph.namespace`, then `parameters.namespace`, then `default`.
 
 | Key | Kind | Output key |
 |---|---|---|
