@@ -1,5 +1,38 @@
 # Changelog
 
+## 2.0.0
+
+Breaking: `null` and booleans render differently in `env`, in `args` mappings and in `data` and `string_data` of ConfigMaps and Secrets, on components and standalone.
+
+- `null` leaves the entry out. Before, `env` and `data` rendered the word `None`, and `string_data` rendered `null`. Set `""` for an empty value. In `data` and `string_data`, `KEY: null` works next to `KEY: {value: null}`; before, it failed the compile.
+- `true` and `false` render in lower case, as most programs expect them. Before, they rendered as `True` and `False`. Quote the value (`"True"`) if the program needs the old spelling, which some Python programs do.
+- `args` mappings follow the same rules: booleans render in lower case. A `null` item in a list value fails the compile; before, it rendered as `None`.
+- Numbers and booleans in `string_data` render as text. Before, they rendered unquoted, which the API rejects.
+
+Before the update, look for unquoted booleans and `null` in these places. A `versioned` ConfigMap or Secret with such a value gets a new hash, so its pods restart. A `configMapKeyRef` or `secretKeyRef` to an entry that is `null` no longer finds its key, and neither does an `items` entry of the ConfigMap or Secret. Without `name`, a reference on a component with several ConfigMaps or Secrets now takes the next one that has the key, or fails the compile.
+
+## 1.19.0
+
+- An unknown key of a component, of `generators.kubernetes` or of an entry of `storage_classes`, `ingress_classes`, `runtime_classes`, `priority_classes`, `limit_ranges`, `resource_quotas` or `namespaces` logs a warning that names it, such as `components.web: ignoring unknown keys replica`. Before, it was ignored without a message.
+
+Rendered output is unchanged.
+
+## 1.18.4
+
+- The PersistentVolume of a claim with `create_pv: true` gets the storage class, access modes and volume mode the claim renders. Before, it ignored `storage_class` and the claim's `spec`, so the two could not bind. Without `pv_capacity`, its capacity is the storage the claim requests, before it was empty. The volume still has no volume source, which the API requires. The volume no longer reads the claim's `storage_class_name`, which the claim itself never rendered. Set `storage_class`.
+- A component with `schedule` and a `type` other than `job` fails the compile. Before, it rendered a CronJob around a Deployment, which the API rejects. Set `type: job`.
+- A file that is not UTF-8 text, such as a Java keystore, renders in a Secret as base64 in `data`, with `string_data` and `use_tesoro` too. In a ConfigMap it fails the compile with a message that names the ConfigMap and the key. Before, both failed with a decoding error.
+
+Output is unchanged for inventories without `create_pv`, a `schedule` on a `type` other than `job`, or files that are not UTF-8 text.
+
+## 1.18.3
+
+- An `env` value with a source other than `fieldRef`, `secretKeyRef` or `configMapKeyRef`, such as `resourceFieldRef`, renders as `valueFrom`. Before, the variable was dropped.
+- References by name to a `versioned` entry of `generators.kubernetes.configs` or `secrets` render its hashed name in `secretKeyRef` and `configMapKeyRef` variables, in `secret` volumes and in `projected` sources, as `env_from` and most `configMap` volumes did before. They kept the plain name, which no object has, so the pod did not start. An entry with its own `name` is found as well. Only an entry in the namespace of the component counts, so the same name in another namespace no longer changes an `env_from` or `configMap` volume reference.
+- References by name to a component's own `versioned` `config_maps` and `secrets` render the hashed name in `configMap`, `secret` and `projected` volumes too. Before, only `env` and `env_from` did.
+
+Output changes only for inventories with such a variable or such a reference. The pods of a reference that now resolves restart once.
+
 ## 1.18.2
 
 These inventories rendered something other than what they said and now fail the compile:

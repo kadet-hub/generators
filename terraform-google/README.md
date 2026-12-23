@@ -81,7 +81,7 @@ parameters:
 
 ## Inventory Contract
 
-All keys live under `parameters.generators.terraform-google`. A missing required key or an impossible value fails the compile with a `ValueError` naming the entry.
+All keys live under `parameters.generators.terraform-google`. A missing required key or an impossible value fails the compile with a `ValueError` naming the entry. An unknown key logs a warning.
 
 ### Provider
 
@@ -134,7 +134,7 @@ A subnet without secondary ranges omits `secondary_ip_range` instead of sending 
 | `soft_delete_retention_seconds` | `604800` | Seven days; `0` disables soft delete. |
 | `force_destroy` | `false` | |
 | `labels` | `{}` | Merged with the provider's `default_labels`. |
-| `lifecycle_rules` | `[]` | List of `{action: {type, storage_class}, condition: {...}}`, passed through as `lifecycle_rule` blocks. |
+| `lifecycle_rules` | `[]` | List of `{action: {type, storage_class}, condition: {...}}`, rendered as `lifecycle_rule` blocks. Keys inside `action` and `condition` are passed through without a check. |
 | `iam` | `{}` | `<role>: [<member>, ...]`; one `google_storage_bucket_iam_member` per role and member. |
 
 The provider drops a lifecycle condition whose value is `0` unless the matching `send_*_if_zero` flag is set. The generator sets `send_age_if_zero`, `send_days_since_custom_time_if_zero`, `send_days_since_noncurrent_time_if_zero` and `send_num_newer_versions_if_zero` whenever `age`, `days_since_custom_time`, `days_since_noncurrent_time` or `num_newer_versions` is `0`.

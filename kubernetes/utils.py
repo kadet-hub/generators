@@ -6,6 +6,7 @@ generator, including template rendering, dictionary merging, and component itera
 
 import base64
 import copy
+import logging
 from typing import Any, Generator, cast
 
 from box import Box
@@ -37,6 +38,8 @@ class _CurrentInventory:
 
 
 inv: Any = _CurrentInventory()
+
+logger = logging.getLogger(__name__)
 
 
 _OMEGACONF_TYPES: tuple[type, ...]
@@ -156,6 +159,35 @@ def merge(source: dict[str, Any], destination: dict[str, Any]) -> dict[str, Any]
     return destination
 
 
+def warn_unknown_keys(where: str, config: dict[str, Any], known: Any) -> None:
+    """Log the keys of config that the generator does not know (K8S-39)."""
+    unknown = sorted(str(key) for key in config if key not in known)
+    if unknown:
+        logger.warning("%s: ignoring unknown keys %s", where, ", ".join(unknown))
+
+
+def read_file(path: str) -> str | bytes:
+    """Content of a file, as bytes if it is not UTF-8 text (K8S-37)."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read()
+    except UnicodeDecodeError:
+        with open(path, "rb") as f:
+            return f.read()
+
+
+def to_text(value: Any) -> str:
+    """A value as the text an app expects: true and false as YAML writes them (K8S-38)."""
+    return str(value).lower() if isinstance(value, bool) else str(value)
+
+
+def is_null_entry(spec: Any) -> bool:
+    """Whether a data or string_data entry is null, itself or its value, and so left out (K8S-38)."""
+    return spec is None or (
+        "value" in spec and spec["value"] is None and "template" not in spec and "file" not in spec
+    )
+
+
 def encode_string(unencoded_string: str) -> str:
     """Base64 encode a string.
 
@@ -208,6 +240,8 @@ def get_components() -> Generator[tuple[str, Any], None, None]:
                 if component_type in resource_defaults:
                     merge(resource_defaults[component_type], component)
 
+                if component.get("name", name) != name:
+                    warn_unknown_keys(f"components.{name}", {"name": name}, ())
                 component.name = name
                 # Wrap OmegaConf DictConfig in Box for consistent attribute access
                 if _OMEGACONF_TYPES and isinstance(component, _OMEGACONF_TYPES):

@@ -53,7 +53,8 @@ so a target could not change or drop one argument that a class sets.
 
 - K8S-4: `args` as a mapping MUST render its values in the order of the
   mapping: a scalar value as one argument, a list value as its items in
-  order, a `null` value as nothing.
+  order, a `null` value as nothing. A `null` item in a list value MUST
+  fail the compile, naming the container and the key.
 
   The keys are names only and do not appear in the output. A target
   overrides a class's argument by its key, drops it with `null` and adds
@@ -61,10 +62,11 @@ so a target could not change or drop one argument that a class sets.
   both keep an overridden key in its place and append new keys, the order
   `env` already renders in. Scalars render as strings, as `env` values
   do. A list value keeps a flag and its value together, such as
-  `[--leader-election-namespace, kube-system]`.
+  `[--leader-election-namespace, kube-system]`. If a `null` item were
+  dropped, the flag would take the next argument as its value.
 
-  - Test: `kubernetes/tests/test_components.py::test_args_mapping`; fixture target `complete`
-  - Since: #102
+  - Test: `kubernetes/tests/test_components.py::test_args_mapping`, `::test_args_mapping_null_list_item_fails`; fixture target `complete`
+  - Since: #102, #284
 
 - K8S-5: An `args` mapping value that is itself a mapping MUST fail the
   compile, naming the container and the key.
@@ -582,6 +584,138 @@ field as not mappable. `optional` is a field of `configMapRef` and
   - Test: `kubernetes/tests/test_components.py::test_env_from_optional`; fixture target `complete`; `manual:` Kapitan 0.36.3 compiles fixture targets `minimal` and `complete` without `optional` to the same output as 1.16.0
   - Since: #256
 
+## Environment references
+
+- K8S-33: An `env` value that is a mapping MUST render as `valueFrom`
+  unchanged, apart from the `name` of a `secretKeyRef` or
+  `configMapKeyRef`.
+
+  Before, only `fieldRef`, `secretKeyRef` and `configMapKeyRef` rendered.
+  Any other source, such as `resourceFieldRef`, was dropped, and the
+  container started without the variable.
+
+  - Test: `kubernetes/tests/test_components.py::test_env_value_from`; fixture target `complete`
+  - Since: #281
+
+## Names of versioned ConfigMaps and Secrets
+
+An entry of `generators.kubernetes.configs` or `secrets`, or of a
+component's own `config_maps` or `secrets`, with `versioned: true` gets a
+hash of its content in its name, so a pod restarts when the content
+changes. The inventory keeps referring to the plain name.
+
+- K8S-34: Every reference by name from a component's `env`, `env_from` and
+  `configMap`, `secret` and `projected` volumes to such an entry of the
+  component itself or of `generators.kubernetes` in the component's
+  namespace MUST render the name with its hash. References to other names
+  MUST stay unchanged.
+
+  An entry without a `namespace` is in the target's namespace, as when it
+  is rendered. The same name in another namespace is another object. A
+  `Container` built directly without a `namespace` is in the target's
+  namespace too.
+
+  Before, only `env_from` did so always, and a `configMap` volume when that
+  was its first key. The others kept the plain name, which no object has,
+  and the pod did not start. The hash belongs to the entry, so an entry with
+  its own `name` works, and a component's own ConfigMap of the same key
+  does not replace it. References to a component's own entries followed the
+  hash in `env` and `env_from`, but not in these volumes.
+
+  - Test: `kubernetes/tests/test_components.py::test_versioned_names`, `::test_versioned_name_of_a_renamed_entry`, `::test_versioned_name_in_another_namespace`, `::test_versioned_name_in_a_direct_container`, `::test_own_versioned_objects_in_volumes`; fixture target `complete`
+  - Since: #281
+
+## Volume of a claim
+
+- K8S-35: The PersistentVolume of a claim with `create_pv: true` MUST have
+  the `storageClassName`, `accessModes` and `volumeMode` the claim renders.
+  If the claim renders no class, the volume MUST have none. Its capacity
+  MUST be `pv_capacity`, or without that the storage the claim requests.
+
+  Kubernetes binds a claim only to a volume of the same class, and only if
+  the volume offers its access modes and its mode. Before, the volume read
+  `storage_class_name` while the claim reads `storage_class`, and it ignored
+  the claim's `spec`, so the two could not bind. Without `pv_capacity` its
+  capacity was empty, which the API rejects.
+
+  The volume has no volume source, and no key sets one. The API server
+  rejects it until something else, such as a mutate step, adds the source.
+  The fixtures leave `create_pv` out for that reason.
+
+  - Test: `kubernetes/tests/test_components.py::test_bound_volume_matches_claim`, `::test_bound_volume_capacity`
+  - Since: #282
+
+## Schedule of a component
+
+- K8S-36: A component with `schedule` and a `type` other than `job`, the
+  default `deployment` included, MUST fail the compile, naming the
+  component.
+
+  A CronJob wraps a Job. Before, it wrapped the Deployment, whose
+  `replicas` and `selector` the API does not accept there.
+
+  - Test: `kubernetes/tests/test_components.py::test_schedule_needs_job`; fixture target `complete`
+  - Since: #282
+
+## Binary files
+
+- K8S-37: A file from `directory` or `file` that is not UTF-8 text MUST
+  render in a Secret as base64 in `data`, with `string_data`,
+  `use_tesoro` and `b64_encode: false` too. In a ConfigMap it MUST fail
+  the compile, naming the ConfigMap and the key.
+
+  A Java keystore is such a file. Before, reading it failed the compile
+  without naming the file. `stringData` holds text only, so a binary file
+  cannot go there. Text files render as before.
+
+  - Test: `kubernetes/tests/test_components.py::test_binary_file_in_secret`, `::test_binary_file_in_config_map_fails`
+  - Since: #282
+
+## Empty and boolean values
+
+- K8S-38: An `env` entry, a value of an `args` mapping, and a `data` or
+  `string_data` entry of a ConfigMap or Secret MUST be left out when it is
+  `null`, and MUST render a boolean as `true` or `false`.
+
+  All of them take only text in the API. The generator wrote Python's own
+  words, `None` and `True`, so an app connected to a host named `None` or
+  did not see a switch. `null` in `string_data` rendered as it is. A target
+  drops a value that a class sets with `null`. An empty value is `""`. In
+  `args`, only a whole value can be `null`, not an item of a list (K8S-4).
+
+  In `data` and `string_data`, `KEY: null` drops an entry from any source,
+  and `KEY: {value: null}` drops one that has no `template` or `file`. A
+  `configMapKeyRef` or `secretKeyRef` without `name` skips dropped entries
+  when it looks for its key in several ConfigMaps or Secrets.
+
+  `null` does not drop what `default_config`, `resource_defaults` or
+  `component_defaults` set, because the defaults fill `null` keys before
+  the component renders. `""` overrides a default there.
+
+  - Test: `kubernetes/tests/test_components.py::test_null_and_boolean_env`, `::test_null_and_boolean_args`, `::test_null_and_boolean_data`, `::test_null_entry`, `::test_key_lookup_skips_null_entries`, `::test_null_takes_generator_default`; fixture target `complete`
+  - Since: #284
+
+## Unknown keys
+
+- K8S-39: A key the generator does not know MUST log a warning that names
+  it and where it is, for a component, for `generators.kubernetes` and for
+  an entry of a section with flat keys (`storage_classes`,
+  `ingress_classes`, `runtime_classes`, `priority_classes`,
+  `limit_ranges`, `resource_quotas`, `namespaces`). The output stays the
+  same.
+
+  Before, `replica: 3` compiled without a message and rendered one
+  replica. It is a warning because components may hold keys for other
+  tools. Keys below these levels, such as those of a port or a probe, are
+  not checked. A key that a `default_config` sets counts for every
+  component. `namespace` is unknown in an entry of a cluster-scoped kind, and
+  so is a component's `name` that differs from its key, which replaces it.
+  The component keys are listed in the code, and the unit test renders
+  components that set the documented keys and expects no warning.
+
+  - Test: `kubernetes/tests/test_components.py::test_unknown_keys_warn`, `::test_known_keys_do_not_warn`; fixture targets `minimal` and `complete` compile without the warning
+  - Since: #279
+
 ## RBAC for one workload
 
 DEC-2: There is no generator mechanism for several roles per set of
@@ -718,7 +852,9 @@ because it already sits below `namespaces`.
 | Claim template name label | `kubernetes/base.py` (`WorkloadCommon.add_volume_claims`) |
 | Pod `shareProcessNamespace`, `topologySpreadConstraints` | `kubernetes/base.py` (`Workload.body`) |
 | Container args, tty, stdin, workingDir, unnamed ports | `kubernetes/base.py` (`Container.body`) |
-| Container `envFrom` | `kubernetes/base.py` (`Container.process_envs`) |
+| Container `env`, `envFrom` | `kubernetes/base.py` (`Container.process_envs`) |
+| Names of versioned ConfigMaps and Secrets | `kubernetes/base.py` (`_versioned_name`, `WorkloadCommon.add_volumes_for_objects`), `kubernetes/generators.py` (`generate_resource_manifests`) |
+| Values as text, `null` entries | `kubernetes/utils.py` (`to_text`, `is_null_entry`) |
 | Routes, path redirects | `kubernetes/generators.py` (`_generate_routes`), `kubernetes/networking.py` (`GatewayRoute`) |
 | Gateway issuer | `kubernetes/generators.py` (`_add_cert_manager_annotations`) |
 | Webhook CA | `kubernetes/webhooks.py` (`_webhooks`) |
@@ -726,7 +862,11 @@ because it already sits below `namespaces`.
 | ValidatingWebhookConfigurations of a `validating_webhooks` mapping | `kubernetes/generators.py` (`_build_workload_extras`) |
 | Workload name | `kubernetes/base.py` (`Workload.body`), `kubernetes/scaling.py` (`HorizontalPodAutoscaler.body`, `VerticalPodAutoscaler.body`) |
 | Chainsaw Test, external workloads | `kubernetes/generators.py` (`generate_chainsaw_asserts`, `_EXTERNAL_WORKLOADS`, `_resource_asserts`) |
+| Volume of a claim | `kubernetes/storage.py` (`PersistentVolumeClaim.bind_persistent_volume`) |
+| Schedule | `kubernetes/workloads.py` (`CronJob.body`) |
+| Binary files | `kubernetes/utils.py` (`read_file`), `kubernetes/config.py` (`ConfigMap.add_item`, `Secret.add_item`) |
 | Volume mounts | `kubernetes/base.py` (`Container.add_volume_mounts`) |
 | Namespace output path | `kubernetes/generators.py` (`generate_resource_manifests`) |
+| Known keys | `kubernetes/generators.py` (`COMPONENT_KEYS`, `SETTINGS_KEYS`), `kubernetes/utils.py` (`warn_unknown_keys`) |
 | Unit tests | `kubernetes/tests/test_components.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider kubernetes/tests` (bytecode in the tree fails SEC-5) |
 | Fixture | `kubernetes/tests/fixtures`, targets `minimal` and `complete` |

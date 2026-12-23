@@ -7,6 +7,7 @@ from kapitan.inputs.kadet import BaseObj, CompileError
 from .base import Workload
 from .config import ComponentConfig, ComponentSecret
 from .manifests import (
+    DEFAULT_CLASS_ANNOTATIONS,
     POLICY_SECTIONS,
     Manifest,
     rbac_manifests,
@@ -27,7 +28,7 @@ from .networking import (
 from .rbac import ClusterRole, ClusterRoleBinding, Role, RoleBinding, ServiceAccount
 from .scaling import HorizontalPodAutoscaler, PodDisruptionBudget, VerticalPodAutoscaler
 from .storage import PersistentVolume, PersistentVolumeClaim
-from .utils import get_components, inv
+from .utils import get_components, inv, warn_unknown_keys
 from .webhooks import APIService, MutatingWebhookConfiguration, ValidatingWebhookConfiguration
 from .workloads import CronJob
 
@@ -39,6 +40,39 @@ PROMETHEUS_OPERATOR_HINT = (
     "(generators.prometheus_operator, "
     "https://kadet-hub.org/generators/prometheus-operator/)"
 )
+
+# Component keys (K8S-39): what the README lists and the code reads, removed keys included.
+COMPONENT_KEYS = frozenset(
+    """
+    active_deadline_seconds additional_containers additional_services affinity annotations
+    api_service application args auto_pdb automount_service_account_token backend_config
+    backoff_limit cluster_role command completions concurrency_policy config_maps
+    deployment_progress_deadline_seconds dns_policy enable_service_links enabled env env_from
+    globals grace_period healthcheck host_ipc host_network host_pid hpa image image_pull_secrets
+    init_containers istio_policy labels lifecycle min_ready_seconds name namespace
+    network_policies node_selector parallelism pdb_min_available persistent_volume_claims
+    persistent_volumes pod_annotations pod_labels pod_management_policy pod_security_policy ports
+    prefer_pods_in_different_nodes prefer_pods_in_different_zones
+    prefer_pods_in_node_with_expression priority_class_name prometheus_rules pull_policy
+    read_only_root_filesystem recommended_labels replicas resource_claims resources restart_policy
+    revision_history_limit role roleRef schedule secrets security security_context
+    security_profile service service_account service_monitors share_process_namespace
+    starting_deadline_seconds statefulset_service_name stdin subject suspend tolerations
+    topology_spread_constraints ttl_seconds_after_finished tty type update_strategy
+    validating_webhook_configuration_name validating_webhooks volume_claim_name_label
+    volume_claims volume_mounts volumes vpa webhook_annotations webhook_ca_injected
+    webhook_configuration_name webhook_labels webhooks working_dir workload_name
+    workload_security_context
+    """.split()
+)
+# Keys of generators.kubernetes.
+SETTINGS_KEYS = frozenset(
+    """
+    backend_tls_policies chainsaw configs gateway_classes gateways manifests namespace
+    namespaces_in_own_directory persistent_volume_claims persistent_volumes pod_monitors rbac
+    reference_grants routes secrets service_accounts services
+    """.split()
+).union(POLICY_SECTIONS)
 
 
 def _generator_settings():
@@ -131,6 +165,7 @@ def generate_resource_manifests(input_params):
     paths, which are then processed here to generate the actual K8s manifests.
     """
     obj = BaseObj()
+    warn_unknown_keys("generators.kubernetes", _generator_settings(), SETTINGS_KEYS)
 
     def _iter_section(section_key):
         """Yield (name, namespace, spec) for each entry in a generator section."""
@@ -179,7 +214,10 @@ def generate_resource_manifests(input_params):
         for name, namespace, spec in _iter_section(section_key):
             # PersistentVolumes are cluster-scoped: no namespace directory
             prefix = "" if section_key == "persistent_volumes" else f"{namespace}/"
-            _put(obj, f"{prefix}{name}-{suffix}", factory(name, spec))
+            resource = factory(name, spec)
+            _put(obj, f"{prefix}{name}-{suffix}", resource)
+            if section_key in ("secrets", "configs") and spec.get("versioned"):
+                spec["hash"] = resource.hash  # components read it in _versioned_name
 
     # PVCs may additionally bind a generated PV
     for name, namespace, claim in _iter_section("persistent_volume_claims"):
@@ -196,8 +234,16 @@ def generate_resource_manifests(input_params):
             PROMETHEUS_OPERATOR_HINT,
         )
 
-    for section, (_, _, suffix, namespaced, _) in POLICY_SECTIONS.items():
+    for section, (_, _, suffix, namespaced, fields) in POLICY_SECTIONS.items():
+        known = {*fields, "name", "labels", "annotations"}
+        if namespaced:
+            known.add("namespace")
+        if section in DEFAULT_CLASS_ANNOTATIONS:
+            known.add("default")
+        elif section == "namespaces":
+            known.add("in_own_directory")
         for name, namespace, config in _iter_section(section):
+            warn_unknown_keys(f"generators.kubernetes.{section}.{name}", config, known)
             key = f"{namespace}/{name}-{suffix}" if namespaced else f"{name}-{suffix}"
             if section == "namespaces":
                 own = config.get("in_own_directory")  # the entry wins; unset or null inherits
@@ -849,6 +895,7 @@ def generate_component_manifests(input_params):
     """Generate component-based manifests."""
     obj = BaseObj()
     for name, component in get_components():
+        warn_unknown_keys(f"components.{name}", component, COMPONENT_KEYS)
         namespace_name = component.get(
             "namespace", inv.parameters.get("namespace", "default")
         )

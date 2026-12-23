@@ -1,5 +1,10 @@
 """Unit tests of the kubernetes generator (docs/specs/kubernetes.md); command in the spec's implementation inventory."""
 
+import base64
+import logging
+import tempfile
+from pathlib import Path
+
 from box import Box
 
 from .. import utils
@@ -10,9 +15,11 @@ from ..generators import (
     _build_service_bundle,
     _build_workload_extras,
     generate_chainsaw_asserts,
+    generate_component_manifests,
     generate_gateway,
     generate_resource_manifests,
 )
+from ..storage import PersistentVolumeClaim
 from ..webhooks import APIService, MutatingWebhookConfiguration, ValidatingWebhookConfiguration, _webhooks
 from ..workloads import CronJob
 
@@ -782,3 +789,439 @@ def test_namespaces_in_own_directory():  # K8S-15
         ({"namespaces_in_own_directory": True}, {"in_own_directory": False}, top),
     ):
         assert resources({"namespaces": {"payments": {**labels, **entry}}, **default}) == expected, (default, entry)
+
+
+def test_env_value_from():  # K8S-33
+    env = {
+        "MEMORY_LIMIT": {"resourceFieldRef": {"resource": "limits.memory"}},
+        "POD_IP": {"fieldRef": {"fieldPath": "status.podIP"}},
+        "TOKEN": {"secretKeyRef": {"name": "web-extra", "key": "token"}},
+    }
+    for container in pod_containers(env=env):
+        assert container["env"] == [{"name": name, "valueFrom": source} for name, source in env.items()], container
+
+
+def versioned_references(settings, config, secret):
+    """The rendered names by output key, and the names a pod renders for references to config and secret."""
+    comp = component(
+        env={"A": {"configMapKeyRef": {"name": config, "key": "a"}}, "B": {"secretKeyRef": {"name": secret, "key": "b"}}},
+        env_from={"all": [{"configMapRef": {"name": config}}, {"secretRef": {"name": secret}}]},
+        volumes={
+            "config": {"name": "config", "configMap": {"name": config}},
+            "secret": {"secret": {"secretName": secret}},
+            "both": {"projected": {"sources": [{"configMap": {"name": config}}, {"secret": {"name": secret}}]}},
+        },
+    )
+    previous = utils.inventory
+    inventory = Box(parameters={"namespace": "demo", "generators": {"kubernetes": settings}})
+    utils.inventory = lambda: inventory
+    try:
+        rendered = {key: m.root.to_dict()["metadata"]["name"] for key, m in generate_resource_manifests({}).root.items()}
+        spec = Workload(name="web", component=comp).root.spec.template.spec.to_dict()
+    finally:
+        utils.inventory = previous
+    [container] = spec["containers"]
+    volumes = {volume["name"]: volume for volume in spec["volumes"]}
+    projected = volumes["both"]["projected"]["sources"]
+    configs = [
+        container["env"][0]["valueFrom"]["configMapKeyRef"]["name"],
+        container["envFrom"][0]["configMapRef"]["name"],
+        volumes["config"]["configMap"]["name"],
+        projected[0]["configMap"]["name"],
+    ]
+    secrets = [
+        container["env"][1]["valueFrom"]["secretKeyRef"]["name"],
+        container["envFrom"][1]["secretRef"]["name"],
+        volumes["secret"]["secret"]["secretName"],
+        projected[1]["secret"]["name"],
+    ]
+    return rendered, configs, secrets
+
+
+def test_versioned_names():  # K8S-34
+    entry = {"versioned": True, "data": {"a": {"value": "1"}}}
+    names, configs, secrets = versioned_references({"secrets": {"s1": entry}, "configs": {"c1": entry}}, "c1", "s1")
+    secret, config = names["demo/s1-secret"], names["demo/c1-config"]
+    assert secret.startswith("s1-") and config.startswith("c1-")
+    assert configs == [config] * 4
+    assert secrets == [secret] * 4
+    plain = {"data": {"a": {"value": "1"}}}
+    _, configs, secrets = versioned_references({"secrets": {"s1": plain}, "configs": {"c1": plain}}, "c1", "s1")
+    assert configs == ["c1"] * 4 and secrets == ["s1"] * 4
+    _, configs, secrets = versioned_references({}, "c1", "s1")
+    assert configs == ["c1"] * 4 and secrets == ["s1"] * 4
+
+
+def test_versioned_name_of_a_renamed_entry():  # K8S-34
+    entry = {"name": "app", "versioned": True, "data": {"a": {"value": "1"}}}
+    names, configs, secrets = versioned_references({"secrets": {"key": entry}, "configs": {"key": entry}}, "app", "app")
+    secret, config = names["demo/app-secret"], names["demo/app-config"]
+    assert configs == [config] * 4
+    assert secrets == [secret] * 4
+
+
+def test_versioned_name_in_another_namespace():  # K8S-34
+    def entry(namespace, value):
+        return {"name": "app", "namespace": namespace, "versioned": True, "data": {"a": {"value": value}}}
+
+    other, own = entry("other", "1"), entry("demo", "2")
+    both = {"other": other, "own": own}
+    names, configs, secrets = versioned_references({"secrets": both, "configs": both}, "app", "app")
+    secret, config = names["demo/app-secret"], names["demo/app-config"]
+    assert len(set(names.values())) == 4, names
+    assert configs == [config] * 4
+    assert secrets == [secret] * 4
+    only_other = {"other": other}
+    _, configs, secrets = versioned_references({"secrets": only_other, "configs": only_other}, "app", "app")
+    assert configs == ["app"] * 4 and secrets == ["app"] * 4
+
+
+def test_versioned_name_in_a_direct_container():  # K8S-34
+    inventory = Box(parameters={"namespace": "demo", "generators": {"kubernetes": {"secrets": {"s1": {"versioned": True, "hash": "abc"}}}}})
+    previous = utils.inventory
+    utils.inventory = lambda: inventory
+    try:
+        for keys, name in (({}, "s1-abc"), ({"namespace": "other"}, "s1")):
+            config = Box(image="x/web:1.0", env_from={"all": [{"secretRef": {"name": "s1"}}]}, env={"A": {"secretKeyRef": {"name": "s1", "key": "a"}}})
+            container = Container(name="web", container=config, **keys).root.to_dict()
+            assert container["envFrom"] == [{"secretRef": {"name": name}}], keys
+            assert container["env"][0]["valueFrom"]["secretKeyRef"]["name"] == name, keys
+    finally:
+        utils.inventory = previous
+
+
+def test_own_versioned_objects_in_volumes():  # K8S-34
+    entry = {"versioned": True, "data": {"a": {"value": "1"}}}
+    previous = utils.inventory
+    for keys in ({}, {"schedule": "0 0 * * *", "type": "job"}):
+        sources = [{"configMap": {"name": "web"}}, {"secret": {"name": "web"}}, {"secret": {"name": "external"}}]
+        volumes = {
+            "config": {"configMap": {"name": "web"}},
+            "secret": {"secret": {"secretName": "web"}},
+            "both": {"projected": {"sources": sources}},
+        }
+        comp = component(config_maps={"settings": entry}, secrets={"tls": entry}, volumes=volumes, **keys)
+        inventory = Box(parameters={"components": {"web": comp}})
+        utils.inventory = lambda: inventory
+        try:
+            manifests = generate_component_manifests({}).root
+        finally:
+            utils.inventory = previous
+        [config] = [m.root.metadata.name for m in manifests["demo/web-cm"]]
+        [secret] = [m.root.metadata.name for m in manifests["demo/web-secret"]]
+        assert config.startswith("web-") and secret.startswith("web-") and config != secret
+        [workload] = [m for key in ("demo/web-deploy", "demo/web-cj") for m in manifests.get(key, [])]
+        spec = workload.spec.jobTemplate.spec if keys else workload.spec
+        rendered = {volume["name"]: volume for volume in spec.template.spec.volumes}
+        assert rendered["config"]["configMap"]["name"] == config
+        assert rendered["secret"]["secret"]["secretName"] == secret
+        assert rendered["both"]["projected"]["sources"] == [
+            {"configMap": {"name": config}}, {"secret": {"name": secret}}, {"secret": {"name": "external"}}
+        ]
+
+
+def test_bound_volume_matches_claim():  # K8S-35
+    for claim, storage_class in (
+        ({"storage_class": "fast", "access_modes": ["ReadWriteMany"], "volume_mode": "Block"}, "fast"),
+        ({"spec": {"storageClassName": "fast", "accessModes": ["ReadWriteMany"], "volumeMode": "Block"}}, "fast"),
+        ({}, None),
+        ({"spec": {"storageClassName": ""}}, ""),
+        ({"storage_class_name": "old"}, None),
+    ):
+        pvc = PersistentVolumeClaim(name="data", volume_claim={"storage": "1Gi", "pv_capacity": {"storage": "1Gi"}, **claim})
+        volume = pvc.bind_persistent_volume().root.to_dict()["spec"]
+        spec = pvc.root.to_dict()["spec"]
+        assert spec["volumeName"] == "data"
+        assert volume.get("storageClassName") == storage_class
+        for key in ("storageClassName", "accessModes", "volumeMode"):
+            assert volume.get(key) == spec.get(key), (claim, key)
+
+
+def test_bound_volume_capacity():  # K8S-35
+    for claim, capacity in (
+        ({"storage": "1Gi"}, {"storage": "1Gi"}),
+        ({"spec": {"resources": {"requests": {"storage": "2Gi"}}}}, {"storage": "2Gi"}),
+        ({"storage": "1Gi", "pv_capacity": {"storage": "5Gi"}}, {"storage": "5Gi"}),
+    ):
+        volume = PersistentVolumeClaim(name="data", volume_claim=claim).bind_persistent_volume().root.to_dict()["spec"]
+        assert volume["capacity"] == capacity, claim
+
+
+def test_schedule_needs_job():  # K8S-36
+    for component_type in ("deployment", "statefulset", "daemonset"):
+        comp = component(type=component_type, schedule="0 3 * * *")
+        try:
+            CronJob(name="web", component=comp, job=Workload(name="web", component=comp))
+        except ValueError as e:
+            assert str(e) == f"component 'web': schedule needs type job, not '{component_type}'"
+        else:
+            raise AssertionError(f"a {component_type} with a schedule compiled")
+
+
+KEYSTORE = b"\xfe\xed\xfe\xed\x00\x00\r\n"
+
+
+def with_binary_file(render):
+    """render(directory), where the directory holds a keystore and a text file."""
+    with tempfile.TemporaryDirectory() as directory:
+        Path(directory, "app.jks").write_bytes(KEYSTORE)
+        Path(directory, "app.txt").write_text("text")
+        return render(directory)
+
+
+def test_binary_file_in_secret():  # K8S-37
+    keystore, text = (base64.b64encode(content).decode() for content in (KEYSTORE, b"text"))
+    for entry in (
+        lambda d: {"directory": d},
+        lambda d: {"data": {name: {"file": f"{d}/{name}"} for name in ("app.jks", "app.txt")}},
+        lambda d: {"data": {"app.jks": {"file": f"{d}/app.jks", "b64_encode": False}, "app.txt": {"file": f"{d}/app.txt"}}},
+    ):
+        [secret] = with_binary_file(lambda d: resources({"secrets": {"app": entry(d)}})).values()
+        assert secret["data"] == {"app.jks": keystore, "app.txt": text}
+    string_data = lambda d: {"string_data": {"app.jks": {"file": f"{d}/app.jks"}}}
+    [secret] = with_binary_file(lambda d: resources({"secrets": {"app": string_data(d)}})).values()
+    assert secret["data"] == {"app.jks": keystore}
+    assert "stringData" not in secret
+
+
+def test_binary_file_in_config_map_fails():  # K8S-37
+    try:
+        with_binary_file(lambda d: resources({"configs": {"app": {"directory": d}}}))
+    except ValueError as e:
+        assert str(e) == "ConfigMap 'app': 'app.jks' is not UTF-8 text, put the file in a Secret"
+    else:
+        raise AssertionError("a ConfigMap with a binary file compiled")
+
+
+def test_null_and_boolean_env():  # K8S-38
+    env = {"PROXY": None, "DEBUG": True, "CACHE": False, "EMPTY": "", "WORKERS": 4, "WORD": "True"}
+    rendered = Container(name="web", container={"image": "x/web:1.0", "env": env}).root.to_dict()["env"]
+    assert rendered == [
+        {"name": "DEBUG", "value": "true"},
+        {"name": "CACHE", "value": "false"},
+        {"name": "EMPTY", "value": ""},
+        {"name": "WORKERS", "value": "4"},
+        {"name": "WORD", "value": "True"},
+    ]
+
+
+def test_null_and_boolean_data():  # K8S-38
+    entries = {"proxy": {"value": None}, "debug": {"value": True}, "cache": {"value": False}, "workers": {"value": 4}}
+    text = {"debug": "true", "cache": "false", "workers": "4"}
+    [config] = resources({"configs": {"app": {"data": entries}}}).values()
+    assert config["data"] == text
+    [secret] = resources({"secrets": {"app": {"data": entries}}}).values()
+    assert secret["data"] == {key: base64.b64encode(value.encode()).decode() for key, value in text.items()}
+    [secret] = resources({"secrets": {"app": {"string_data": entries}}}).values()
+    assert secret["stringData"] == text
+
+
+def test_null_and_boolean_args():  # K8S-4, K8S-38
+    assert args({"debug": True, "cache": ["--cache", False], "dropped": None, "word": "True"}) == [
+        "true", "--cache", "false", "True",
+    ]
+
+
+def test_args_mapping_null_list_item_fails():  # K8S-4
+    try:
+        args({"ns": ["--leader-election-namespace", None], "v": "--v=2"})
+    except ValueError as e:
+        assert "web: args.ns" in str(e), str(e)
+    else:
+        raise AssertionError("no ValueError")
+
+
+def test_null_entry():  # K8S-38
+    entries = {"proxy": None, "level": {"value": "info"}}
+    [config] = resources({"configs": {"app": {"data": entries}}}).values()
+    assert config["data"] == {"level": "info"}
+    [secret] = resources({"secrets": {"app": {"data": entries}}}).values()
+    assert secret["data"] == {"level": base64.b64encode(b"info").decode()}
+    [secret] = resources({"secrets": {"app": {"string_data": entries}}}).values()
+    assert secret["stringData"] == {"level": "info"}
+
+
+def test_key_lookup_skips_null_entries():  # K8S-38
+    def ref_name(kind, ref, objects):
+        container = {"image": "x/web:1.0", "env": {"E": {ref: {"key": "X"}}}, kind: objects}
+        [env] = Container(name="web", container=container).root.to_dict()["env"]
+        return env["valueFrom"][ref]["name"]
+
+    for kind, ref, field in (
+        ("config_maps", "configMapKeyRef", "data"),
+        ("secrets", "secretKeyRef", "data"),
+        ("secrets", "secretKeyRef", "string_data"),
+    ):
+        for dropped in (None, {"value": None}):
+            first = {field: {"X": dropped}}
+            assert ref_name(kind, ref, {"a": first, "b": {field: {"X": {"value": "v"}}}}) == "web-b", (kind, field, dropped)
+            try:
+                ref_name(kind, ref, {"a": first, "b": {field: {}}})
+            except ValueError as e:
+                assert "Unable to find key X" in str(e), str(e)
+            else:
+                raise AssertionError("no ValueError")
+
+
+def test_null_takes_generator_default():  # K8S-38
+    previous = utils.inventory
+    utils.inventory = lambda: Box(parameters={
+        "generators": {"manifest": {"default_config": {"env": {"PROXY": "http://proxy", "NO_PROXY": "local"}}}},
+        "components": {"web": component(env={"PROXY": None, "NO_PROXY": ""})},
+    })
+    try:
+        [(name, comp)] = utils.get_components()
+        env = Container(name=name, container=comp).root.to_dict()["env"]
+    finally:
+        utils.inventory = previous
+    assert {e["name"]: e["value"] for e in env} == {"PROXY": "http://proxy", "NO_PROXY": ""}
+
+
+def unknown_keys(components, **settings):
+    """The unknown-key messages of a compile with these components, and its component manifests."""
+    messages = []
+    handler = logging.Handler()
+    handler.emit = lambda record: messages.append(record.getMessage())
+    logger = logging.getLogger(utils.__package__)
+    logger.addHandler(handler)
+    previous = utils.inventory
+    # One inventory for all functions, as in a compile: they write into it.
+    inventory = Box(parameters={"generators": {"kubernetes": settings}, "components": components}, default_box=True)
+    utils.inventory = lambda: inventory
+    try:
+        generate_resource_manifests({})
+        out = generate_component_manifests({}).root
+        generate_chainsaw_asserts({})
+    finally:
+        utils.inventory = previous
+        logger.removeHandler(handler)
+    return [m for m in messages if "ignoring unknown keys" in m], out
+
+
+def test_unknown_keys_warn():  # K8S-39
+    messages, out = unknown_keys(
+        {"web": component(name="shop", replica=3, livenessProbe={}, replicas=2, resources={"limits": {"any": 1}})},
+        storage_class={},
+        storage_classes={"fast": {"provisioner": "x", "reclaimPolicy": "Retain", "default": True, "namespace": "demo"}},
+        resource_quotas={"compute": {"hard": {"any": 1}, "namespace": "demo"}},
+        namespaces={"shop": {"labels": {}, "in_own_directory": True, "namespace": "demo"}},
+    )
+    assert messages == [
+        "generators.kubernetes: ignoring unknown keys storage_class",
+        "generators.kubernetes.storage_classes.fast: ignoring unknown keys namespace, reclaimPolicy",
+        "generators.kubernetes.namespaces.shop: ignoring unknown keys namespace",
+        "components.web: ignoring unknown keys name",
+        "components.web: ignoring unknown keys livenessProbe, replica",
+    ]
+    assert out["demo/web-deploy"][0].to_dict()["spec"]["replicas"] == 2
+
+
+def test_known_keys_do_not_warn():  # K8S-39: the component keys of the README
+    rules = [{"apiGroups": [""], "resources": ["pods"], "verbs": ["get"]}]
+    webhook = {"name": "any.example.com", "clientConfig": {"service": {"path": "/"}}, "rules": []}
+    script = {"data": {"any": {"value": "x"}}}
+    web = component(
+        enabled=True,
+        application="shop",
+        globals={"deployment": {}},
+        replicas=2,
+        workload_name="web-main",
+        update_strategy={"type": "Recreate"},
+        revision_history_limit=1,
+        min_ready_seconds=1,
+        deployment_progress_deadline_seconds=60,
+        labels={"any": "x"},
+        annotations={"any": "x"},
+        pod_labels={"any": "x"},
+        pod_annotations={"any": "x"},
+        recommended_labels=True,
+        pull_policy="Always",
+        command=["/web"],
+        args=["-v"],
+        env={"ANY": "x"},
+        env_from={"any": [{"secretRef": {"name": "x"}}]},
+        healthcheck={"readiness": {"type": "http", "port": "http", "path": "/"}},
+        resources={"limits": {"memory": "1Gi"}},
+        lifecycle={"preStop": {"exec": {"command": ["x"]}}},
+        security_context={"runAsUser": 1},
+        volume_mounts={"tmp": {"mount_path": "/tmp"}},
+        tty=True,
+        stdin=True,
+        working_dir="/",
+        additional_containers={"side": {"image": "x/side:1.0"}},
+        init_containers={"init": {"image": "x/init:1.0"}},
+        volumes={"tmp": {"emptyDir": {}}},
+        service_account={"create": True},
+        automount_service_account_token=True,
+        enable_service_links=False,
+        image_pull_secrets=[{"name": "x"}],
+        dns_policy="ClusterFirst",
+        grace_period=1,
+        restart_policy="Always",
+        node_selector={"any": "x"},
+        tolerations=[{"operator": "Exists"}],
+        affinity={},
+        topology_spread_constraints=[{"maxSkew": 1, "topologyKey": "x", "whenUnsatisfiable": "DoNotSchedule"}],
+        prefer_pods_in_different_nodes=True,
+        prefer_pods_in_different_zones=True,
+        prefer_pods_in_node_with_expression={"key": "x", "operator": "Exists"},
+        priority_class_name="x",
+        resource_claims=[{"name": "x"}],
+        host_network=False,
+        host_pid=False,
+        host_ipc=False,
+        share_process_namespace=True,
+        security_profile="restricted",
+        read_only_root_filesystem=True,
+        workload_security_context={"fsGroup": 1},
+        network_policies={"any": {"ingress": []}},
+        config_maps={"config": script},
+        secrets={"secret": script},
+        service={},
+        additional_services={"web-extra": {}},
+        role={"rules": rules},
+        cluster_role={"rules": rules},
+        roleRef={"apiGroup": "rbac.authorization.k8s.io", "kind": "ClusterRole", "name": "view"},
+        subject=[{"kind": "ServiceAccount", "name": "x", "namespace": "demo"}],
+        hpa={"min_replicas": 1, "max_replicas": 2},
+        pdb_min_available=1,
+        auto_pdb=True,
+        vpa="Off",
+        persistent_volumes={"any": {"capacity": {"storage": "1Gi"}, "access_modes": ["ReadWriteOnce"]}},
+        persistent_volume_claims={"any": {"storage": "1Gi"}},
+        webhooks=[webhook],
+        validating_webhooks=[webhook],
+        webhook_annotations={"any": "x"},
+        webhook_labels={"any": "x"},
+        webhook_ca_injected=True,
+        webhook_configuration_name="x",
+        validating_webhook_configuration_name="x",
+        api_service={"group": "any.example.com", "version": "v1", "insecure_skip_tls_verify": True},
+        backend_config={"timeoutSec": 1},
+        service_monitors={"any": {}},
+        prometheus_rules={"any": {}},
+    )
+    db = component(
+        type="statefulset",
+        statefulset_service_name="x",
+        pod_management_policy="Parallel",
+        volume_claims={"data": {"spec": {}}},
+        volume_claim_name_label=False,
+    )
+    report = component(
+        type="job",
+        schedule="0 3 * * *",
+        backoff_limit=1,
+        completions=1,
+        parallelism=1,
+        active_deadline_seconds=1,
+        ttl_seconds_after_finished=1,
+        concurrency_policy="Forbid",
+        suspend=False,
+        starting_deadline_seconds=1,
+    )
+    for comp in (web, db, report):
+        del comp["name"]
+    messages, out = unknown_keys({"web": web, "db": db, "report": report})
+    assert messages == []
+    assert {"demo/web-deploy", "demo/db-sts", "demo/report-cj"} <= set(out)

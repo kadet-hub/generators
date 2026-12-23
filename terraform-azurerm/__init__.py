@@ -5,9 +5,12 @@ inventory contract.
 """
 
 import ipaddress
+import logging
 import re
 
 from kapitan.inputs.kadet import BaseObj, inventory
+
+logger = logging.getLogger(__name__)
 
 PROVIDER_VERSION = "5.15.0"
 
@@ -32,6 +35,30 @@ RULE_KEYS = (
     "destination_application_security_group_ids",
 )
 RULE_REQUIRED = ("name", "priority", "direction", "access", "protocol")
+# Known inventory keys (TF-1).
+NAME_KEYS = ("workload", "environment", "location", "location_short", "instance", "tags")
+SUBNET_KEYS = (
+    "newbits",
+    "prefix",
+    "nsg",
+    "security_rules",
+    "default_outbound_access_enabled",
+    "private_endpoint_network_policies",
+)
+STORAGE_KEYS = (
+    "resource_group",
+    "resource_group_name",
+    "account_replication_type",
+    "public_network_access",
+    "shared_access_key_enabled",
+    "infrastructure_encryption_enabled",
+    "versioning_enabled",
+    "delete_retention_days",
+    "container_delete_retention_days",
+    "ip_rules",
+    "allowed_subnets",
+    "containers",
+)
 SMALLEST_SUBNET = 29
 RFC1918 = tuple(ipaddress.IPv4Network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"))
 
@@ -39,6 +66,13 @@ RFC1918 = tuple(ipaddress.IPv4Network(n) for n in ("10.0.0.0/8", "172.16.0.0/12"
 def _get(spec, key, default):
     value = spec.get(key)
     return default if value is None else value
+
+
+def _warn_unknown(where, spec, *known):
+    """Log the keys of spec that the generator does not know (TF-1)."""
+    unknown = sorted(str(key) for key in spec if key not in known)
+    if unknown:
+        logger.warning("%s: ignoring unknown keys %s", where, ", ".join(unknown))
 
 
 def _require(spec, key, where):
@@ -135,6 +169,7 @@ def _ip_rule(rule, where):
 
 def _network(key, spec, seen, storage_subnets):
     where = f"network {key}"
+    _warn_unknown(f"terraform-azurerm: {where}", spec, *NAME_KEYS, "address_space", "subnets")
     net = _tf_name(key, where)
     suffix = _suffix(spec, where)
     location, tags = spec["location"], _get(spec, "tags", {})
@@ -143,6 +178,8 @@ def _network(key, spec, seen, storage_subnets):
     except ValueError as err:
         raise ValueError(f"{where}: address_space must be one IPv4 CIDR: {err}") from None
     subnets = _require(spec, "subnets", where)
+    for name in sorted(subnets):
+        _warn_unknown(f"terraform-azurerm: {where} subnet {name}", subnets[name] or {}, *SUBNET_KEYS)
     prefixes = _allocate(space, subnets, where)
     rg = f"${{azurerm_resource_group.{net}.name}}"
     doc = {}
@@ -196,6 +233,7 @@ def _network(key, spec, seen, storage_subnets):
 
 def _storage(key, spec, networks, seen):
     where = f"storage {key}"
+    _warn_unknown(f"terraform-azurerm: {where}", spec, *NAME_KEYS, *STORAGE_KEYS)
     st = _tf_name(key, where)
     name = re.sub(r"[^a-z0-9]", "", f"st{_suffix(spec, where)}".lower())
     if not 3 <= len(name) <= 24:
@@ -266,6 +304,7 @@ def _storage(key, spec, networks, seen):
 
 def main(input_params=None):
     config = (inventory().parameters.get("generators") or {}).get("terraform-azurerm") or {}
+    _warn_unknown("terraform-azurerm", config, "network", "storage")
     networks, storage = _get(config, "network", {}), _get(config, "storage", {})
     endpoints = {}
     for spec in storage.values():
