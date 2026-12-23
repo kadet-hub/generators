@@ -54,9 +54,9 @@ jobs:
           tar -xzf "$RUNNER_TEMP/zizmor.tar.gz" -C "$RUNNER_TEMP" zizmor
           "$RUNNER_TEMP/actionlint"
           "$RUNNER_TEMP/zizmor" --offline --format plain .github
-      - name: Tests of tools/upstream.py
+      - name: Tests of tools/
         run: |
-          if git diff --name-only "$BASE" HEAD | grep -qE '^(tools/|\.github/)'; then
+          if git diff --name-only "$BASE" HEAD | grep -qE '^(tools/|\.github/|[^/]+/k8s\.py$)'; then
             uv run --with pyyaml==6.0.3 python3 -m unittest discover -s tools
           fi
       - name: Changed generators (CHK-4)

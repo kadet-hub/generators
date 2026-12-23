@@ -75,7 +75,7 @@ The Certificate goes to `namespace`, default `cert-manager`: a ClusterIssuer rea
 
 Controller defaults are not emitted: `duration` 90 days, renewal at two thirds of the lifetime, `revisionHistoryLimit: 1`, the default key usages and an RSA 2048 key for leaf certificates ([Certificate resource](https://cert-manager.io/docs/usage/certificate/#reissuance-triggered-by-expiry-renewal)).
 
-The compile fails with `ValueError: certmanager ...` when an entry lacks `spec` (or `letsencrypt` for issuers), `letsencrypt` is neither `production` nor `staging`, or a `ca_issuers` resource has the same output key as another entry.
+The compile fails with a `ValueError` starting with `certmanager` when an entry lacks `spec` (or `letsencrypt` for issuers), `letsencrypt` is neither `production` nor `staging`, or two entries render the same output file.
 
 ### Example
 

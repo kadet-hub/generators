@@ -213,7 +213,7 @@ class CronJob(k8s.Base, WorkloadCommon):
     Wraps a Job template with cron schedule configuration.
 
     Required kwargs:
-        component: Component configuration dictionary with schedule.
+        component: Component configuration dictionary with schedule and type job.
         job: The Job workload to wrap.
         name: CronJob name.
     """
@@ -231,6 +231,10 @@ class CronJob(k8s.Base, WorkloadCommon):
         super().body()
         component = self.kwargs.component
         job = self.kwargs.job
+        if component.get("type") != "job":
+            raise ValueError(
+                f"component {self.name!r}: schedule needs type job, not {component.get('type')!r}"
+            )
         self.root.metadata = job.root.metadata
         self.root.spec.jobTemplate.spec = job.root.spec
         self.root.spec.schedule = component.get("schedule")

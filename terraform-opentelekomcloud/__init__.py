@@ -5,9 +5,12 @@ KMS-encrypted OBS buckets. See README.md for the inventory contract.
 import ipaddress
 import itertools
 import json
+import logging
 import re
 
 from kapitan.inputs.kadet import BaseObj, inventory
+
+logger = logging.getLogger(__name__)
 
 NAME = "terraform-opentelekomcloud"
 PROVIDER = {"source": "opentelekomcloud/opentelekomcloud", "version": "1.37.14"}
@@ -23,6 +26,13 @@ LIFECYCLE = {
 
 def _fail(where, message):
     raise ValueError(f"{NAME}: {where}: {message}")
+
+
+def _warn_unknown(where, spec, *known):
+    """Log the keys of spec that the generator does not know (TF-1)."""
+    unknown = sorted(str(key) for key in spec if key not in known)
+    if unknown:
+        logger.warning("%s: ignoring unknown keys %s", where, ", ".join(unknown))
 
 
 def _ident(key):
@@ -51,6 +61,7 @@ def _subnet_cidrs(vpc, subnets, origin):
     cidrs = {}
     for position, key in enumerate(sorted(subnets)):
         spec, where = subnets[key] or {}, f"{origin}.subnets.{key}"
+        _warn_unknown(f"{NAME}: {where}", spec, "cidr", "newbits", "index", "egress")
         if spec.get("cidr"):
             cidr = _cidr(spec["cidr"], where)
             if not cidr.subnet_of(vpc) or cidr.prefixlen > 28:
@@ -74,6 +85,8 @@ def _subnet_cidrs(vpc, subnets, origin):
 
 def _network(doc, seen, net, key, spec):
     origin = f"network.{key}"
+    _warn_unknown(f"{NAME}: {origin}", spec, "cidr", "tags", "dns", "subnets", "nat")
+    _warn_unknown(f"{NAME}: {origin}.nat", spec.get("nat") or {}, "enabled", "spec", "bandwidth_mbit", "subnet")
     if not spec.get("cidr"):
         _fail(origin, "cidr is required")
     if not spec.get("subnets"):
@@ -144,6 +157,8 @@ def _network(doc, seen, net, key, spec):
 
 def _bucket(doc, seen, ident, key, spec):
     origin = f"bucket.{key}"
+    _warn_unknown(f"{NAME}: {origin}", spec, "bucket", "versioning", "force_destroy", "tags", "kms", *LIFECYCLE)
+    _warn_unknown(f"{NAME}: {origin}.kms", spec.get("kms") or {}, "create_key", "pending_days", "key_id")
     name = str(spec.get("bucket", key))
     if (not BUCKET_NAME.fullmatch(name) or any(s in name for s in ("..", ".-", "-."))
             or re.fullmatch(r"\d+\.\d+\.\d+\.\d+", name)):
@@ -194,6 +209,7 @@ def _bucket(doc, seen, ident, key, spec):
 
 def main(input_params=None):
     config = json.loads(json.dumps(inventory().parameters.get("generators", {}).get(NAME) or {}))
+    _warn_unknown(NAME, config, "tenant_name", "auth_url", "region", "network", "bucket")
     if not config.get("tenant_name"):
         _fail("tenant_name", "is required, e.g. eu-de_myproject")
     tenant = str(config["tenant_name"])

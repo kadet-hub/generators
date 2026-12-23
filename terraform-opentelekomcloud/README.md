@@ -64,7 +64,7 @@ parameters:
 
 ## Inventory Contract
 
-All keys live under `parameters.generators.terraform-opentelekomcloud`.
+All keys live under `parameters.generators.terraform-opentelekomcloud`. An unknown key logs a warning.
 
 | Key | Default | Meaning |
 |---|---|---|
