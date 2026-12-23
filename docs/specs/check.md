@@ -1,7 +1,7 @@
 # Gate check
 
 Status: As-built
-Code: `check`, `.github/workflows/check.yml`, `.github/workflows/request-review.yml`
+Code: `check`, `tools/new-version`, `.github/workflows/check.yml`, `.github/workflows/request-review.yml`
 Verified against: main @ fbe8c39
 
 ## Problem and decision
@@ -114,6 +114,25 @@ signatures with `freshclam`, or warns and scans with the shipped database.
     line names both
   - Since: #28, #159; `check.yml` and `conftest.py` in place of `.github/`:
     this change
+
+- CHK-12: A pull request that changes a generator outside its `tests/`
+  and `README.md` MUST fail the `check` workflow unless the newest version
+  in the generator's `CHANGELOG.md` is a plain `<major>.<minor>.<patch>`
+  that differs from the newest version in the base and has no release tag.
+
+  A tagged version cannot change any more, so a change merged without a
+  new version never reached a consumer, and nothing said so. An untagged
+  version in the base does not count as new, because it can be tagged
+  between the check and the merge. A README change alone ships with the next
+  release. The pull requests of the `upstream` workflow and of Renovate fail
+  until the reviewer has added the version, which UPD-14 and IMG-3 already
+  ask for. A push to `main` is not checked, because its version may be
+  tagged while the run is still going. The step runs last, so that a
+  missing version does not hide the results of the other checks.
+
+  - Test: `.github/workflows/check.yml`, step for CHK-12; the script:
+    `tools/test_new_version.py`
+  - Since: #283
 
 - CHK-13: Once a week the `check` workflow MUST check every generator on
   `main`.
@@ -258,6 +277,7 @@ None.
 | Review request | `.github/workflows/request-review.yml`, `pull_request` (CHK-6) |
 | Licence allow list | registry `policy/licenses.txt`, first column (CHK-7) |
 | Compose validation | `.github/workflows/check.yml`, `docker compose config --quiet` on `docker/tests/golden/compose.yml` (CHK-8) |
+| New version | `tools/new-version <base>` (CHK-12) |
 | Weekly run | `.github/workflows/check.yml`, cron Monday 02:00 UTC, before the `upstream` workflow (CHK-13) |
 | Workflow lint | actionlint and zizmor release tarballs, versions and SHA-256 in `.github/workflows/check.yml`, moved by Renovate (CHK-14) |
 | Unit tests | `.github/workflows/check.yml`, step for CHK-10: pytest 9.2.0, kapitan 0.36.3, omegaconf 2.4.0.dev4, and jsonschema 4.26.0 for ocm |

@@ -296,8 +296,9 @@ neat-bot again afterwards.
   entry names the schema changes per kind, the README changes, and whether
   rendered output changes for inventories that do not use the change.
 
-  - Test: the registry gate (QA-1) fails a tag without the entry; manual:
-    `__version__` in `<generator>/__init__.py` equals the new heading
+  - Test: the `check` workflow fails the pull request without the entry
+    (CHK-12), and the registry gate (QA-1) the tag; manual: `__version__`
+    in `<generator>/__init__.py` equals the new heading
   - Since: #233
 
 ## Credentials
