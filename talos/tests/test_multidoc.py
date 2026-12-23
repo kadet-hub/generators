@@ -1,10 +1,11 @@
 """Unit tests of the talos generator (docs/specs/talos.md); command in the spec's implementation inventory."""
 
 import copy
+import re
 
 import yaml
 
-from .. import main
+from .. import DEFAULT_INSTALLER_IMAGE, main
 from ..multidoc import IMAGES, append_documents, split
 
 
@@ -64,6 +65,12 @@ def test_no_images_unchanged():
     docs = split("cp-1", c)
     assert images(docs) == {"KubeProxyConfig": IMAGES["proxy"]}
     assert "kubelet" not in docs[0]["machine"] and before["cluster"]["proxy"] == {"disabled": True}
+
+
+def test_default_images_pinned():
+    # Renovate moves the installer's tag and drops its digest (IMG-5)
+    for image in (DEFAULT_INSTALLER_IMAGE, *IMAGES.values()):
+        assert re.fullmatch(r"\S+:v[\d.]+@sha256:[0-9a-f]{64}", image), f"tag and digest expected: {image}"
 
 
 TRIM = {"apiVersion": "v1alpha1", "kind": "FilesystemTrimConfig", "interval": "168h0m0s"}

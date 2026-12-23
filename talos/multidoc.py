@@ -2,7 +2,7 @@
 
 Each translator pops the legacy keys it handles from the v1alpha1 machine
 and cluster sections and returns the replacement documents. The mapping
-follows the legacy bridges of Talos v1.14.5
+follows the legacy bridges of Talos v1.14.9
 (pkg/machinery/config/types/v1alpha1/v1alpha1_*_bridge.go) and the
 documents `talosctl gen config` writes at that release, so a translated
 config behaves like the legacy one. Values the legacy path defaulted
@@ -22,13 +22,13 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
-# Newest patch of constants.DefaultKubernetesVersion (1.37.1) at Talos v1.14.5 (TAL-4).
+# Newest patch of constants.DefaultKubernetesVersion (1.37.1) at Talos v1.14.9 (TAL-4).
 IMAGES = {
-    "kubelet": "ghcr.io/siderolabs/kubelet:v1.37.3@sha256:d837231da0e02845b07752a2d12d9bba5086afb8dc4850926862015dcdef8eea",
-    "apiServer": "registry.k8s.io/kube-apiserver:v1.37.3@sha256:1a00343a748fe98faed757d719c4836465dfc63c96a6d3d07f2fc20397971773",
-    "controllerManager": "registry.k8s.io/kube-controller-manager:v1.37.3@sha256:93a91189c9d78dff3143362a1e475a3edd04e8f01b91e621f23fdac3dea7cf8d",
-    "scheduler": "registry.k8s.io/kube-scheduler:v1.37.3@sha256:baff652412202ea98dddc5caa2070800afb267374b3527b344105ae16689f933",
-    "proxy": "registry.k8s.io/kube-proxy:v1.37.3@sha256:bc290f252d4d1dbfd92dbfc66acf2d1f5a83855a0f3e2656e2acb0128dcfcea2",
+    "kubelet": "ghcr.io/siderolabs/kubelet:v1.37.4@sha256:fd044185da778d850533eb5b5c5ce0fde12c5265efea8b3f9857cc3c301cb87a",
+    "apiServer": "registry.k8s.io/kube-apiserver:v1.37.4@sha256:f5047cb8d8f62ba5839d6bdff81857c87674f456f32137c98d7e76265b3ed62f",
+    "controllerManager": "registry.k8s.io/kube-controller-manager:v1.37.4@sha256:4346f683d7ae1593d4a256cf6adb18acb80bacc99a147a10c1bab03d591c7c58",
+    "scheduler": "registry.k8s.io/kube-scheduler:v1.37.4@sha256:30b53ba2fbd7bfc563614875be6d6f7c17816c4203f4fcee4ce6224e26d5566e",
+    "proxy": "registry.k8s.io/kube-proxy:v1.37.4@sha256:17f827b6639526fe989761cc7604025506189ed31cd16c9400c711cdf6bdce7f",
 }
 # Where each component's block sits in the v1alpha1 config.
 COMPONENTS = {
@@ -309,7 +309,7 @@ def _cel_string(value: str) -> str:
 
 
 def _disk_match(install: dict) -> str:
-    """CEL expression of v1alpha1 InstallConfig.DiskMatchExpression at v1.14.5."""
+    """CEL expression of v1alpha1 InstallConfig.DiskMatchExpression at v1.14.9."""
     disk = install.get("disk")
     if disk:
         if disk.startswith("/dev/disk/"):
@@ -457,7 +457,7 @@ def _machine_docs(node: str, machine: dict, features: dict, node_cfg: dict) -> l
     machine.pop("env", None)
     servers = (machine.get("time") or {}).get("servers") or []
     # Legacy servers mix NTP hosts and PTP devices (/dev/...); TimeSyncConfig takes
-    # either ntp or ptp, and Talos v1.14.5 rejects PTP devices in ntp.servers.
+    # either ntp or ptp, and Talos v1.14.9 rejects PTP devices in ntp.servers.
     ptp = [s for s in servers if str(s).startswith("/dev/")]
     if ptp and len(ptp) < len(servers):
         _keep(node, "machine.time (NTP servers and PTP devices together)")
