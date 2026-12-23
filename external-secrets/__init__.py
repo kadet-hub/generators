@@ -7,6 +7,7 @@ pass through unchanged; see README.md for the inventory contract.
 
 from __future__ import annotations
 
+import difflib
 import logging
 from typing import Any
 
@@ -15,7 +16,7 @@ from kapitan.inputs.kadet import BaseObj, inventory
 from . import k8s
 
 
-__version__ = "1.2.0"
+__version__ = "1.3.0"
 
 logger = logging.getLogger(__name__)
 
@@ -52,6 +53,19 @@ def _convert_to_dict(obj: Any) -> Any:
     if isinstance(obj, list):
         return [_convert_to_dict(item) for item in obj]
     return obj
+
+
+# Settings that refuse output; a misspelled one must not be ignored (ESO-9).
+_GUARDS = ("deny_cluster_scoped", "namespace_key_prefix")
+_ENTRY_KEYS = {"name", "labels", "annotations", "spec"}
+_SECRET_KEYS = _ENTRY_KEYS | {"store", "cluster_store", "refresh_interval", "allow_default_refresh"}
+
+
+def _check_keys(where: str, config: dict, known: set[str]) -> None:
+    """Log the keys of config that the generator does not know (ESO-10)."""
+    unknown = sorted(str(key) for key in config if key not in known)
+    if unknown:
+        logger.warning("%s: ignoring unknown keys %s", where, ", ".join(unknown))
 
 
 def _error(kind: str, name: str, reason: str) -> ValueError:
@@ -225,10 +239,19 @@ def main(input_params: dict | None = None) -> BaseObj:
         ("pushsecrets", "PushSecret", "ps", True),
         ("passwords", "Password", "pw", True),
     )
+    known = {"namespace", *_GUARDS, *(section for section, *_ in sections)}
+    for key in generator_config:
+        if key not in known | _SECRET_KEYS and (guard := difflib.get_close_matches(str(key).lower(), _GUARDS, 1, 0.65)):
+            raise ValueError(f"external-secrets: unknown key '{key}', did you mean '{guard[0]}'?")
+    _check_keys("external-secrets", generator_config, known)
+
     for section, kind, suffix, namespaced in sections:
         for key, config in (generator_config.get(section) or {}).items():
             config = config or {}
             name = config.get("name", key)
+            plain = kind.endswith("SecretStore") or kind == "Password"
+            entry_keys = (_ENTRY_KEYS if plain else _SECRET_KEYS) | ({"namespace"} if namespaced else set())
+            _check_keys(f"external-secrets {section}.{key}", config, entry_keys)
             if not namespaced and generator_config.get("deny_cluster_scoped"):
                 raise _error(
                     kind, name, "cluster-scoped kind denied by deny_cluster_scoped"
@@ -236,7 +259,7 @@ def main(input_params: dict | None = None) -> BaseObj:
             namespace = (
                 config.get("namespace", default_namespace) if namespaced else None
             )
-            if kind.endswith("SecretStore") or kind == "Password":
+            if plain:
                 spec = _required_spec(kind, name, config)
             else:
                 spec = _secret_spec(kind, name, config, generator_config, namespace)

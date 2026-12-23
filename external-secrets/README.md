@@ -34,7 +34,7 @@ parameters:
 
 ### Inventory Contract
 
-All keys live under `parameters.generators.external_secrets`.
+All keys live under `parameters.generators.external_secrets`. An unknown key logs a warning, and one that looks like a misspelled `deny_cluster_scoped` or `namespace_key_prefix` fails the compile.
 
 | Key | Scope | Description |
 |---|---|---|

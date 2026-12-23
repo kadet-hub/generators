@@ -38,7 +38,7 @@ The output contains no `subscription_id` and no credentials. Since provider 4.0 
 
 ### Inventory Contract
 
-All keys live under `parameters.generators.terraform-azurerm`. `network` and `storage` are maps from a key to one bundle. The key, mapped to `[a-z0-9_]`, names the output file and the Terraform resources (`azurerm_subnet.<network>_<subnet>`, `azurerm_storage_container.<storage>_<container>`). Compilation fails when two entries map to the same Terraform name or the same storage account name.
+All keys live under `parameters.generators.terraform-azurerm`. `network` and `storage` are maps from a key to one bundle. The key, mapped to `[a-z0-9_]`, names the output file and the Terraform resources (`azurerm_subnet.<network>_<subnet>`, `azurerm_storage_container.<storage>_<container>`). Compilation fails when two entries map to the same Terraform name or the same storage account name. An unknown key logs a warning, and one in a security rule fails the compile.
 
 `network.<key>`:
 
