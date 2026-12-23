@@ -59,9 +59,6 @@ jobs:
           if git diff --name-only "$BASE" HEAD | grep -qE '^(tools/|\.github/|[^/]+/k8s\.py$)'; then
             uv run --with pyyaml==6.0.3 python3 -m unittest discover -s tools
           fi
-      - name: Changed generators have a new version (CHK-12)
-        if: github.event_name == 'pull_request'
-        run: tools/new-version HEAD^1
       - name: Changed generators (CHK-4)
         id: changed
         run: |
@@ -107,3 +104,6 @@ jobs:
         run: |
           docker compose version
           docker compose -f docker/tests/golden/compose.yml config --quiet
+      - name: Changed generators have a new version (CHK-12)
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        run: tools/new-version HEAD^1

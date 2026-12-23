@@ -127,7 +127,8 @@ signatures with `freshclam`, or warns and scans with the shipped database.
   release. The pull requests of the `upstream` workflow and of Renovate fail
   until the reviewer has added the version, which UPD-14 and IMG-3 already
   ask for. A push to `main` is not checked, because its version may be
-  tagged while the run is still going.
+  tagged while the run is still going. The step runs last, so that a
+  missing version does not hide the results of the other checks.
 
   - Test: `.github/workflows/check.yml`, step for CHK-12; the script:
     `tools/test_new_version.py`
