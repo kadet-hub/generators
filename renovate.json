@@ -24,6 +24,20 @@
       "depTypeTemplate": "default-image"
     },
     {
+      "description": "IMG-5: the Talos installer moves with the Talos releases, because factory.talos.dev answers no tag list; the digest is dropped, and the reviewer adds the one of the new tag",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^talos/__init__\\.py$/"
+      ],
+      "matchStrings": [
+        "\"(?<depName>factory\\.talos\\.dev/metal-installer/[0-9a-f]{64}):(?<currentValue>v[\\w.-]+?)(?:@sha256:[0-9a-f]{64})?\""
+      ],
+      "datasourceTemplate": "github-releases",
+      "packageNameTemplate": "siderolabs/talos",
+      "depTypeTemplate": "default-image",
+      "autoReplaceStringTemplate": "\"{{{depName}}}:{{{newValue}}}\""
+    },
+    {
       "description": "IMG-2: tool release assets with a renovate comment carry their SHA-256 along",
       "customType": "regex",
       "managerFilePatterns": [
@@ -64,6 +78,16 @@
         "!/^(docker\\.io|index\\.docker\\.io)//"
       ],
       "minimumReleaseAgeBehaviour": "timestamp-optional"
+    },
+    {
+      "description": "IMG-5: the installer has its own regex manager",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "factory.talos.dev/**"
+      ],
+      "enabled": false
     }
   ]
 }
