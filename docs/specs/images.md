@@ -122,6 +122,8 @@ changes on advisories that only upstream can fix.
   `siderolabs/talos`, and the package rules turn the image off for the
   manager of IMG-3. The Image Factory builds the installer for every
   release. GitHub reports release dates, so the update waits three days.
+  The update keeps the schematic ID, which does not depend on the release
+  (TAL-4).
 
   No datasource knows the digest of a factory image, and Renovate drops an
   update whose digest it cannot find. The proposal therefore writes the

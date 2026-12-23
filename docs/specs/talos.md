@@ -91,10 +91,20 @@ default and supports 1.37.2.
 
   The digest is the multi-arch index digest of the tag. Each default is
   one string literal `<repository>:<tag>@sha256:<digest>`. The targeted
-  release is Talos 1.14.9, whose `constants.DefaultKubernetesVersion` is
-  1.37.1, so the component images are Kubernetes 1.37.4.
+  release is Talos 1.14.9. Its `constants.DefaultKubernetesVersion` is
+  1.37.1, as in Talos 1.14.5, which makes the minor version 1.37. The
+  newest patch of that minor is 1.37.4, the version of the component
+  images.
+
+  The schematic ID in the installer's repository is the SHA-256 of the
+  empty schematic, `customization: {}` with a trailing newline. It
+  depends on that content and stays the same across Talos releases.
+  Talos names it `DefaultInstallerImageSchematic` in
+  `pkg/images/images.go`, with one value from v1.14.0 to v1.14.9.
 
   - Test: `talos/tests/test_multidoc.py::test_default_images_pinned`,
+    `talos/tests/test_multidoc.py::test_installer_schematic_is_empty`
+    (partial: a release whose default is no longer the empty schematic),
     `talos/tests/test_multidoc.py::test_no_images_unchanged`;
     manual: `talosctl gen config` of v1.14.9 writes the same installer
     repository and tag; `reference.ParseNormalizedNamed` of
