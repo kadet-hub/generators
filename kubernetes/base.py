@@ -284,6 +284,33 @@ def _warn_best_practices(name: str, component: Any, pod_spec: dict) -> None:
         )
 
 
+def _versioned_name(section: str, name: str, namespace: str) -> str:
+    """The name with its content hash if it is a versioned entry of generators.kubernetes.<section> in namespace (K8S-34)."""
+    entries = inv.parameters.get("generators", {}).get("kubernetes", {}).get(section, {})
+    for key, entry in entries.items():
+        if (
+            (entry.get("name") or key) == name
+            and get_namespace(entry, default="default") == namespace
+            and entry.get("versioned")
+            and entry.get("hash")
+        ):
+            return f"{name}-{entry['hash']}"
+    return name
+
+
+def _volume_refs(volume):
+    """(section, reference, name key) of each ConfigMap and Secret the volume names."""
+    projected = (volume.get("projected") or {}).get("sources") or []
+    for section, ref, name_key in (
+        ("configs", volume.get("configMap"), "name"),
+        ("secrets", volume.get("secret"), "secretName"),
+        *(("configs", source.get("configMap"), "name") for source in projected),
+        *(("secrets", source.get("secret"), "name") for source in projected),
+    ):
+        if ref and ref.get(name_key):
+            yield section, ref, name_key
+
+
 class WorkloadCommon(BaseObj):
     """Common functionality shared by all workload types."""
 
@@ -310,23 +337,12 @@ class WorkloadCommon(BaseObj):
     def add_volumes(self, volumes):
         if volumes:
             self.root.spec.template.spec.volumes = []
+        namespace = get_namespace(self.kwargs.component, default="default")
         for name, volume in volumes.items():
             if not volume.get("name"):
                 volume.name = name
-            volume_type = next(iter(volume))
-            if volume_type == "configMap":
-                config_name = volume["configMap"].get("name")
-                # check versioning (requires generators.kubernetes.[configs|secrets] to be versioned)
-                generator_configs = (
-                    inv.parameters.get("generators", {})
-                    .get("kubernetes", {})
-                    .get("configs", {})
-                )
-                config = generator_configs.get(config_name)
-                if config and config.get("versioned"):
-                    config_hash = config.get("hash")
-                    if config_hash:
-                        volume["configMap"]["name"] += f"-{config_hash}"
+            for section, ref, name_key in _volume_refs(volume):
+                ref[name_key] = _versioned_name(section, ref[name_key], namespace)
 
             self.root.spec.template.spec.volumes.append(volume)
 
@@ -377,11 +393,16 @@ class WorkloadCommon(BaseObj):
                 source["items"] = [{"key": v, "path": v} for v in object.items]
             template.spec.volumes += [{"name": object_name, key: source}]
 
-            # versioned: env and envFrom refs carry the hashed name
+            # versioned: volume, env and envFrom refs carry the hashed name
             unhashed = object.kwargs.get("rendered_name", object_name)
             if rendered_name != unhashed:
                 ref_key = "configMapKeyRef" if key == "configMap" else "secretKeyRef"
                 env_from_key = "configMapRef" if key == "configMap" else "secretRef"
+                object_section = "configs" if key == "configMap" else "secrets"
+                for volume in template.spec.volumes:
+                    for section, ref, ref_name_key in _volume_refs(volume):
+                        if section == object_section and ref[ref_name_key] == unhashed:
+                            ref[ref_name_key] = rendered_name
                 for container in template.spec.get("containers", []) + (
                     template.spec.get("initContainers") or []
                 ):
@@ -506,9 +527,6 @@ class SharedConfig:
             self.add_item(key, value, request_encode=encode, stringdata=stringdata)
 
     def versioning(self):
-        # Import here to avoid circular imports
-        from .config import ComponentConfig, ComponentSecret, ConfigMap
-
         keys_of_interest = ["data", "binaryData", "stringData"]
         subset = {
             key: value
@@ -517,27 +535,6 @@ class SharedConfig:
         }
         self.hash = hashlib.sha256(str(subset).encode()).hexdigest()[:8]
         self.root.metadata.name += f"-{self.hash}"
-
-        # add hash to inv to link components later. The container must support
-        # item assignment for both backends: plain dict (reclass) and
-        # OmegaConf DictConfig - an isinstance(dict) check silently skipped
-        # the write-back under OmegaConf.
-        if isinstance(self, (ComponentConfig, ConfigMap)):
-            configs = (
-                inv.parameters.get("generators", {})
-                .get("kubernetes", {})
-                .get("configs", {})
-            )
-            if configs and self.name in configs:
-                configs[self.name]["hash"] = self.hash
-        elif isinstance(self, (ComponentSecret)):
-            secrets = (
-                inv.parameters.get("generators", {})
-                .get("kubernetes", {})
-                .get("secrets", {})
-            )
-            if secrets and self.name in secrets:
-                secrets[self.name]["hash"] = self.hash
 
 
 class Container(BaseObj):
@@ -571,24 +568,20 @@ class Container(BaseObj):
         return f"{self.kwargs.name}-{config_name}"
 
     def process_envs(self, container):
+        namespace = self.kwargs.get("namespace") or get_namespace(default="default")
         for name, value in container.get("env", {}).items():
             if isinstance(value, dict):
-                if "fieldRef" in value:
-                    self.root.env += [{"name": name, "valueFrom": value}]
-                elif "secretKeyRef" in value:
-                    if "name" not in value["secretKeyRef"]:
-                        value["secretKeyRef"]["name"] = self.get_detailed_name(
-                            container.get("secrets", {}), value, "secretKeyRef"
-                        )
-                    self.root.env += [{"name": name, "valueFrom": value}]
-
-                if "configMapKeyRef" in value:
-                    if "name" not in value["configMapKeyRef"]:
-                        value["configMapKeyRef"]["name"] = self.get_detailed_name(
-                            container.get("config_maps", {}), value, "configMapKeyRef"
-                        )
-
-                    self.root.env += [{"name": name, "valueFrom": value}]
+                for ref_type, objects, section in (
+                    ("secretKeyRef", "secrets", "secrets"),
+                    ("configMapKeyRef", "config_maps", "configs"),
+                ):
+                    if ref_type in value:
+                        ref = value[ref_type]
+                        if "name" in ref:
+                            ref["name"] = _versioned_name(section, ref["name"], namespace)
+                        else:  # an object of the component itself, see add_volumes_for_objects
+                            ref["name"] = self.get_detailed_name(container.get(objects, {}), value, ref_type)
+                self.root.env += [{"name": name, "valueFrom": value}]
             else:
                 self.root.env += [{"name": name, "value": str(value)}]
         # using envFrom
@@ -598,25 +591,17 @@ class Container(BaseObj):
                     raise ValueError(f"{name}: {ref} is invalid env_from item")
                 # look up name
                 ref_type = next(iter(ref))
+                section = "secrets" if ref_type == "secretRef" else "configs"
                 ref_name = ref[ref_type].get("name")
-                if not ref_name:
+                if ref_name:
+                    ref_name = _versioned_name(section, ref_name, namespace)
+                else:
                     refs_container = (
                         container.get("secrets", {})
                         if ref_type == "secretRef"
                         else container.get("config_maps", {})
                     )
                     ref_name = self.get_detailed_name(refs_container, ref, ref_type)
-
-                # check versioning (requires generators.kubernetes.[configs|secrets] to be versioned)
-                ref_type_short = ref_type[:6] + "s"  # secretRef --> secrets
-                generator_refs = (
-                    inv.parameters.get("generators", {})
-                    .get("kubernetes", {})
-                    .get(ref_type_short, {})
-                )
-                ref_config = generator_refs.get(ref_name)
-                if ref_config and ref_config.get("versioned"):
-                    ref_name += f"-{ref_config.get('hash')}"
 
                 entry = {"name": ref_name}
                 if ref[ref_type].get("optional") is not None:
@@ -856,18 +841,19 @@ class Workload(WorkloadCommon):
 
         container = []
         # The env references take the component name, as the ConfigMaps and Secrets do.
-        container = Container(name=name, container=component)
+        pod_namespace = get_namespace(component, default="default")
+        container = Container(name=name, container=component, namespace=pod_namespace)
         container.root.name = workload_name
         additional_containers = []
         additional_containers = [
-            Container(name=name, container=component)
+            Container(name=name, container=component, namespace=pod_namespace)
             for name, component in component.get("additional_containers", {}).items()
         ]
         workload.add_containers([container])
         workload.add_containers(additional_containers)
         init_containers = []
         init_containers = [
-            Container(name=name, container=component, init=True)
+            Container(name=name, container=component, namespace=pod_namespace, init=True)
             for name, component in component.get("init_containers", {}).items()
         ]
 

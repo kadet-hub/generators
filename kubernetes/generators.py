@@ -179,7 +179,10 @@ def generate_resource_manifests(input_params):
         for name, namespace, spec in _iter_section(section_key):
             # PersistentVolumes are cluster-scoped: no namespace directory
             prefix = "" if section_key == "persistent_volumes" else f"{namespace}/"
-            _put(obj, f"{prefix}{name}-{suffix}", factory(name, spec))
+            resource = factory(name, spec)
+            _put(obj, f"{prefix}{name}-{suffix}", resource)
+            if section_key in ("secrets", "configs") and spec.get("versioned"):
+                spec["hash"] = resource.hash  # components read it in _versioned_name
 
     # PVCs may additionally bind a generated PV
     for name, namespace, claim in _iter_section("persistent_volume_claims"):
