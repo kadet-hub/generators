@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.6.0
+
+Built for Talos 1.14.9.
+
+- The default installer image moves from Talos 1.14.5 to `factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.9`, the one `talosctl gen config` 1.14.9 writes, pinned by digest. The rendered output changes for every node that does not set `install.image`.
+- The default component images move from Kubernetes 1.37.3 to 1.37.4, the newest patch of the Kubernetes version Talos 1.14.9 defaults to, each by digest. Inventories that set a component image render these images as before.
+- The Talos schemas are unchanged. Upstream's `config.schema.json` is the same file at v1.14.5 and v1.14.9.
+- Since Talos 1.14.8, the installer refuses a disk that is in use, for example one with a mounted partition or in an active RAID array.
+- Since Talos 1.14.9, the kubelet starts only once `STATE`, `EPHEMERAL` and every volume encrypted with a TPM key are ready, also on nodes without a TPM. Such a volume whose disk selector matches no disk keeps the node from starting pods ([release notes](https://github.com/siderolabs/talos/releases/tag/v1.14.9)).
+
 ## 1.5.1
 
 Ships the Kubernetes 1.37.3 Secret schema instead of 1.37.2. kubernetes-json-schema has the same file for both releases, so validation is unchanged.

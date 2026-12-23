@@ -101,6 +101,8 @@ changes on advisories that only upstream can fix.
   date, so their images are not held. The schemas in `sources.yaml` stay
   with the upstream workflow (UPD-1).
 
+  The Talos installer gets no digest update for an unchanged tag (IMG-5).
+
   - Test: manual: `renovate --platform=local --dry-run=lookup`. On
     2026-11-07 Renovate 44.188.2 proposed argocd v3.5.7 and redis
     8.2.11-alpine on `renovate/patch-argocd-default-images`, trivy v0.76.2,
@@ -109,6 +111,33 @@ changes on advisories that only upstream can fix.
     disables when Renovate builds the branches; `--platform=local` stops
     before that step.
   - Since: #185
+
+- IMG-5: Renovate MUST propose the patch releases of Talos for the default
+  installer image of talos, and MUST NOT leave the digest of the old tag
+  next to the new one.
+
+  `factory.talos.dev` answers the tag list of its images with HTTP 404, so
+  the `docker` datasource finds no versions. The installer therefore has
+  its own regex manager, which reads the GitHub releases of
+  `siderolabs/talos`, and the package rules turn the image off for the
+  manager of IMG-3. The Image Factory builds the installer for every
+  release. GitHub reports release dates, so the update waits three days.
+
+  No datasource knows the digest of a factory image, and Renovate drops an
+  update whose digest it cannot find. The proposal therefore writes the
+  image with its new tag and an empty digest, `<tag>@sha256:`. The
+  extraction of IMG-1 rejects that literal, so a scan fails instead of
+  leaving the installer out. The unit test of TAL-4 fails as well until
+  the reviewer adds the digest, which the factory returns as
+  `docker-content-digest` of
+  `/v2/metal-installer/<schematic>/manifests/<tag>`. The Image Factory's
+  `/versions` list was considered as a custom datasource. It carries no
+  digests or dates either.
+
+  - Test: `talos/tests/test_multidoc.py::test_default_images_pinned`
+    (partial: the missing digest); manual: Dependency Dashboard #187 lists
+    no failed lookup for the image
+  - Since: #287
 
 ## Open questions
 
@@ -121,4 +150,4 @@ None.
 | Extraction | `tools/default_images.py`, prints `<generator> <image>` per line |
 | Workflow | `.github/workflows/images.yml`, cron weekly Monday 04:00 UTC, `workflow_dispatch` |
 | Scanner | trivy release tarball, version (release tag) and SHA-256 in the workflow, moved by Renovate |
-| Updates | `renovate.json`: default-image and release-asset regex managers, minors and majors of default images disabled, one group per generator |
+| Updates | `renovate.json`: default-image, Talos installer and release-asset regex managers, minors and majors of default images disabled, one group per generator |
