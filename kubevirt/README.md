@@ -2,7 +2,7 @@
 
 Published on [kadet-hub](https://kadet-hub.org/generators/kubevirt/): pin a released version by digest from its [catalog](https://kadet-hub.org/generators/kubevirt/) page.
 
-Kapitan kadet generator for [KubeVirt](https://kubevirt.io/), its Containerized Data Importer ([CDI](https://github.com/kubevirt/containerized-data-importer)) and the [KubeVirt CSI driver](https://github.com/kubevirt/csi-driver). Built for KubeVirt 1.10.0, CDI 1.66.1, KubeVirt CSI driver main@e13603a and external-snapshotter 8.7.1. The `v1beta1` APIs it emits need KubeVirt 1.7.0 or later: `snapshot.kubevirt.io/v1beta1` is served since 1.3.0, `clone.kubevirt.io/v1beta1` since 1.5.0 and `pool.kubevirt.io/v1beta1` since 1.7.0 (checked in `crds.go` at each release tag).
+Kapitan kadet generator for [KubeVirt](https://kubevirt.io/), its Containerized Data Importer ([CDI](https://github.com/kubevirt/containerized-data-importer)) and the [KubeVirt CSI driver](https://github.com/kubevirt/csi-driver). Built for KubeVirt 1.10.0, CDI 1.67.0, KubeVirt CSI driver main@e13603a and external-snapshotter 8.7.1. The `v1beta1` APIs it emits need KubeVirt 1.7.0 or later: `snapshot.kubevirt.io/v1beta1` is served since 1.3.0, `clone.kubevirt.io/v1beta1` since 1.5.0 and `pool.kubevirt.io/v1beta1` since 1.7.0 (checked in `crds.go` at each release tag).
 
 A VirtualMachine entry with `image`, `disks` and `cloudinit` expands into matching disks, volumes, `dataVolumeTemplates` and a pod network, so a short block yields a VM that KubeVirt admits. The other kinds take reference shorthands. Secrets for `cloudinit_secret_ref` belong in the `kubernetes` generator.
 
@@ -94,7 +94,7 @@ A disk `size` on a VMI or VMIRS is ignored with a warning, because only VirtualM
 
 The machine type is not set; KubeVirt takes it from its cluster configuration per architecture.
 
-ObjectTransfer is cluster-scoped and emitted without a namespace. CDI 1.66.1 marks it "Deprecated for removal in v1"; upstream plans to remove the kind.
+ObjectTransfer is cluster-scoped and emitted without a namespace. CDI 1.67.0 marks it "Deprecated for removal in v1"; upstream plans to remove the kind.
 
 ### Example
 
@@ -281,4 +281,4 @@ parameters:
 
 ## Schemas
 
-`schemas/` holds the CRD schemas of KubeVirt 1.10.0 and CDI 1.66.1, the three `snapshot.storage.k8s.io` CRDs of external-snapshotter 8.7.1 with the VolumeSnapshotClass schema, and the Kubernetes 1.37.3 schemas of the built-in kinds the CSI driver uses (all Apache-2.0); `schemas/sources.yaml` lists the pinned sources.
+`schemas/` holds the CRD schemas of KubeVirt 1.10.0 and CDI 1.67.0, the three `snapshot.storage.k8s.io` CRDs of external-snapshotter 8.7.1 with the VolumeSnapshotClass schema, and the Kubernetes 1.37.3 schemas of the built-in kinds the CSI driver uses (all Apache-2.0); `schemas/sources.yaml` lists the pinned sources.
