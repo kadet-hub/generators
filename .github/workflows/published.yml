@@ -1,0 +1,45 @@
+name: published
+
+# PUB-1: shows on main whether every generator's newest version is published.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  statuses: write
+
+jobs:
+  published:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # PUB-2: the commit that added a version
+      - name: Download and verify the index (PUB-3)
+        run: |
+          gh release download --repo kadet-hub/registry --pattern 'index.json*' --dir "$RUNNER_TEMP"
+          gh attestation verify "$RUNNER_TEMP/index.json" --bundle "$RUNNER_TEMP/index.json.sigstore.json" --owner kadet-hub \
+            --cert-identity https://github.com/kadet-hub/registry/.github/workflows/release.yml@refs/heads/main
+      - name: Set the status (PUB-1, PUB-2)
+        shell: bash # with pipefail
+        run: |
+          new=$(python3 tools/published.py "$RUNNER_TEMP/index.json" 2>"$RUNNER_TEMP/missing.md" | jq -cS .) \
+            || { cat "$RUNNER_TEMP/missing.md" >&2; exit 1; }
+          { jq -r .description <<<"$new"; echo; cat "$RUNNER_TEMP/missing.md"; } | tee -a "$GITHUB_STEP_SUMMARY"
+          old=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/status" \
+            --jq '.statuses[] | select(.context == "published") | {state, description}' | jq -cS .)
+          if [[ $new != "$old" ]]; then
+            jq --arg url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+              '. + {context: "published", target_url: $url}' <<<"$new" \
+              | gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" --input - --silent
+          fi
+          [[ $(jq -r .state <<<"$new") != failure ]]
