@@ -17,7 +17,7 @@ ports 8, 0, 8 and 0. It compiled without a warning.
 ## Rule ports
 
 - CAL-1: The compile MUST fail, naming the policy and the rule, when a
-  rule's `ports` is a string.
+  rule's `ports` is not a list.
 
   - Test: `calico/tests/test_rules.py::test_ports_must_not_be_a_string`
   - Since: #294

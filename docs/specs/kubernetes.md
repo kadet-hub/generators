@@ -736,7 +736,8 @@ because the inventory can already share these parts.
 ## Subject lists of an rbac entry
 
 - K8S-40: The compile MUST fail, naming the entry and the key, when
-  `service_accounts`, `groups` or `users` of an `rbac` entry is a string.
+  `service_accounts`, `groups` or `users` of an `rbac` entry is not a
+  list.
 
   The three keys take a list and were looped without a check. Python loops
   a string character by character, so `groups: admins` bound the role to

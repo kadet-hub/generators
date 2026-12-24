@@ -244,7 +244,7 @@ gets is dropped without a message. The rejected options are in
 
 - DKR-11: The compile MUST fail, naming the Dockerfile and the key, when
   `packages`, `copy`, `run`, `volumes` or `expose` of a Dockerfile or of
-  one of its stages is a string.
+  one of its stages is not a list.
 
   The five keys take a list and were looped without a check. Python loops
   a string character by character, so `run: make` rendered `RUN m`,

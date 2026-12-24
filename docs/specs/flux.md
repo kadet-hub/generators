@@ -58,12 +58,13 @@ rendered and the stored object.
 
 ## Dependencies
 
-- FLX-3: The compile MUST fail, naming the section, when `depends_on` is a
-  string.
+- FLX-3: The compile MUST fail, naming the section, when `depends_on` or
+  `spec.dependsOn` is not a list.
 
   `depends_on` takes a list of names. Python loops a string character by
   character, so `depends_on: infrastructure` rendered 14 dependencies with
-  one-letter names.
+  one-letter names. `spec.dependsOn` is passed through, so a string there
+  rendered as a string, which the CRD does not take.
 
   - Test: `flux/tests/test_defaults.py::test_depends_on_must_be_a_list`
   - Since: #294
