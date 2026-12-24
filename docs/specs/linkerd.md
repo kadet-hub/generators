@@ -19,7 +19,12 @@ without a warning.
 ## List-valued keys
 
 - LNK-1: The compile MUST fail, naming the resource and the key, when
-  `identity_refs` or `networks` is a string.
+  `identity_refs` or `networks`, or `required_authentication_refs` of an
+  AuthorizationPolicy, is not a list.
+
+  This holds for `spec.requiredAuthenticationRefs` too, which rendered
+  one reference per character. A mapping would be looped by its keys, so
+  `networks: {cidr: 192.0.2.0/24}` rendered the network `cidr`.
 
   - Test: `linkerd/tests/test_authentications.py::test_lists_must_not_be_strings`
   - Since: #294

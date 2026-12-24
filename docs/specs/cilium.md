@@ -19,9 +19,10 @@ rendered the ports 4, 4 and 3. Both compiled without a warning.
 ## List-valued shorthands
 
 - CIL-1: The compile MUST fail, naming the policy and the key, when
-  `allow_dns` or a rule's `ports` is a string.
+  `allow_dns` or a rule's `ports` is not a list.
 
-  `allow_dns: true` still allows every name.
+  A mapping would be looped by its keys, so `ports: {"443": TCP}` lost
+  its protocol. `allow_dns: true` still allows every name.
 
   - Test: `cilium/tests/test_policies.py::test_lists_must_not_be_strings`
   - Since: #294
