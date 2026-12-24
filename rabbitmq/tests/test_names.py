@@ -84,3 +84,17 @@ def test_same_vhost_in_section_and_resources_fails():
         vhost={"orders": {}},
         rabbitmq_resources={"vhosts": {"orders": {}}},
     )
+
+
+def test_same_secret_or_config_name_fails():  # RMQ-5
+    entry = lambda **keys: {"data": {"a": {"value": "1"}}, **keys}
+    for section in ("secrets", "configs"):
+        try:
+            out = render(**{section: {"app": entry(), "other": entry(name="app")}})
+        except ValueError as e:
+            assert str(e) == f"rabbitmq: {section} 'app' and 'other' both render 'app' in namespace 'messaging'"
+        else:
+            raise AssertionError(f"two {section} rendering one name compiled: {sorted(out)}")
+    # one name in two namespaces is two objects
+    out = render(secrets={"app": entry(), "other": entry(name="app", namespace="second")})
+    assert set(out) == {"messaging/app-secret", "second/app-secret"}

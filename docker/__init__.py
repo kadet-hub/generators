@@ -640,6 +640,7 @@ def main(input_params: dict) -> BaseObj:
     dockerfile_definitions = docker_config.get("dockerfiles", {})
     base_output_path = input_params.get("output_path", "")
 
+    names: dict[str, str] = {}
     for dockerfile_name, dockerfile_config in dockerfile_definitions.items():
         dockerfile_content = generate_dockerfile_content(
             dockerfile_name, dockerfile_config
@@ -652,6 +653,11 @@ def main(input_params: dict) -> BaseObj:
         else:
             output_file_path = f"{component_name}/Dockerfile"
 
+        if output_file_path in names:  # DKR-12
+            raise ValueError(
+                f"docker: dockerfiles '{names[output_file_path]}' and '{dockerfile_name}' both render '{output_file_path}'"
+            )
+        names[output_file_path] = dockerfile_name
         output_object.root[output_file_path] = dockerfile_content
 
     # DKR-1: a mapping turns the Compose file on, null or no key leaves it off.

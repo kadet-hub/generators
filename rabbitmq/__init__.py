@@ -150,7 +150,9 @@ class SharedConfig:
     def add_directory(self, directory, encode=False):
         rabbitmq_config = _get_rabbitmq_config()
         stringdata = rabbitmq_config.get("use_tesoro", False)
-        if directory and os.path.isdir(directory):
+        if directory:
+            if not os.path.isdir(directory):  # RMQ-6
+                raise ValueError(f"rabbitmq: directory '{directory}' of '{self.kwargs.name}' is not a directory")
             # Sorted: listing order feeds the versioning hash and must not
             # depend on the filesystem.
             for filename in sorted(os.listdir(directory)):
@@ -394,15 +396,19 @@ def generate_resource_manifests(input_params):
     rabbitmq_config = _get_rabbitmq_config()
     namespace = _get_namespace()
 
-    for secret_name, secret_spec in rabbitmq_config.get("secrets", {}).items():
-        name = secret_spec.get("name", secret_name)
-        secret = ComponentSecret(name=name, config=secret_spec)
-        obj.root[f"{secret_spec.get('namespace') or namespace}/{name}-secret"] = secret
-
-    for config_name, config_spec in rabbitmq_config.get("configs", {}).items():
-        name = config_spec.get("name", config_name)
-        config = ComponentConfig(name=name, config=config_spec)
-        obj.root[f"{config_spec.get('namespace') or namespace}/{name}-cm"] = config
+    keys: dict[str, str] = {}
+    for section, suffix, generating_class in (("secrets", "secret", ComponentSecret), ("configs", "cm", ComponentConfig)):
+        for key, spec in rabbitmq_config.get(section, {}).items():
+            name = spec.get("name", key)
+            resource_namespace = spec.get("namespace") or namespace
+            output = f"{resource_namespace}/{name}-{suffix}"
+            if output in keys:  # RMQ-5
+                raise ValueError(
+                    f"rabbitmq: {section} '{keys[output]}' and '{key}' both render "
+                    f"'{name}' in namespace '{resource_namespace}'"
+                )
+            keys[output] = key
+            obj.root[output] = generating_class(name=name, config=spec)
     return obj
 
 
