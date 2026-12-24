@@ -1229,7 +1229,7 @@ def test_known_keys_do_not_warn():  # K8S-39: the component keys of the README
 
 
 def test_rbac_subject_lists_must_not_be_strings():
-    for key in ("service_accounts", "groups", "users"):
+    for key in ("subjects", "service_accounts", "groups", "users"):
         for value in ("admins", 5, {"admins": True}):
             try:
                 list(rbac_manifests("ops", {"cluster_role": "view", "cluster_wide": True, key: value}))

@@ -149,7 +149,7 @@ def _rbac_manifest(kind, name, namespace, config, body):
 
 
 def _subjects(name, namespace, config):
-    for key in ("service_accounts", "groups", "users"):
+    for key in ("subjects", "service_accounts", "groups", "users"):
         if config.get(key) is not None and not isinstance(config[key], list):  # a string would be read letter by letter (K8S-40)
             raise ValueError(f"rbac.{name}: {key} takes a list, not {config[key]!r}")
     subjects = list(_convert_to_dict(config.get("subjects")) or [])

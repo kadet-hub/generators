@@ -96,10 +96,10 @@ def _rules(rules: list, where: str) -> list:
         if ports is None:
             result.append(rule)
             continue
-        if not ports:
-            raise ValueError(f"{where}[{index}]: empty ports; Calico would match every port")
         if not isinstance(ports, list):  # a string would be read digit by digit (CAL-1)
             raise ValueError(f"{where}[{index}]: ports takes a list, not {ports!r}")
+        if not ports:
+            raise ValueError(f"{where}[{index}]: empty ports; Calico would match every port")
         # Ports need a protocol (Rule.protocol in the CRD); TCP unless given.
         by_protocol: dict[str, list] = {}
         for entry in ports:

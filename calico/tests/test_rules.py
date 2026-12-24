@@ -4,7 +4,7 @@ from ..resources import _rules
 
 
 def test_ports_must_not_be_a_string():
-    for ports in ("8080", 8080, {"8080": "TCP"}):
+    for ports in ("8080", 8080, {"8080": "TCP"}, "", {}):
         try:
             _rules([{"action": "Allow", "ports": ports}], "NetworkPolicy web: ingress")
         except ValueError as e:
