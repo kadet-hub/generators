@@ -345,7 +345,8 @@ def issue_title(gen, updates):
 
 
 def pr_title(gen, updates):
-    return f"feat({gen}): update schemas to {subject(updates)}"
+    # UPD-14: fix, as PR_TITLE; GitHub may take the title of a pull request's only commit for the squash commit
+    return f"fix({gen}): update schemas to {subject(updates)}"
 
 
 def body(updates, tail, pr):

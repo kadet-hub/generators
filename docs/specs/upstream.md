@@ -293,8 +293,11 @@ neat-bot again afterwards.
 
   The `release` workflow derives the version of every generator in the
   pull request from that title (PUB-6 in [published.md](published.md)). The
-  workflow opens it as `fix(upstream)`, a patch release, which fits a
-  change only to schemas, README or fixtures. A new inventory key is
+  workflow opens it as `fix(upstream)` and adds its commits as
+  `fix(<generator>): update schemas to ...`, a patch release, which fits a
+  change only to schemas, README or fixtures. The commits carry the type
+  too, because GitHub proposes the title of a pull request's only commit
+  for the squash commit (CHK-12). A new inventory key is
   `feat`, a minor release. UPD-13 requires `!`, a major release. A
   generator that needs a higher release than the rest of the batch moves
   to a pull request of its own. The pull request's description names the

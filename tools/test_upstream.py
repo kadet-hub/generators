@@ -653,7 +653,7 @@ class Titles(unittest.TestCase):
         self.assertEqual(upstream.pairs({"source": "a b", "version": "1 / 2"}), [("a", "1"), ("b", "2")])
 
     def test_pr_title_is_a_conventional_commit(self):
-        self.assertEqual(upstream.pr_title("kubevirt", [UPDATE]), "feat(kubevirt): update schemas to KubeVirt 1.10.0")
+        self.assertEqual(upstream.pr_title("kubevirt", [UPDATE]), "fix(kubevirt): update schemas to KubeVirt 1.10.0")
 
     def test_bodies(self):
         pr = upstream.body([UPDATE], "check passed", True)
@@ -698,7 +698,7 @@ class Mixed(Repo):
     def test_dry_run_proposes_a_pull_request_and_an_issue(self):
         calls, log = self.act()
         self.assertEqual(calls, [])
-        self.assertIn("gen: would add to the pull request from upstream/batch if ./check passes: feat(gen): update schemas to Widgets 1.1.0", log)
+        self.assertIn("gen: would add to the pull request from upstream/batch if ./check passes: fix(gen): update schemas to Widgets 1.1.0", log)
         self.assertIn("gen: would open an issue: [upstream] gen: Gadgets 2.1.0", log)
 
     def test_passing_check_opens_both_and_bumps_only_the_regenerated_group(self):
@@ -738,7 +738,7 @@ class Act(Repo):
         before = {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
         with mock.patch.object(upstream, "run", refuse), mock.patch.object(subprocess, "run", refuse):
             log = self.act(self.updates())
-        self.assertIn("gen: would add to the pull request from upstream/batch if ./check passes: feat(gen): update schemas to Widgets 1.1.0", log)
+        self.assertIn("gen: would add to the pull request from upstream/batch if ./check passes: fix(gen): update schemas to Widgets 1.1.0", log)
         self.assertIn("would open a pull request from upstream/batch: fix(upstream): update schemas to the latest upstream releases", log)
         self.assertEqual(before, {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()})
 
