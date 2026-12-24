@@ -206,10 +206,67 @@ endpoint moves, but leave the cluster on the old URL for good.
   - Test: `talos/tests/test_multidoc.py::test_service_account_accepted_needs_the_document`
   - Since: #234
 
+## Install disk
+
+- TAL-10: When `machine.install` sets `diskSelector`, the selector of
+  `UnattendedInstallConfig` MUST be built from it, also when `disk` is set.
+
+  Talos gives the selector priority. Its installer uses `disk` only when
+  `DiskMatchExpression` returns nothing, which it does only without a
+  `diskSelector` (`v1alpha1_sequencer_tasks.go` and
+  `v1alpha1_provider.go`, Talos 1.14.9). Until 1.6.0 the generator took
+  `disk` first. A node whose `base` set `disk: /dev/sda` and which chose
+  its disk by serial number got a selector for `/dev/sda`.
+
+  An install section that stays in the v1alpha1 form was not affected,
+  because Talos reads both keys itself.
+
+  A `diskSelector` without a value is no selector. `disk` applies, or
+  the default disk when `disk` is missing too.
+
+  - Test: `talos/tests/test_multidoc.py::test_disk_selector_wins_over_disk`
+  - Since: #293
+
+## Base and node
+
+- TAL-11: A key that a node sets to null MUST keep the map `base` has for
+  that key.
+
+  `cluster:` with every line below it commented out is null in YAML. Until
+  1.6.0 that null replaced the whole section of `base`, and the node lost
+  for example its cluster endpoint and CA without an error. Every other
+  value replaces as before, and so does null where `base` has no map.
+  `machine` that is null on both sides renders as an empty section.
+
+  - Test: `talos/tests/test_multidoc.py::test_null_keeps_the_base_map`
+  - Since: #293
+
+- TAL-12: The compile MUST fail, naming the node and both values, when
+  `machine.type` is set and differs from the node's `type`.
+
+  The node's `type` decides the role, with `worker` as its default, and
+  `machine.type` was ignored. `machine.type: controlplane` on a node
+  without `type` therefore rendered a worker.
+
+  - Test: `talos/tests/test_multidoc.py::test_machine_type_must_match_the_node_type`
+  - Since: #293
+
+## Certificates
+
+- TAL-13: A base64-encoded certificate or key MUST be decoded for the
+  documents also when the value contains whitespace.
+
+  `base64` wraps its output after 76 characters, and a YAML block scalar
+  ends with a newline. Until 1.6.0 such a value passed through still
+  encoded, where the document takes PEM.
+
+  - Test: `talos/tests/test_multidoc.py::test_wrapped_base64_is_decoded`
+  - Since: #293
+
 ## Implementation inventory
 
 | Item | Value |
 |---|---|
-| Code | `talos/multidoc.py` (`_component_images`, called from `split`; `IMAGES`; `append_documents`; `_cluster_docs` writes `KubeServiceAccountConfig`), `talos/__init__.py` (`DEFAULT_INSTALLER_IMAGE`; `main` takes `documents` out of the merged node config and calls `append_documents`) |
+| Code | `talos/multidoc.py` (`_component_images`, called from `split`; `IMAGES`; `append_documents`; `_cluster_docs` writes `KubeServiceAccountConfig`; `_disk_match`; `_pem`), `talos/__init__.py` (`DEFAULT_INSTALLER_IMAGE`; `main` takes `documents` out of the merged node config and calls `append_documents`; `_deep_merge`; `TalosNodeConfig` checks `machine.type`) |
 | Unit tests | `talos/tests/test_multidoc.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider talos/tests` |
 | Upstream repositories | `ghcr.io/siderolabs/kubelet`, `registry.k8s.io/kube-apiserver`, `registry.k8s.io/kube-controller-manager`, `registry.k8s.io/kube-scheduler`, `registry.k8s.io/kube-proxy` |
