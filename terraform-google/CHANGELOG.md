@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+A bucket key without a value keeps its default. Before, `public_access_prevention:`, `uniform_bucket_level_access:` or `versioning:` with nothing after it rendered `null`, which Terraform reads as not set, so the provider's default applied in place of `enforced`, `true` and `true`. An empty `lifecycle_rules:` or `iam:` failed the compile with a Python error and now renders none.
+
+Output is unchanged for inventories without empty bucket keys.
+
 ## 0.2.0
 
 An unknown inventory key logs a warning that names it and where it is. Before, it was ignored without a message and the default applied. Rendered output is unchanged.

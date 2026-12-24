@@ -61,6 +61,29 @@ the subnet ranges. Other behaviour moves in here when a change touches it.
     `terraform-opentelekomcloud/tests/test_subnets.py`
   - Since: #275
 
+## Empty bucket keys
+
+- TF-3: A bucket key of terraform-google or terraform-opentelekomcloud that
+  is set without a value MUST render the default of the key.
+
+  `public_access_prevention:` with nothing after it is `null` in YAML.
+  Before, the `null` replaced the generator's default and reached the
+  Terraform file. Terraform reads `null` as not set, so the provider's
+  default applied in place of `enforced`, and likewise for
+  `uniform_bucket_level_access` and `versioning`. What the providers
+  default to was not checked with a `terraform plan`.
+
+  In terraform-opentelekomcloud this covers `bucket`, `versioning`,
+  `force_destroy`, `tags` and the keys of `kms`, where an empty
+  `create_key` rendered no key for the bucket.
+  `noncurrent_expiration_days` and `abort_multipart_days` keep `null` as
+  the way to turn the rule off. terraform-azurerm reads its keys this way
+  already (`_get`).
+
+  - Test: `terraform-google/tests/test_buckets.py`,
+    `terraform-opentelekomcloud/tests/test_buckets.py`
+  - Since: #297
+
 ## Open questions
 
 None.
@@ -70,5 +93,6 @@ None.
 | Item | Value |
 |---|---|
 | Unknown keys | `_warn_unknown` in each `__init__.py`; terraform-aws `_spec` |
+| Bucket defaults | terraform-google `_bucket` (`BUCKET`), terraform-opentelekomcloud `_bucket` |
 | Subnet ranges | terraform-aws `_vpc`, terraform-azurerm `_allocate`, terraform-google `_network`, terraform-opentelekomcloud `_subnet_cidrs` |
 | Unit tests | `terraform-*/tests/test_*.py` with `conftest.py`, run per generator from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider --import-mode=importlib terraform-google/tests` (bytecode in the tree fails SEC-5; the directory name is no Python identifier) |
