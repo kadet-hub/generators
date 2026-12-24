@@ -364,7 +364,7 @@ class TalosNodeConfig:
             "debug": self.config.get("debug", False),
         }
 
-        machine_config = self.config.get("machine", {})
+        machine_config = self.config.get("machine") or {}
         result["machine"] = self._build_machine_section(machine_config)
 
         cluster_config = self.config.get("cluster", {})

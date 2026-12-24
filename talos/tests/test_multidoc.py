@@ -212,6 +212,10 @@ def test_null_keeps_the_base_map(monkeypatch):
     assert out["wk-1"] == out["wk-2"] and "k8s.example.com" in str(out["wk-1"]) and "192.0.2.53" in str(out["wk-1"])
     # null still replaces what is no map
     assert "192.0.2.53" not in str(out["wk-3"])
+    # and a section that is null on both sides renders as an empty one
+    cluster = {"clusterName": "c", "controlPlane": {"endpoint": "https://k8s.example.com:6443"}}
+    out = render(monkeypatch, base={"machine": None, "cluster": cluster}, nodes={"wk-1": {"machine": None}, "wk-2": {}})
+    assert out["wk-1"] == out["wk-2"]
 
 
 def test_machine_type_must_match_the_node_type(monkeypatch):

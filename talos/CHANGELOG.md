@@ -3,7 +3,7 @@
 ## 1.6.1
 
 - `machine.install` with both `disk` and `diskSelector` now renders the selector of `UnattendedInstallConfig` from `diskSelector`, which Talos prefers. Before, it rendered `disk`, so a node that chose its disk by serial number over a `disk` in `base` was installed on the `base` disk. The rendered output changes for every node that sets both keys.
-- A key a node sets to null keeps the map `base` has for it. Before, `cluster:` or `network:` with every line below it commented out removed the whole `base` section from that node. The rendered output changes for nodes with such a key.
+- A key a node sets to null keeps the map `base` has for it. Before, `cluster:` or `network:` with every line below it commented out removed the whole `base` section from that node. The rendered output changes for nodes with such a key. An empty `machine:` in both `base` and the node no longer stops the compile with an AttributeError.
 - The compile fails when `machine.type` differs from the node's `type`. Before, `machine.type: controlplane` on a node without `type` rendered a worker.
 - A base64-encoded certificate or key is decoded for the documents also when it is wrapped or ends with a newline. Before, it passed through still encoded.
 
