@@ -13,7 +13,7 @@ See: https://docs.cilium.io/en/stable/network/kubernetes/policy/
      https://docs.cilium.io/en/latest/network/l2-announcements/
 """
 
-__version__ = "1.0.5"
+__version__ = "1.0.6"
 
 import logging
 from typing import Any
@@ -120,9 +120,9 @@ _RULE_LISTS = ("ingress", "egress", "ingressDeny", "egressDeny")
 
 
 def _list(value: Any, where: str) -> Any:
-    """A string where a list belongs would be read letter by letter (CIL-1)."""
-    if isinstance(value, str):
-        raise ValueError(f"cilium: {where} takes a list, not the string '{value}'")
+    """A string in place of a list would be read letter by letter, a mapping by its keys (CIL-1)."""
+    if not isinstance(value, list):
+        raise ValueError(f"cilium: {where} takes a list, not {value!r}")
     return value
 
 
@@ -276,7 +276,7 @@ class CiliumBase(k8s.Base):
         allow_dns = config.get("allow_dns")
         if allow_dns:
             spec.egress = _convert_to_dict(spec.get("egress") or []) + [
-                _dns_rule(_list(_convert_to_dict(allow_dns), f"allow_dns of {self.kwargs.name}"))
+                _dns_rule(allow_dns is True or _list(_convert_to_dict(allow_dns), f"allow_dns of {self.kwargs.name}"))
             ]
         for key in _RULE_LISTS:
             if key in spec:

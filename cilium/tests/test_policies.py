@@ -8,7 +8,13 @@ def spec(**config):
 
 
 def test_lists_must_not_be_strings():
-    for fragment, config in (("allow_dns of web", {"allow_dns": "*.example.com"}), ("ports in egress of web", {"egress": [{"ports": "443"}]})):
+    for fragment, config in (
+        ("allow_dns of web takes a list, not '*.example.com'", {"allow_dns": "*.example.com"}),
+        ("allow_dns of web takes a list, not 5", {"allow_dns": 5}),
+        ("allow_dns of web takes a list", {"allow_dns": {"a.example.com": 1}}),
+        ("ports in egress of web takes a list, not '443'", {"egress": [{"ports": "443"}]}),
+        ("ports in egress of web takes a list", {"egress": [{"ports": {"443": "TCP"}}]}),
+    ):
         try:
             spec(**config)
         except ValueError as e:

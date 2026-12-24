@@ -4,7 +4,7 @@ import logging
 from typing import Any
 
 
-__version__ = "1.0.7"
+__version__ = "1.0.8"
 
 from kapitan.inputs.kadet import BaseObj, inventory
 
@@ -248,7 +248,8 @@ class LinkerdAuthorizationPolicy(k8s.Base):
         refs = config.get("required_authentication_refs")
         if refs is not None:
             self.root.spec.requiredAuthenticationRefs = [
-                _authentication_ref(ref, namespace, self.kwargs.name) for ref in refs
+                _authentication_ref(ref, namespace, self.kwargs.name)
+                for ref in _list(refs, f"required_authentication_refs of {self.kwargs.name}")
             ]
 
         spec = self.root.spec
@@ -257,7 +258,10 @@ class LinkerdAuthorizationPolicy(k8s.Base):
         if "requiredAuthenticationRefs" in spec:
             spec.requiredAuthenticationRefs = [
                 _policy_ref(ref)
-                for ref in _convert_to_dict(spec.requiredAuthenticationRefs)
+                for ref in _list(
+                    _convert_to_dict(spec.requiredAuthenticationRefs),
+                    f"spec.requiredAuthenticationRefs of {self.kwargs.name}",
+                )
             ]
 
 
@@ -283,9 +287,9 @@ class LinkerdHttpRoute(k8s.Base):
 
 
 def _list(value: Any, where: str) -> Any:
-    """A string where a list belongs would be read letter by letter (LNK-1)."""
-    if isinstance(value, str):
-        raise ValueError(f"linkerd: {where} takes a list, not the string '{value}'")
+    """A string in place of a list would be read letter by letter, a mapping by its keys (LNK-1)."""
+    if not isinstance(value, list):
+        raise ValueError(f"linkerd: {where} takes a list, not {value!r}")
     return value
 
 

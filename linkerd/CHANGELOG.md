@@ -2,7 +2,7 @@
 
 ## 1.0.8
 
-`identity_refs` of a MeshTLSAuthentication or `networks` of a NetworkAuthentication written as a string in place of a list now fails the compile. Before, the string was read character by character, so `identity_refs: web` trusted the ServiceAccounts `w`, `e` and `b`. Output is unchanged for inventories that write lists.
+`identity_refs` of a MeshTLSAuthentication, `networks` of a NetworkAuthentication or `required_authentication_refs` of an AuthorizationPolicy that is not a list, such as a string or a mapping, now fails the compile. So does `spec.requiredAuthenticationRefs`. Before, the string was read character by character, so `identity_refs: web` trusted the ServiceAccounts `w`, `e` and `b`. Output is unchanged for inventories that write lists.
 
 ## 1.0.7
 
