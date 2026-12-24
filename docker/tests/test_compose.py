@@ -256,3 +256,5 @@ def test_dockerfile_lists_must_not_be_strings():
             raises(f"Dockerfile 'app': {key} takes a list, not {value!r}", validate_dockerfile_config, "app", {"base_image": "alpine:3", key: value})
     raises("Dockerfile 'app/build': run takes a list", validate_dockerfile_config, "app", {"stages": [{"stage_name": "build", "base_image": "alpine:3", "run": "make"}]})
     validate_dockerfile_config("app", {"base_image": "alpine:3", "run": ["make"], "expose": [8080]})
+    # next to stages the key is not rendered and compiles as before
+    validate_dockerfile_config("app", {"stages": [{"stage_name": "build", "base_image": "alpine:3"}], "run": "make"})

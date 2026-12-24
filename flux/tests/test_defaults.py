@@ -66,7 +66,7 @@ def test_depends_on_must_be_a_list():
     for entry, message in (
         ({"depends_on": "infrastructure"}, "flux kustomizations: depends_on takes a list, not 'infrastructure'"),
         ({"depends_on": {"name": "infrastructure"}}, "flux kustomizations: depends_on takes a list, not {'name': 'infrastructure'}"),
-        ({"spec": {"dependsOn": "infrastructure"}}, "flux kustomizations: spec.dependsOn of 'apps' takes a list, not 'infrastructure'"),
+        ({"spec": {"dependsOn": "infrastructure"}}, "flux kustomizations: spec.dependsOn of 'flux-system/apps' takes a list, not 'infrastructure'"),
     ):
         try:
             render(kustomizations={"apps": {"path": "./apps", **entry}})

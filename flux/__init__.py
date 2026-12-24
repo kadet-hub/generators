@@ -192,7 +192,7 @@ def _resource(section: str, name: str, config: dict, namespace: str, ref: dict |
         spec[field] = _flat(section, key, config[key])
 
     if spec.get("dependsOn") is not None and not isinstance(spec["dependsOn"], list):  # FLX-3
-        raise ValueError(f"flux {section}: spec.dependsOn of '{name}' takes a list, not {spec['dependsOn']!r}")
+        raise ValueError(f"flux {section}: spec.dependsOn of '{namespace}/{name}' takes a list, not {spec['dependsOn']!r}")
     if section == "helm_repositories" and str(spec.get("url", "")).startswith("oci://"):
         spec.setdefault("type", "oci")
     if ref is not None:
