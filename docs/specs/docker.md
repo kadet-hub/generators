@@ -46,6 +46,17 @@ gets is dropped without a message. The rejected options are in
     reclass-rs and omegaconf to the same files as 1.0.2
   - Since: #183
 
+- DKR-12: Two entries of `dockerfiles` that render the same file MUST fail
+  the compile, naming both keys and the file.
+
+  An entry writes to `<component>/Dockerfile`, and `component` defaults to
+  its key. Before, `api: {component: web}` next to `web` wrote one
+  Dockerfile, the later entry's. The paths are compared normalised, so
+  `web/` and `./web` are the directory `web`.
+
+  - Test: `docker/tests/test_dockerfiles.py::test_two_entries_with_one_output_fail`
+  - Since: #300
+
 ## Components
 
 - DKR-2: Each component of `parameters.components` MUST become the Compose
@@ -280,6 +291,7 @@ Miniflux healthy behind its published port, was shown once by hand
 | Compose rendering | `docker/compose.py` (`render`, DKR-2 to DKR-10), called from `main` in `docker/__init__.py` (DKR-1) |
 | Fixture | `docker/tests/fixtures`, target `compose` (Miniflux and PostgreSQL), with the refs it reads in `refs/fixture/` |
 | Golden | `docker/tests/golden/compose.yml` |
+| Dockerfile output | `main` in `docker/__init__.py` (DKR-12), `docker/tests/test_dockerfiles.py` |
 | Unit tests | `docker/tests/test_compose.py` with `conftest.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider docker/tests` (bytecode in the tree fails SEC-5) |
 | CI | `.github/workflows/check.yml`, step for CHK-8 |
 | Smoke run | 2026-11-05, Docker Engine 29.9.2, Compose 5.6.1: the compiled fixture target `compose`, revealed with `kapitan refs --reveal -f` into `docker compose up -d --wait`. Both services healthy after 22 s; Miniflux answers `/healthcheck` with `OK` and `/v1/version` with 2.3.4 for `admin` with the revealed password. `docker inspect` shows user `65534:65534`, a read-only root filesystem, restart policy `always`, `Memory` 268435456, `NanoCpus` 500000000, `MemoryReservation` 67108864 and no CPU reservation. The script is not part of this repository |

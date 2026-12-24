@@ -150,5 +150,5 @@ Kapitan writes revealed values into the text unescaped and unquoted, so a `$` in
 
 | File | Content |
 |---|---|
-| `<output_path>/<name>/Dockerfile` | one Dockerfile per entry, or `<output_path>/<component>/Dockerfile` |
+| `<output_path>/<name>/Dockerfile` | one Dockerfile per entry, or `<output_path>/<component>/Dockerfile`; two entries that render the same file fail the compile |
 | `<output_path>/compose.yml` | the Compose file, with `generators.docker.compose` set |

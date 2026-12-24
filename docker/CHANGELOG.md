@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.2
+
+Two entries of `dockerfiles` that render the same file now fail the compile and name both keys. Before, `api: {component: web}` next to `web` wrote one `web/Dockerfile`, the later entry's.
+
+Output is unchanged for every other inventory.
+
 ## 2.0.0
 
 Breaking for `compose.yml`: `null` and booleans render as in the kubernetes generator 2.0.0, so a component gets the same values on the cluster and on the Docker host.
