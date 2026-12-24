@@ -364,3 +364,23 @@ def test_move_target_symlink():
         raises(lambda: move_target("m", "k8s/link/crds.yml", here, entries, "env.prod"), "mutation m:", "move.to k8s/link/crds.yml is below the output_path k8s/podinfo")
         raises(lambda: move_target("m", "out/crds.yml", here, entries, "env.prod"), "mutation m:", "move.to out/crds.yml is outside the target's compile directory")
         assert move_target("m", "k8s/crds/crds.yml", here, entries, "env.prod") == "../crds/crds.yml"
+
+
+def test_merge_lists_names_must_meet_a_list():
+    sidecar = {"spec": {"template": {"spec": {"containers": [{"name": "sidecar", "image": "envoy:2"}]}}}}
+    for lists, unused in (({"container": "name"}, "container"), ({"containers": "name", "envs": "name"}, "envs")):
+        try:
+            apply(files(), {"m": {"match": {"kind": "Deployment"}, "merge": sidecar, "merge_lists": lists}})
+        except MutationError as e:
+            assert f"merge_lists ['{unused}']" in str(e), e
+        else:
+            raise AssertionError(f"no MutationError for {lists}")
+    # nothing matched, nothing merged: expects decides
+    assert apply(files(), {"m": {"match": {"kind": "Job"}, "merge": sidecar, "merge_lists": {"container": "name"}, "expects": "0+"}}) == {}
+
+
+def test_base_60_numbers_stay_strings():
+    assert load("a: 22:30\nb: 1:30.5\nc: 1350\nd: 1.5\n") == [{"a": "22:30", "b": "1:30.5", "c": 1350, "d": 1.5}]
+    cron = {"apiVersion": "v1", "kind": "ConfigMap", "metadata": {"name": "window"}, "data": {"start": "22:30"}}
+    docs, _ = run({"m": {"match": {"kind": "ConfigMap"}, "merge": {"data": {"end": "23:00"}}}}, {"cm.yaml": load("apiVersion: v1\nkind: ConfigMap\nmetadata: {name: window}\ndata: {start: 22:30}\n")})
+    assert docs["cm.yaml"] == [{**cron, "data": {"start": "22:30", "end": "23:00"}}]
