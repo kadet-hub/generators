@@ -248,7 +248,8 @@ gets is dropped without a message. The rejected options are in
 
   The five keys take a list and were looped without a check. Python loops
   a string character by character, so `run: make` rendered `RUN m`,
-  `RUN a`, `RUN k` and `RUN e`.
+  `RUN a`, `RUN k` and `RUN e`. A Dockerfile with `stages` renders the
+  keys of its stages only, so only those are checked.
 
   - Test: `docker/tests/test_compose.py::test_dockerfile_lists_must_not_be_strings`
   - Since: #294

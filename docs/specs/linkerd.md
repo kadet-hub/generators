@@ -37,5 +37,5 @@ None.
 
 | Item | Value |
 |---|---|
-| Check | `linkerd/__init__.py` (`_list`, called from `LinkerdMeshTLSAuthentication.body` and `LinkerdNetworkAuthentication.body`) |
+| Check | `linkerd/__init__.py` (`_list`) |
 | Unit tests | `linkerd/tests/test_authentications.py` with `conftest.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider linkerd/tests` |
