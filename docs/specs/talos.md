@@ -221,6 +221,9 @@ endpoint moves, but leave the cluster on the old URL for good.
   An install section that stays in the v1alpha1 form was not affected,
   because Talos reads both keys itself.
 
+  A `diskSelector` without a value is no selector. `disk` applies, or
+  the default disk when `disk` is missing too.
+
   - Test: `talos/tests/test_multidoc.py::test_disk_selector_wins_over_disk`
   - Since: #293
 
