@@ -71,7 +71,7 @@ chart under `spec.chart` or `spec.chartRef`.
   as unset.
 
   - Test: `flux/tests/test_defaults.py::test_chart_and_version_need_a_source`
-  - Since: this change
+  - Since: #298
 
 ## Implementation inventory
 
