@@ -89,8 +89,9 @@ changes on advisories that only upstream can fix.
   per Kubernetes minor, and talos pins the Kubernetes components to the
   minor its Talos release supports. Even a patch changes the rendered
   output, so the pull request is a proposal like an upstream pull request
-  (UPD): the reviewer sets the generator version and CHANGELOG entry
-  before merging. Renovate merges none of its pull requests here.
+  (UPD), and its merge releases a patch version (PUB-6 in
+  [published.md](published.md)). Renovate merges none of its pull requests
+  here.
 
   The kubevirt CSI driver (KV-2) is kadet-hub's mirror, tagged by commit
   and written as two adjacent literals, so Renovate does not read it.

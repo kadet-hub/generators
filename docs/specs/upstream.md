@@ -288,18 +288,22 @@ neat-bot again afterwards.
   - Test: the generator's unit test for the rejected section
   - Since: #233
 
-- UPD-14: Before the merge, the maintainer MUST set the generator's
-  version and add its CHANGELOG entry (QA-1 of the registry's gate spec).
+- UPD-14: Before the merge, the maintainer MUST set the type in the pull
+  request's title to the release the update needs.
 
-  A change only to schemas, README or fixtures is a patch release. A new
-  inventory key is a minor release. UPD-13 requires a major release. The
-  entry names the schema changes per kind, the README changes, and whether
-  rendered output changes for inventories that do not use the change.
+  The `release` workflow derives the version of every generator in the
+  pull request from that title (PUB-6 in [published.md](published.md)). The
+  workflow opens it as `fix(upstream)`, a patch release, which fits a
+  change only to schemas, README or fixtures. A new inventory key is
+  `feat`, a minor release. UPD-13 requires `!`, a major release. A
+  generator that needs a higher release than the rest of the batch moves
+  to a pull request of its own. The pull request's description names the
+  schema changes per kind, the README changes, and whether rendered output
+  changes for inventories that do not use the change.
 
-  - Test: the `check` workflow fails the pull request without the entry
-    (CHK-12), and the registry gate (QA-1) the tag; manual: `__version__`
-    in `<generator>/__init__.py` equals the new heading
-  - Since: #233
+  - Test: `tools/test_upstream.py` for the title the workflow opens with;
+    manual: the title of the merged commit on `main`
+  - Since: #233; the title in place of a typed version: this change
 
 ## Credentials
 
