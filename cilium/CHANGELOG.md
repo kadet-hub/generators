@@ -1,9 +1,5 @@
 # Changelog
 
-## 1.0.6
-
-`allow_dns` or a rule's `ports` that is not a list, such as a string or a mapping, now fails the compile, and so does a rule that is no mapping. Before, the string was read character by character: `allow_dns: "*.example.com"` rendered `matchPattern: '*'` first, which allows every DNS name, and `ports: "443"` rendered the ports 4, 4 and 3. Output is unchanged for inventories that write lists.
-
 ## 1.0.5
 
 Built for Cilium 1.20.5. The schemas of the four kinds it renders are unchanged from 1.20.4, and their CRDs differ only in the `controller-gen.kubebuilder.io/version` annotation. The upstream files the README and code cite are identical at v1.20.5, except `ciliumnetworkpolicies.yaml`, which differs only in that annotation, and their links move to that tag. Rendered output is unchanged.

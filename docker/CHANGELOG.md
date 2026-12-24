@@ -1,9 +1,5 @@
 # Changelog
 
-## 2.0.3
-
-`packages`, `copy`, `run`, `volumes` or `expose` of a Dockerfile that is not a list, such as a string or a mapping, now fails the compile. Before, the string was read character by character, so `run: make` rendered `RUN m`, `RUN a`, `RUN k` and `RUN e`. Output is unchanged for inventories that write lists.
-
 ## 2.0.2
 
 Two entries of `dockerfiles` that render the same file now fail the compile and name both keys. Before, `api: {component: web}` next to `web` wrote one `web/Dockerfile`, the later entry's.

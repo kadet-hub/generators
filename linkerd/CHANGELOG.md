@@ -1,9 +1,5 @@
 # Changelog
 
-## 1.0.8
-
-`identities` or `identity_refs` of a MeshTLSAuthentication, `networks` of a NetworkAuthentication or `required_authentication_refs` of an AuthorizationPolicy that is not a list, such as a string or a mapping, now fails the compile. So does `spec.requiredAuthenticationRefs`. Before, the string was read character by character, so `identity_refs: web` trusted the ServiceAccounts `w`, `e` and `b`. Output is unchanged for inventories that write lists.
-
 ## 1.0.7
 
 Built for Linkerd `edge-26.12.4`. The `linkerd-crds` chart and the policy controller files the README cites are unchanged since `edge-26.12.1`, so the shipped schemas and the rendered output stay the same. The README links move to `edge-26.12.4`. This build covers `edge-26.12.2` and `edge-26.12.3` too.
