@@ -62,7 +62,7 @@ post-render stage was considered; the sandbox image carries no
   fails the compile, naming the file.
 
   - Test: `mutate/tests/test_mutations.py::test_reads_yaml_files_only`, `::test_equals_sign_is_a_string`, `::test_base_60_numbers_stay_strings`
-  - Since: #91; base-60 scalars: this change
+  - Since: #91; base-60 scalars: #295
 
 - MUT-2: `mutate` MUST return a file under its relative path, and only when
   a mutation changed, deleted or moved a document in it or moved one into
@@ -193,7 +193,7 @@ not load Kadet module: mutate`.
   the patch.
 
   - Test: `mutate/tests/test_mutations.py::test_merge_lists_by_key`, `::test_merge_lists_names_must_meet_a_list`
-  - Since: #91; unused names: this change
+  - Since: #91; unused names: #295
 
 - MUT-12: `json6902` MUST apply its list of JSON Patch (RFC 6902)
   operations in order: `add`, `remove`, `replace`, `move`, `copy` and
