@@ -739,7 +739,7 @@ class Act(Repo):
         with mock.patch.object(upstream, "run", refuse), mock.patch.object(subprocess, "run", refuse):
             log = self.act(self.updates())
         self.assertIn("gen: would add to the pull request from upstream/batch if ./check passes: feat(gen): update schemas to Widgets 1.1.0", log)
-        self.assertIn("would open a pull request from upstream/batch: feat(upstream): update schemas to the latest upstream releases", log)
+        self.assertIn("would open a pull request from upstream/batch: fix(upstream): update schemas to the latest upstream releases", log)
         self.assertEqual(before, {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()})
 
     def test_dry_run_prints_the_issue(self):
