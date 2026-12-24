@@ -32,7 +32,7 @@ skipped without a message.
   `type: null` counts as no `type`. A matcher with a `type` renders the
   flags of the type, also when it sets flags of its own.
 
-  - Test: `grafana/tests/test_matchers.py::test_matcher_flags_render_without_type`; fixture target `complete`
+  - Test: `grafana/tests/test_matchers.py::test_matcher_flags_render_without_type`
   - Since: #299
 
 - GRF-2: A matcher with a `type` other than the eight named above MUST
