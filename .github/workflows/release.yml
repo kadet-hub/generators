@@ -1,11 +1,17 @@
 name: release
 
-# PUB-4: tags the newest version of every generator that has no release tag;
-# the registry's Renovate proposes the tags in kadet-hub/registry.
+# PUB-4, PUB-7: tags the newest version of every generator that has no release tag,
+# and proposes the versions that are due in a pull request; the registry's
+# Renovate proposes the tags in kadet-hub/registry.
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Only show what the run would tag and propose (PUB-9)
+        type: boolean
+        default: true
 
 permissions: {}
 
@@ -21,19 +27,28 @@ jobs:
       contents: read
     outputs:
       tags: ${{ steps.plan.outputs.tags }}
+      versions: ${{ steps.plan.outputs.versions }}
       status: ${{ steps.plan.outputs.status }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0 # the release tags
+          fetch-depth: 0 # the release tags and the commit titles
       - id: plan
         run: |
           status=0
-          tags=$(tools/release-tags) || status=$?
-          echo "${tags:-nothing to tag}" | tee -a "$GITHUB_STEP_SUMMARY"
-          echo "tags=${tags//$'\n'/ }" >> "$GITHUB_OUTPUT"
+          plan=$(tools/release.py --write) || status=$?
+          echo "$plan" >> "$GITHUB_OUTPUT"
           echo "status=$status" >> "$GITHUB_OUTPUT"
+          { echo "$plan"; echo '```diff'; git diff; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          mkdir "$RUNNER_TEMP/release"
+          git diff --name-only -z | xargs -0 -r cp --parents -t "$RUNNER_TEMP/release"
+      - if: steps.plan.outputs.versions != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
 
   # A heading that is no version fails the run here, so it does not hold back the other tags.
   headings:
@@ -44,13 +59,13 @@ jobs:
     permissions: {}
     steps:
       - run: |
-          echo "tools/release-tags failed, see the plan job"
+          echo "tools/release.py failed, see the plan job"
           exit 1
 
   # PUB-5: the only job with the App's key; it runs no code of this repository.
   tag:
     needs: plan
-    if: needs.plan.outputs.tags != ''
+    if: (needs.plan.outputs.tags != '' || needs.plan.outputs.versions != '') && !inputs.dry-run
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: release
@@ -62,15 +77,60 @@ jobs:
           client-id: ${{ secrets.APP_CLIENT_ID }}
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
           permission-contents: write
+          permission-pull-requests: write
+      - if: needs.plan.outputs.versions != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
       - env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           TAGS: ${{ needs.plan.outputs.tags }}
+          VERSIONS: ${{ needs.plan.outputs.versions }}
         run: |
+          api=repos/$GITHUB_REPOSITORY
+          # PUB-8: every name and file is checked before anything is written
+          for name in $TAGS $VERSIONS; do
+            [[ $name =~ ^[a-z0-9-]+-v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "PUB-8: unexpected name $name"; exit 1; }
+          done
+          : > "$RUNNER_TEMP/tree"
+          if [[ -n $VERSIONS ]]; then
+            while IFS= read -r -d '' file; do
+              [[ $file =~ ^[a-z0-9-]+/(CHANGELOG\.md|__init__\.py)$ && ! -L release/$file ]] || { echo "PUB-8: unexpected file $file"; exit 1; }
+              jq -n --arg path "$file" --rawfile content "release/$file" '{path: $path, mode: "100644", type: "blob", content: $content}' >> "$RUNNER_TEMP/tree"
+            done < <(cd release && find . ! -type d -printf '%P\0')
+          fi
+
           for tag in $TAGS; do
             # a re-run, or a run of another commit, may have created it
-            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --silent 2> /dev/null; then
+            if gh api "$api/git/ref/tags/$tag" --silent 2> /dev/null; then
               echo "$tag exists"
             else
-              gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$tag" -f "sha=$GITHUB_SHA" --jq .ref
+              gh api "$api/git/refs" -f "ref=refs/tags/$tag" -f "sha=$GITHUB_SHA" --jq .ref
             fi
           done
+
+          # PUB-7: the release pull request, one commit on top of the pushed commit
+          if [[ -z $VERSIONS ]]; then exit 0; fi
+          if [[ $(gh api "$api/git/ref/heads/main" --jq .object.sha) != "$GITHUB_SHA" ]]; then
+            echo "main has moved, the run of the newer push proposes the versions"
+            exit 0
+          fi
+          list=$(for version in $VERSIONS; do echo "- ${version%-v*} ${version##*-v}"; done)
+          title="chore(release): $(wc -w <<< "$VERSIONS") generators"
+          if [[ $VERSIONS != *" "* ]]; then title="chore(release): ${VERSIONS%-v*} ${VERSIONS##*-v}"; fi
+          body="The versions that the commit titles on main give since each generator's last release (PUB-6). The release workflow builds this branch again on every push to main, and check fails on any other change (CHK-16)."$'\n\n'"$list"
+          tree=$(jq -n --arg base "$(gh api "$api/git/commits/$GITHUB_SHA" --jq .tree.sha)" --slurpfile tree "$RUNNER_TEMP/tree" '{base_tree: $base, tree: $tree}' \
+            | gh api "$api/git/trees" --input - --jq .sha)
+          commit=$(gh api "$api/git/commits" -f "message=$title"$'\n\n'"$list" -f "tree=$tree" -f "parents[]=$GITHUB_SHA" --jq .sha)
+          gh api -X PATCH "$api/git/refs/heads/chore/release" -f "sha=$commit" -F force=true --silent 2> /dev/null \
+            || gh api "$api/git/refs" -f ref=refs/heads/chore/release -f "sha=$commit" --silent
+          number=$(gh api "$api/pulls?state=open&base=main&head=$GITHUB_REPOSITORY_OWNER:chore/release" --jq '.[0].number // empty')
+          if [[ -n $number ]]; then
+            gh api -X PATCH "$api/pulls/$number" -f "title=$title" -f "body=$body" --silent
+          else
+            number=$(gh api "$api/pulls" -f "title=$title" -f "body=$body" -f head=chore/release -f base=main --jq .number)
+          fi
+          # CHK-6: the push dismissed an earlier approval
+          gh api "$api/pulls/$number/requested_reviewers" -f "reviewers[]=neat-bot" --silent
+          gh pr merge "$number" -R "$GITHUB_REPOSITORY" --auto --squash

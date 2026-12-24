@@ -1,7 +1,7 @@
 # Gate check
 
 Status: As-built
-Code: `check`, `tools/new-version`, `.github/workflows/check.yml`, `.github/workflows/request-review.yml`
+Code: `check`, `tools/release.py`, `.github/workflows/check.yml`, `.github/workflows/request-review.yml`
 Verified against: main @ fbe8c39
 
 ## Problem and decision
@@ -115,24 +115,57 @@ signatures with `freshclam`, or warns and scans with the shipped database.
   - Since: #28, #159; `check.yml` and `conftest.py` in place of `.github/`:
     this change
 
-- CHK-12: A pull request that changes a generator outside its `tests/`
-  and `README.md` MUST fail the `check` workflow unless the newest version
-  in the generator's `CHANGELOG.md` is a plain `<major>.<minor>.<patch>`
-  that differs from the newest version in the base and has no release tag.
+- CHK-12: A pull request MUST fail the `check` workflow when its title is
+  not a Conventional Commit title, or when it changes a version heading of
+  the `CHANGELOG.md` or the `__version__` of a generator that the base
+  holds.
 
-  A tagged version cannot change any more, so a change merged without a
-  new version never reached a consumer, and nothing said so. An untagged
-  version in the base does not count as new, because it can be tagged
-  between the check and the merge. A README change alone ships with the next
-  release. The pull requests of the `upstream` workflow and of Renovate fail
-  until the reviewer has added the version, which UPD-14 and IMG-3 already
-  ask for. A push to `main` is not checked, because its version may be
-  tagged while the run is still going. The step runs last, so that a
-  missing version does not hide the results of the other checks.
+  The title becomes the title of the squash commit, and the `release`
+  workflow derives the generator's version from it (PUB-6 in
+  [published.md](published.md)). A title is `<type>(<scope>)!: <text>`
+  with the scope and the `!` optional. The type is one of `build`,
+  `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`,
+  `style` and `test`, so a mistyped `feat` does not release a patch
+  version unnoticed. The step reads the title through the API when it
+  runs. An edited title starts no run, so the job is re-run after the edit.
+
+  The `release` workflow writes the headings and `__version__` (PUB-7). A
+  version typed in a pull request would be tagged as it stands (PUB-4), in
+  place of the one the titles give. The text under a heading may change,
+  and a new generator brings its first heading. The pull request of the
+  `release` workflow is checked by CHK-16 instead. A push to `main` is not
+  checked. The step runs last, so that it does not hide the results of the
+  other checks.
+
+  For a pull request with a single commit GitHub proposes that commit's
+  title as the squash title, not the pull request's, as long as the
+  repository setting `squash_merge_commit_title` is `COMMIT_OR_PR_TITLE`.
+  The step does not see that title.
 
   - Test: `.github/workflows/check.yml`, step for CHK-12; the script:
-    `tools/test_new_version.py`
-  - Since: #283
+    `tools/test_release.py` (`PullRequest`)
+  - Since: #283; the title and typed versions in place of a required
+    version: #301
+
+- CHK-16: A pull request opened by the App `kadet-hub-bot` from the
+  branch `chore/release` MUST fail the `check` workflow unless it changes
+  exactly the files, with exactly the content, that `tools/release.py`
+  computes for its base.
+
+  This pull request merges without a person: `neat-bot` approves it and
+  auto-merge lands it (PUB-7 in [published.md](published.md)). The check
+  makes its content a function of `main`. Anything else on the branch
+  `chore/release`, which everyone with write access can push to, fails.
+  So does a pull request that is behind `main`, because the check computes
+  the versions for the newest commit of `main`. The step tells the pull
+  request by its author `kadet-hub-bot[bot]`, a login that only the App's
+  token gets, and by its branch. The App has opened other pull requests,
+  #269 for one, and CHK-12 checks those like any other. A push that changes the check itself is left to the review,
+  as in every pull request.
+
+  - Test: `.github/workflows/check.yml`, step for CHK-12; the script:
+    `tools/test_release.py` (`PullRequest`)
+  - Since: #301
 
 - CHK-13: Once a week the `check` workflow MUST check every generator on
   `main`.
@@ -230,7 +263,9 @@ signatures with `freshclam`, or warns and scans with the shipped database.
   own token when a pull request is opened, reopened or marked ready. It
   skips drafts, pull requests opened by bots, and pull requests from forks,
   whose token is read-only; on a fork the reviewer is requested by hand after
-  a look at it.
+  a look at it. The `release` workflow requests `neat-bot` for its own pull
+  request with the App's token, and again after every update of the
+  branch, because a push dismisses the approval (PUB-7).
 
   `neat-bot` has write access, so its approval counts as the one approval
   the `main` ruleset requires, and a pull request can merge without an
@@ -242,7 +277,8 @@ signatures with `freshclam`, or warns and scans with the shipped database.
     `gh api repos/kadet-hub/generators/collaborators/neat-bot/permission`
     reports `write`; `gh pr view 267 --json reviews` lists `neat-bot` as the
     only approval
-  - Since: #105 (CODEOWNERS), #108 (workflow), #277 (write access)
+  - Since: #105 (CODEOWNERS), #108 (workflow), #277 (write access); the
+    release pull request: #301
 
 ## Schema licences
 
@@ -277,7 +313,7 @@ None.
 | Review request | `.github/workflows/request-review.yml`, `pull_request` (CHK-6) |
 | Licence allow list | registry `policy/licenses.txt`, first column (CHK-7) |
 | Compose validation | `.github/workflows/check.yml`, `docker compose config --quiet` on `docker/tests/golden/compose.yml` (CHK-8) |
-| New version | `tools/new-version <base>` (CHK-12) |
+| Title and typed versions, release pull request | `tools/release.py --pr <base>`, the title in `TITLE`, the author in `AUTHOR`, the branch in `BRANCH` (CHK-12, CHK-16) |
 | Weekly run | `.github/workflows/check.yml`, cron Monday 02:00 UTC, before the `upstream` workflow (CHK-13) |
 | Workflow lint | actionlint and zizmor release tarballs, versions and SHA-256 in `.github/workflows/check.yml`, moved by Renovate (CHK-14) |
 | Unit tests | `.github/workflows/check.yml`, step for CHK-10: pytest 9.2.0, kapitan 0.36.3, omegaconf 2.4.0.dev4, and jsonschema 4.26.0 for ocm |

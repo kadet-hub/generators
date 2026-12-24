@@ -61,7 +61,7 @@
       "enabled": false
     },
     {
-      "description": "IMG-3: one pull request per generator, which the reviewer completes with the generator version and CHANGELOG entry",
+      "description": "IMG-3: one pull request per generator, whose merge releases a patch version (PUB-6)",
       "matchDepTypes": [
         "default-image"
       ],
