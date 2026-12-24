@@ -60,3 +60,19 @@ def test_non_mapping_chart_passes_through():
     out = render(helm_releases={"bad": {"spec": {"chart": "podinfo"}}, "bad-spec": {"spec": {"chart": {"spec": "podinfo"}}}})
     assert out["flux-system/bad-helmrelease"]["spec"]["chart"] == "podinfo"
     assert out["flux-system/bad-spec-helmrelease"]["spec"]["chart"] == {"spec": "podinfo"}
+
+
+def test_depends_on_must_be_a_list():
+    for entry, message in (
+        ({"depends_on": "infrastructure"}, "flux kustomizations: depends_on takes a list, not 'infrastructure'"),
+        ({"depends_on": {"name": "infrastructure"}}, "flux kustomizations: depends_on takes a list, not {'name': 'infrastructure'}"),
+        ({"spec": {"dependsOn": "infrastructure"}}, "flux kustomizations: spec.dependsOn of 'flux-system/apps' takes a list, not 'infrastructure'"),
+    ):
+        try:
+            render(kustomizations={"apps": {"path": "./apps", **entry}})
+        except ValueError as e:
+            assert str(e) == message, e
+        else:
+            raise AssertionError(f"no ValueError for {entry}")
+    out = render(kustomizations={"apps": {"path": "./apps", "depends_on": ["infrastructure"]}})
+    assert out["flux-system/apps-kustomization"]["spec"]["dependsOn"] == [{"name": "infrastructure"}]

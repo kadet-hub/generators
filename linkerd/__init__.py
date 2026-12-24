@@ -248,7 +248,8 @@ class LinkerdAuthorizationPolicy(k8s.Base):
         refs = config.get("required_authentication_refs")
         if refs is not None:
             self.root.spec.requiredAuthenticationRefs = [
-                _authentication_ref(ref, namespace, self.kwargs.name) for ref in refs
+                _authentication_ref(ref, namespace, self.kwargs.name)
+                for ref in _list(refs, f"required_authentication_refs of {self.kwargs.name}")
             ]
 
         spec = self.root.spec
@@ -257,7 +258,10 @@ class LinkerdAuthorizationPolicy(k8s.Base):
         if "requiredAuthenticationRefs" in spec:
             spec.requiredAuthenticationRefs = [
                 _policy_ref(ref)
-                for ref in _convert_to_dict(spec.requiredAuthenticationRefs)
+                for ref in _list(
+                    _convert_to_dict(spec.requiredAuthenticationRefs),
+                    f"spec.requiredAuthenticationRefs of {self.kwargs.name}",
+                )
             ]
 
 
@@ -280,6 +284,13 @@ class LinkerdHttpRoute(k8s.Base):
 
         if config.get("spec"):
             self.root.spec = config.get("spec")
+
+
+def _list(value: Any, where: str) -> Any:
+    """A string in place of a list would be read letter by letter, a mapping by its keys (LNK-1)."""
+    if not isinstance(value, list):
+        raise ValueError(f"linkerd: {where} takes a list, not {value!r}")
+    return value
 
 
 class LinkerdMeshTLSAuthentication(k8s.Base):
@@ -311,11 +322,11 @@ class LinkerdMeshTLSAuthentication(k8s.Base):
         _warn_collisions(config, self._FLAT_KEY_MAP, self.kwargs.name)
 
         if config.get("identities") is not None:
-            self.root.spec.identities = config.get("identities")
+            self.root.spec.identities = _list(config.get("identities"), f"identities of {self.kwargs.name}")
         if config.get("identity_refs") is not None:
             self.root.spec.identityRefs = [
                 {"kind": "ServiceAccount", "name": ref} if isinstance(ref, str) else ref
-                for ref in config.get("identity_refs")
+                for ref in _list(config.get("identity_refs"), f"identity_refs of {self.kwargs.name}")
             ]
 
 
@@ -347,7 +358,7 @@ class LinkerdNetworkAuthentication(k8s.Base):
         if config.get("networks") is not None:
             self.root.spec.networks = [
                 {"cidr": network} if isinstance(network, str) else network
-                for network in config.get("networks")
+                for network in _list(config.get("networks"), f"networks of {self.kwargs.name}")
             ]
 
 

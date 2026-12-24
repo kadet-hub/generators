@@ -5,7 +5,7 @@ from pathlib import Path
 import yaml
 from box import Box
 
-from .. import inventory_data, main
+from .. import inventory_data, main, validate_dockerfile_config
 
 HERE = Path(__file__).resolve().parent
 FIXTURE = HERE / "fixtures" / "inventory" / "targets" / "compose.yml"
@@ -248,3 +248,13 @@ def test_refusals():
 
 def test_probe_without_type_renders_nothing():
     assert "healthcheck" not in service(healthcheck={"liveness": {"path": "/"}, "readiness": {}})
+
+
+def test_dockerfile_lists_must_not_be_strings():
+    for key in ("packages", "copy", "run", "volumes", "expose"):
+        for value in ("make", 8080, {"make": "all"}):
+            raises(f"Dockerfile 'app': {key} takes a list, not {value!r}", validate_dockerfile_config, "app", {"base_image": "alpine:3", key: value})
+    raises("Dockerfile 'app/build': run takes a list", validate_dockerfile_config, "app", {"stages": [{"stage_name": "build", "base_image": "alpine:3", "run": "make"}]})
+    validate_dockerfile_config("app", {"base_image": "alpine:3", "run": ["make"], "expose": [8080]})
+    # next to stages the key is not rendered and compiles as before
+    validate_dockerfile_config("app", {"stages": [{"stage_name": "build", "base_image": "alpine:3"}], "run": "make"})

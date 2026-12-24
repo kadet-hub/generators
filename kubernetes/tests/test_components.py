@@ -19,6 +19,7 @@ from ..generators import (
     generate_gateway,
     generate_resource_manifests,
 )
+from ..manifests import rbac_manifests
 from ..storage import PersistentVolumeClaim
 from ..webhooks import APIService, MutatingWebhookConfiguration, ValidatingWebhookConfiguration, _webhooks
 from ..workloads import CronJob
@@ -1293,3 +1294,20 @@ def test_known_keys_do_not_warn():  # K8S-39: the component keys of the README
     messages, out = unknown_keys({"web": web, "db": db, "report": report})
     assert messages == []
     assert {"demo/web-deploy", "demo/db-sts", "demo/report-cj"} <= set(out)
+
+
+def test_rbac_subject_lists_must_not_be_strings():
+    for key in ("subjects", "service_accounts", "groups", "users", "namespaces"):
+        for value in ("admins", 5, {"admins": True}):
+            try:
+                list(rbac_manifests("ops", {"cluster_role": "view", "cluster_wide": True, key: value}))
+            except ValueError as e:
+                assert str(e) == f"rbac.ops: {key} takes a list, not {value!r}", e
+            else:
+                raise AssertionError(f"no ValueError for {key}: {value!r}")
+    from omegaconf import OmegaConf
+
+    entry = {"cluster_role": "view", "cluster_wide": True, "groups": ["admins"]}
+    for config in (entry, OmegaConf.create(entry)):  # a ListConfig is a list too
+        [(_, binding)] = rbac_manifests("ops", config)
+        assert [s["name"] for s in binding.root.to_dict()["subjects"]] == ["admins"]

@@ -119,6 +119,13 @@ _KUBE_DNS = {
 _RULE_LISTS = ("ingress", "egress", "ingressDeny", "egressDeny")
 
 
+def _list(value: Any, where: str) -> Any:
+    """A string in place of a list would be read letter by letter, a mapping by its keys (CIL-1)."""
+    if not isinstance(value, list):
+        raise ValueError(f"cilium: {where} takes a list, not {value!r}")
+    return value
+
+
 def _dns_rule(patterns: Any) -> dict:
     """Egress rule to kube-dns with an L7 DNS rule; True allows every name."""
     if patterns is True:
@@ -140,12 +147,14 @@ def _port(entry: Any) -> dict:
     return {"port": port, "protocol": protocol.upper()} if protocol else {"port": port}
 
 
-def _expand_ports(rule: dict) -> dict:
+def _expand_ports(rule: dict, where: str) -> dict:
     """Rule shorthand ``ports: [...]`` -> one ``toPorts`` entry."""
+    if not isinstance(rule, dict):
+        raise ValueError(f"cilium: {where} takes mappings, not {rule!r}")
     if "ports" not in rule:
         return rule
     rule = dict(rule)
-    ports = rule.pop("ports")
+    ports = _list(rule.pop("ports"), f"ports in {where}")
     rule["toPorts"] = list(rule.get("toPorts") or []) + [
         {"ports": [_port(p) for p in ports]}
     ]
@@ -269,11 +278,14 @@ class CiliumBase(k8s.Base):
         allow_dns = config.get("allow_dns")
         if allow_dns:
             spec.egress = _convert_to_dict(spec.get("egress") or []) + [
-                _dns_rule(_convert_to_dict(allow_dns))
+                _dns_rule(allow_dns is True or _list(_convert_to_dict(allow_dns), f"allow_dns of {self.kwargs.name}"))
             ]
         for key in _RULE_LISTS:
             if key in spec:
-                spec[key] = [_expand_ports(r) for r in _convert_to_dict(spec[key])]
+                spec[key] = [
+                    _expand_ports(r, f"{key} of {self.kwargs.name}")
+                    for r in _convert_to_dict(spec[key])
+                ]
 
 
 # =============================================================================
