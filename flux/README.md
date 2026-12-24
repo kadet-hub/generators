@@ -71,7 +71,7 @@ The compile fails, with a message naming the resource, when:
 
 - a `source` name matches no source or sources of two kinds (use the dict form then), or a dict `source` lacks `kind` or `name`;
 - a Kustomization's source is not a GitRepository, OCIRepository, Bucket or ExternalArtifact;
-- a HelmRelease ends up with neither or both of `chart` and `chartRef`, sets `chart` or `version` with an OCIRepository source (set its `ref` instead), lacks `chart` with a GitRepository or Bucket source, or has an unquoted numeric `version` such as `1.10`, which YAML reads as `1.1`;
+- a HelmRelease ends up with neither or both of `chart` and `chartRef`, sets `chart` or `version` without `source` (set them in `spec.chart.spec`) or with an OCIRepository source (set its `ref` instead), lacks `chart` with a GitRepository or Bucket source, or has an unquoted numeric `version` such as `1.10`, which YAML reads as `1.1`;
 - one OCIRepository serves both a HelmRelease and a Kustomization, since the chart `layerSelector` would hand the Kustomization a chart tarball.
 
 These rules exist because QA-7 and QA-10 do not evaluate the CRDs' CEL rules, such as "either chart or chartRef must be set".

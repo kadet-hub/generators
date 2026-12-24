@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.3
+
+A HelmRelease that sets `chart` or `version` without `source` now fails the compile. Before, both keys were read only with `source` and dropped otherwise, so `version: v1.21.2` next to a chart under `spec.chart.spec` rendered `version: '*'`, and Flux installed the newest chart and upgraded it on its own. Set them in `spec.chart.spec`, or name a `source`.
+
+Output is unchanged for every other inventory.
+
 ## 1.1.1
 
 Built for Flux 2.10.1, which pins source-controller 1.10.2, kustomize-controller 1.10.2 and helm-controller 1.7.2. The CRDs of the three controllers are unchanged from 1.10.1, 1.10.1 and 1.7.1, so the shipped schemas and rendered output are unchanged. The upstream files the README cites are identical at the new tags, and their links move to them.
