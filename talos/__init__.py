@@ -78,7 +78,7 @@ except ImportError:
     # For testing outside Kapitan context
     inv = None  # type: ignore[assignment]
 
-__version__ = "1.6.0"
+__version__ = "1.6.1"
 __all__ = ["TalosNodeConfig", "generate_talos_config", "main", "inv"]
 
 logger = logging.getLogger(__name__)
@@ -213,13 +213,14 @@ def _deep_merge(base: dict, override: dict) -> dict:
     """Return a new dict with *override* deep-merged over *base*.
 
     Dicts merge recursively; any other value (including lists) from
-    *override* replaces the base value. Neither input is mutated.
+    *override* replaces the base value, except that None keeps a base
+    dict (TAL-11). Neither input is mutated.
     """
     result = dict(base)
     for key, value in override.items():
         if isinstance(result.get(key), dict) and isinstance(value, dict):
             result[key] = _deep_merge(result[key], value)
-        else:
+        elif value is not None or not isinstance(result.get(key), dict):
             result[key] = value
     return result
 
@@ -345,6 +346,12 @@ class TalosNodeConfig:
         self.config = convert_to_plain_dict(config)
         self.node_type = self.config.get("type", "worker")
         _validate_node_type(self.node_type, name)
+        machine_type = (self.config.get("machine") or {}).get("type")
+        if machine_type is not None and machine_type != self.node_type:
+            raise ValueError(
+                f"node '{name}': machine.type '{machine_type}' differs from the "
+                f"node's type '{self.node_type}'; set type on the node (TAL-12)"
+            )
 
     def build(self) -> dict:
         """Build the complete Talos machine configuration.
@@ -357,7 +364,7 @@ class TalosNodeConfig:
             "debug": self.config.get("debug", False),
         }
 
-        machine_config = self.config.get("machine", {})
+        machine_config = self.config.get("machine") or {}
         result["machine"] = self._build_machine_section(machine_config)
 
         cluster_config = self.config.get("cluster", {})
@@ -395,11 +402,11 @@ class TalosNodeConfig:
         """Build the machine.install subsection with sensible defaults."""
         result: dict[str, Any] = {}
 
-        # Default the install disk only when no diskSelector is given —
-        # disk and diskSelector are mutually exclusive in Talos.
+        # Default the install disk only when no diskSelector is given;
+        # Talos prefers diskSelector over disk.
         if "disk" in install:
             result["disk"] = install["disk"]
-        elif "diskSelector" not in install:
+        elif install.get("diskSelector") is None:
             logger.warning(
                 "machine.install.disk not set; defaulting to /dev/sda. This "
                 "default is deprecated and will be removed - set install.disk "
