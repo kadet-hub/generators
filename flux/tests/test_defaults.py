@@ -38,6 +38,23 @@ def test_oci_chart_template_passes_through():
     assert out["flux-system/inline-helmrelease"]["spec"]["chart"] == chart
 
 
+def test_chart_and_version_need_a_source():  # FLX-4
+    template = {"chart": {"spec": {"chart": "cilium", "sourceRef": {"kind": "HelmRepository", "name": "charts"}}}}
+    for keys in ({"version": "v1.21.2"}, {"chart": "cilium"}, {"chart": "cilium", "version": "v1.21.2"}):
+        try:
+            out = render(helm_releases={"cilium": {"spec": template, **keys}})
+        except ValueError as e:
+            assert str(e) == (
+                f"flux: HelmRelease flux-system/cilium sets {' and '.join(keys)} without source; "
+                "they are read with source only, so set them in spec.chart.spec"
+            )
+        else:
+            raise AssertionError(f"no ValueError: {out}")
+    # null is unset, as for every flat key
+    out = render(helm_releases={"cilium": {"spec": template, "chart": None, "version": None}})
+    assert out["flux-system/cilium-helmrelease"]["spec"]["chart"]["spec"]["version"] == "*"
+
+
 def test_non_mapping_chart_passes_through():
     # no template, so no defaults; the gate's schema check reports it as before (FLX-2)
     out = render(helm_releases={"bad": {"spec": {"chart": "podinfo"}}, "bad-spec": {"spec": {"chart": {"spec": "podinfo"}}}})

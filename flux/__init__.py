@@ -12,7 +12,7 @@ from typing import Any
 
 from kapitan.inputs.kadet import BaseObj, inventory
 
-__version__ = "1.1.2"
+__version__ = "1.1.4"
 
 logger = logging.getLogger(__name__)
 WARNING = "Flat key '%s' overrides spec passthrough '%s' for resource '%s'"
@@ -200,6 +200,13 @@ def _resource(section: str, name: str, config: dict, namespace: str, ref: dict |
         if field in passthrough:
             logger.warning(WARNING, "source", field, name)
         spec[field] = value
+    if section == "helm_releases" and ref is None:
+        flat = [key for key in ("chart", "version") if config.get(key) is not None]
+        if flat:  # FLX-4
+            raise ValueError(
+                f"flux: HelmRelease {namespace}/{name} sets {' and '.join(flat)} without source; "
+                "they are read with source only, so set them in spec.chart.spec"
+            )
     if section == "helm_releases" and ("chart" in spec) == ("chartRef" in spec):
         raise ValueError(f"flux: HelmRelease {namespace}/{name} needs exactly one of source, spec.chart or spec.chartRef")
     # CRD defaults of a HelmChart template until helm-controller 1.6 (FLX-2)
