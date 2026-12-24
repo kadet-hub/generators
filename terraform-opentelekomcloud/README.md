@@ -93,6 +93,8 @@ All keys live under `parameters.generators.terraform-opentelekomcloud`. An unkno
 | `bucket.<key>.force_destroy` | `false` | Delete all objects on `terraform destroy`. |
 | `bucket.<key>.tags` | `{}` | Tags on the bucket and the created key. |
 
+A `bucket` key without a value, such as `versioning:`, keeps its default. Only the two lifecycle keys read `null`.
+
 Inventory keys become Terraform resource names after lower-casing and replacing every character outside `[a-z0-9_]` with `_` (a leading digit gets a `_` prefix). Two keys that map to the same name fail the compile.
 
 ### Network

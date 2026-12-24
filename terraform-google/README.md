@@ -137,6 +137,8 @@ A subnet without secondary ranges omits `secondary_ip_range` instead of sending 
 | `lifecycle_rules` | `[]` | List of `{action: {type, storage_class}, condition: {...}}`, rendered as `lifecycle_rule` blocks. Keys inside `action` and `condition` are passed through without a check. |
 | `iam` | `{}` | `<role>: [<member>, ...]`; one `google_storage_bucket_iam_member` per role and member. |
 
+A key without a value, such as `public_access_prevention:`, keeps its default.
+
 The provider drops a lifecycle condition whose value is `0` unless the matching `send_*_if_zero` flag is set. The generator sets `send_age_if_zero`, `send_days_since_custom_time_if_zero`, `send_days_since_noncurrent_time_if_zero` and `send_num_newer_versions_if_zero` whenever `age`, `days_since_custom_time`, `days_since_noncurrent_time` or `num_newer_versions` is `0`.
 
 ## Output
