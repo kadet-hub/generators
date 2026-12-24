@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.5
+
+Fixes the matchers of a NotificationPolicyRoute that set `isEqual` or `isRegex` without `type`. Such a matcher was treated as `type: "="`, so `isEqual: false` rendered `isEqual: true` and `isRegex: true` rendered `isRegex: false`: a route for every severity but `info` matched only `info`. The flags now render as written. A `type` the generator does not know, such as `"!=~"`, fails the compile and names the route. Before, it was skipped and the matcher rendered without `isEqual`.
+
+Output is unchanged for matchers with one of the eight documented types and for matchers without `type` and without flags.
+
 ## 1.0.4
 
 Built for Grafana Operator 5.26.0, whose default Grafana image is 13.2.4. The GrafanaDashboard schema and CRD gain `spec.patch`, which changes the dashboard JSON with jq `scripts` and takes `env`. The Grafana schema and CRD gain `status.silences`, the Kubernetes 1.37 fields of the pod template in `spec.deployment` (for example `bindMountOptions`, `defaultUser` and `user`), and the default of `spec.version` is 13.2.4. The GrafanaContactPoint, GrafanaDatasource and GrafanaLibraryPanel schemas change only in the description of the ConfigMap `key`, and the other CRDs only in their controller-gen annotation. The upstream files the README cites support the same claims at v5.26.0, so their links move to that tag, and the README names 13.2.4 as the operator's default image. The new GrafanaSilence kind is not rendered. Rendered output of existing inventories is unchanged.
