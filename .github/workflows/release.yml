@@ -13,12 +13,15 @@ concurrency: release
 
 jobs:
   plan:
+    # A dispatch from another ref would plan that ref's versions.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: read
     outputs:
       tags: ${{ steps.plan.outputs.tags }}
+      status: ${{ steps.plan.outputs.status }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -26,9 +29,23 @@ jobs:
           fetch-depth: 0 # the release tags
       - id: plan
         run: |
-          tags=$(tools/release-tags)
+          status=0
+          tags=$(tools/release-tags) || status=$?
           echo "${tags:-nothing to tag}" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "tags=${tags//$'\n'/ }" >> "$GITHUB_OUTPUT"
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+
+  # A heading that is no version fails the run here, so it does not hold back the other tags.
+  headings:
+    needs: plan
+    if: needs.plan.outputs.status != '0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - run: |
+          echo "tools/release-tags failed, see the plan job"
+          exit 1
 
   # PUB-5: the only job with the App's key; it runs no code of this repository.
   tag:
@@ -50,5 +67,10 @@ jobs:
           TAGS: ${{ needs.plan.outputs.tags }}
         run: |
           for tag in $TAGS; do
-            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$tag" -f "sha=$GITHUB_SHA" --jq .ref
+            # a re-run, or a run of another commit, may have created it
+            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --silent 2> /dev/null; then
+              echo "$tag exists"
+            else
+              gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$tag" -f "sha=$GITHUB_SHA" --jq .ref
+            fi
           done
