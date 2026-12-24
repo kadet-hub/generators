@@ -27,21 +27,21 @@ The version itself was still typed by hand, as the `CHANGELOG.md` heading
 and as `__version__`, and CHK-12 failed a pull request without it. The pull
 requests of the `upstream` workflow and of Renovate failed until a reviewer
 had typed one. The `release` workflow now derives the version from the
-titles of the commits on `main`, writes the heading, the entry and
-`__version__` in one commit, and tags that commit. The owner chose this on
-2026-12-24.
+titles of the commits on `main` and proposes the heading, the entry and
+`__version__` in a pull request of its own. The review bot approves it,
+auto-merge lands it, and the run of that merge creates the tags. The owner
+chose both on 2026-12-24: commit titles as the source, and a pull request
+as the way into `main`.
 
 The logic is `tools/release.py`, which needs only Python and git.
 kadet-hub/recipes derives its versions from commit titles in the same way,
-in `check/release.py` of recipes#278. Two release tools were read first:
+in `check/release.py` of recipes#278. These alternatives were not taken:
 
-| Tool | Why it was not taken |
+| Alternative | Why not |
 |---|---|
-| python-semantic-release 10.7.0 | Its monorepo guide says it "does not yet support a single, workspace-level configuration definition". Each of the 38 generators would need its own configuration file, and a release is one run and one commit per generator. It pushes these commits itself and needs the same access to `main` (OQ-1). |
-| release-please 17.13.1, manifest mode | It collects the versions in a release pull request and tags when that pull request is merged. Every release would wait for a review and a merge of its own. |
-
-Either tool would also run with the App's token, which PUB-5 gives to
-nothing but the API calls of the `tag` job.
+| python-semantic-release 10.7.0 | Its monorepo guide says it "does not yet support a single, workspace-level configuration definition". Each of the 38 generators would need its own configuration file, and a release is one run and one commit per generator. It pushes these commits to `main` itself, which the ruleset rejects. |
+| release-please 17.13.1, manifest mode | It releases only commits with the prefix `feat`, `fix` or `deps`. A change merged as `refactor` or `chore` would reach no consumer, which CHK-12 was introduced to prevent. It also keeps a manifest of its own with one entry per generator, and runs with the App's token, which PUB-5 gives to nothing but API calls. |
+| A commit to `main` by the App | It needs the App as a bypass actor of the `main` ruleset. The owner keeps that ruleset as the only way into `main` (UPD-7). |
 
 ## Status on main
 
@@ -123,62 +123,80 @@ nothing but the API calls of the `tag` job.
   - Test: `tools/test_release.py` (`Plan`)
   - Since: this change
 
-- PUB-7: The workflow MUST write each new version as the heading
-  `## <version>` at the top of the generator's `CHANGELOG.md`, followed by
-  one list item per commit with its title, and as the value of
-  `__version__` in the generator's `__init__.py`. All versions of a run
-  MUST go into one commit on `main`.
+- PUB-7: The workflow MUST propose each new version in a pull request from
+  the branch `chore/release`: the heading `## <version>` at the top of the
+  generator's `CHANGELOG.md`, followed by one list item per commit with its
+  title, and the version as the value of `__version__` in the generator's
+  `__init__.py`. One pull request MUST hold every version that is due.
 
   The registry's gate requires both at the tag: an entry for the tagged
   version (QA-1) and an equal `__version__` (QA-1a). mutate and the four
   Terraform generators assign no `__version__` and get only the entry. The
   items are in the order of the commits, oldest first.
 
-  The job `tag` creates the commit with the GraphQL mutation
-  `createCommitOnBranch` and names the commit that `plan` read as
-  `expectedHeadOid`. GitHub signs the commit in the App's name. Its title
-  is `chore(release): <generator> <version>`, with every released
-  generator. When `main` has moved since `plan` read it, the mutation
-  fails and nothing is tagged. The run of the newer push then releases.
+  The pull request passes the `main` ruleset like any other. The job `tag`
+  builds one commit on top of the pushed commit and points `chore/release`
+  at it. It then opens the pull request or updates the open one, requests
+  `neat-bot` (CHK-6) and enables auto-merge. `check` verifies that the pull
+  request holds exactly the computed changes (CHK-16) and checks the
+  generators in it. The approval of `neat-bot` or of a maintainer then
+  merges it. Its title is `chore(release): <generator> <version>`, or
+  `chore(release): <n> generators` for more than one, and its description
+  lists the versions.
 
-  The commit is a push to `main` and starts the workflow once more. In
-  that run every released generator has its tag on the newest commit and no
-  commit after it, so the run writes nothing and creates no tag.
+  Every push to `main` builds the branch again on the pushed commit, with
+  the commits that came since. The ruleset merges only a branch that is up
+  to date with `main`, and a push to the branch dismisses the approval, so
+  the job requests `neat-bot` again each time. A run whose commit is no
+  longer the newest of `main` leaves the pull request to the run of the
+  newer push.
 
-  - Test: `tools/test_release.py` (`Plan`, `Workflow`)
+  The merge is a push to `main`. In its run the generators of the pull
+  request have a heading without a tag and no change after it. The run
+  tags them (PUB-4) and proposes nothing, so the workflow does not start
+  itself again. It never commits to `main`.
+
+  All versions share one pull request. A generator in it that fails `check`
+  therefore holds back the versions of the others until it is fixed.
+
+  - Test: `tools/test_release.py` (`Plan`, `Workflow`); manual: after a
+    merge that changes a generator, `kadet-hub-bot` opens a pull request
+    `chore(release): ...`, and after its merge the tag exists
   - Since: this change
 
 ## Release tags
 
 - PUB-4: On every push to `main`, the `release` workflow MUST create the tag
-  `<generator>-v<version>` for every generator whose newest `CHANGELOG.md`
-  version has no tag of that name. The tag goes on the commit of PUB-7, or
-  on the newest commit of `main` when the run writes none.
+  `<generator>-v<version>` on the pushed commit for every generator whose
+  newest `CHANGELOG.md` version has no tag of that name.
 
   The newest version is the first `## ` heading, as in PUB-1, and has the
   form `X.Y.Z`. With any other heading the run fails and names the
   generator. That generator gets no tag, the others get theirs.
 
-  A heading that the run did not write is tagged as it stands. That is the
-  first version of a new generator, which its author writes, or a version
-  whose tag an earlier run failed to create. It is tagged only while the
-  generator is unchanged since the commit that last changed its
-  `CHANGELOG.md`. After a later change PUB-6 releases the next version
-  from that commit on, and the untagged version is skipped. A tag therefore
-  never holds a change that its entry leaves out. The tags are lightweight.
-  The registry resolves either kind to its commit.
+  A heading without a tag comes from a merged release pull request
+  (PUB-7), or it is the first version of a new generator, which its author
+  writes. The tag goes on the pushed commit, not on the commit that added
+  the heading. It is created only while the generator is unchanged between
+  the two, outside `tests/` and `README.md`, so both hold the same code.
+  After a change PUB-6 counts from the commit that added the heading, and
+  the untagged version is skipped. A tag therefore never holds a change
+  that its entry leaves out. The tags are lightweight. The registry
+  resolves either kind to its commit.
 
-  `plan` reads the newest commit of `main`, not the pushed one, and a run
-  creates only tags that do not exist. The next push or a dispatch
-  therefore creates what a failed run left out. The `tag` job skips a tag
-  that exists by the time it gets there. A dispatch plans only on `main`.
-  On another ref the run does nothing, and the `release` environment admits
-  no other branch either.
+  A run creates only tags that do not exist, so the next push or a dispatch
+  of the workflow creates what a failed run left out. The `tag` job skips
+  a tag that exists by the time it gets there, so re-running it after a
+  failure creates the rest. A dispatch plans only on `main`. On another
+  ref the run does nothing, and the `release` environment admits no other
+  branch either. Re-running the run of an older commit can still tag the
+  version that was the newest there. The registry's Renovate proposes only
+  the highest version, so such a tag is never pinned.
 
-  - Test: `tools/test_release.py` (`Plan`, `Workflow`); manual: after a
-    merge that changes a generator, `git ls-remote --tags origin
-    '<generator>-v<version>'` names the release commit
-  - Since: #292; on the release commit: this change
+  - Test: `tools/test_release.py` (`Plan`, `Workflow`); manual: after
+    the merge of a release pull request, `git ls-remote --tags origin
+    '<generator>-v<version>'` names the merge commit
+  - Since: #292; only while the generator is unchanged: this change
 
 - PUB-5: The key of the App `kadet-hub-bot` MUST be read only by the job
   `tag` of the `release` workflow, which MUST name the environment
@@ -193,25 +211,27 @@ nothing but the API calls of the `tag` job.
   The registry's Renovate proposes every new tag as an entry bump. The key
   is therefore enough to put any commit of this repository in front of the
   registry's gate as a release. The job that holds it itself only calls the
-  GitHub API. Its token is limited to this repository and to contents
-  write.
+  GitHub API. Its token is limited to this repository, to contents write
+  for the tags and the branch `chore/release`, and to pull requests write
+  for the release pull request (PUB-7).
 
   - Test: `tools/test_release.py` (`Workflow`); `tools/workflow-policy`
     in the `check` workflow; manual: `gh secret list --env release -R
     kadet-hub/generators` lists both secrets
   - Since: #292
 
-- PUB-8: The job `tag` MUST take from the job `plan` only tag names of the
+- PUB-8: The job `tag` MUST take from the job `plan` only names of the
   form `<generator>-vX.Y.Z` and files named `<generator>/CHANGELOG.md` or
-  `<generator>/__init__.py`, and MUST fail before it commits when it gets
-  anything else.
+  `<generator>/__init__.py`, and MUST fail before it writes anything when
+  it gets something else.
 
   `plan` runs `tools/release.py` with a read-only token. It hands over the
-  tag names as a job output and the files it wrote as an artifact. Commit
-  titles, which the author of a pull request writes, are data in both. The
-  `tag` job builds the commit from the files and its title from the tag
-  names. A fault in `plan` can thereby reach no workflow and no other file
-  on `main`.
+  tags to create and the versions to propose as job outputs, and the files
+  it wrote as an artifact. Commit titles, which the author of a pull
+  request writes, are data in all three. The `tag` job builds the commit
+  from the files, and the title and description of the pull request from
+  the names. A fault in `plan` can thereby put no other file into the
+  release pull request.
 
   - Test: `tools/test_release.py` (`Workflow`), with a stub in place of
     `gh`
@@ -221,9 +241,9 @@ nothing but the API calls of the `tag` job.
   unless its input `dry-run` is switched off.
 
   A tag cannot be moved or deleted, so a wrong release stays. The summary
-  of the run lists the tags and the changes to the files. Locally,
-  `tools/release.py` prints the same tags and writes nothing without
-  `--write`.
+  of every run lists the tags, the versions and the changes to the files.
+  Locally, `tools/release.py` prints the same two lists and writes nothing
+  without `--write`.
 
   - Test: `tools/test_release.py` (`Workflow`); manual: dispatch the
     workflow on `main` and compare the summary with `tools/release.py`
@@ -231,13 +251,7 @@ nothing but the API calls of the `tag` job.
 
 ## Open questions
 
-- OQ-1: How does the commit of PUB-7 get past the `main` ruleset? It
-  requires a pull request with one approval and a passed `check`. Its only
-  bypass actor is the admin role, for pull requests. The App `kadet-hub-bot`
-  is a bypass actor of `tag creation` alone, so `createCommitOnBranch` on
-  `main` is rejected today. PUB-7 as written needs the App as a bypass
-  actor of `main` with the mode `always`, declared in the organisation's
-  Terraform configuration, and UPD-7 changes with it. The owner decides.
+None.
 
 ## Implementation inventory
 
@@ -245,9 +259,10 @@ nothing but the API calls of the `tag` job.
 |---|---|
 | Comparison | `tools/published.py <index.json>`, prints state and description as JSON, the generators with a missing version on stderr |
 | Workflow | `.github/workflows/published.yml`, push to `main`, hourly at minute 23, `workflow_dispatch`; `statuses: write` |
-| Release plan | `tools/release.py`, prints one tag per line; `--write` writes the `CHANGELOG.md` entries and `__version__` (PUB-6, PUB-7) |
+| Release plan | `tools/release.py`, prints `tags=` and `versions=` with the names `<generator>-v<version>`; `--write` writes the `CHANGELOG.md` entries and `__version__` (PUB-4, PUB-6, PUB-7) |
 | Release workflow | `.github/workflows/release.yml`, push to `main`, `workflow_dispatch` with the input `dry-run`; job `plan` with `contents: read`, job `tag` in the environment `release` |
-| Release commit | `chore(release): <generator> <version>, ...`, by `createCommitOnBranch`; files from the artifact `release` of the job `plan` (PUB-7, PUB-8) |
+| Release pull request | `chore/release` into `main`, opened by `kadet-hub-bot`, auto-merge by squash; files from the artifact `release` of the job `plan` (PUB-7, PUB-8) |
 | Secrets | `APP_CLIENT_ID`, `APP_PRIVATE_KEY` (GitHub App `kadet-hub-bot`) in the environment `release`, deployment branch `main` only |
 | Ruleset, environment | `tag creation` with the App as bypass actor and the environment `release`, declared in the organisation's Terraform configuration |
+| App permissions | `kadet-hub-bot`: contents and pull requests write on this repository |
 | Index | latest release `index-<serial>` of kadet-hub/registry: `index.json`, `index.json.sigstore.json` |

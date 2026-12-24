@@ -22,8 +22,8 @@ A weekly workflow compares every `sources.yaml` entry with the latest
 upstream release. The groups whose schemas regenerate mechanically and pass
 `./check` go into a pull request, the rest into an issue; one generator can
 have both. The pull request is a proposal: the reviewer still checks the generator's
-defaults and code against the new release, and sets the generator version
-and CHANGELOG entry before merging.
+defaults and code against the new release, and sets the type in its title
+to the release it needs before merging (UPD-14).
 
 ## Detection
 
@@ -392,7 +392,10 @@ neat-bot again afterwards.
   unmerged branch, and the registry's Renovate would propose that tag as
   an entry bump. The `release` workflow creates the release tags with the
   key of a second App, `kadet-hub-bot`, which only its job `tag` reads
-  (PUB-5 in [published.md](published.md)). The `release
+  (PUB-5 in [published.md](published.md)). The same job pushes the branch
+  `chore/release` and opens the release pull request from it (PUB-7),
+  which needs the approval and the `check` of the `main` ruleset like any
+  other. The `release
   tags` ruleset, which blocks updating and deleting `*-v*` tags with no
   bypass, stays as it is, and so does the `main` ruleset.
 
@@ -415,6 +418,7 @@ neat-bot again afterwards.
 | Requirement | Deviation |
 |---|---|
 | UPD-7 | The `renovate/` clause, added in #185, fails its Test on 2026-11-07. The repository has no `renovate branches` ruleset, and the exclude list of `branches` lacks `refs/heads/renovate/**/*`, so Renovate cannot push to `renovate/`. The rulesets come from the organization's Terraform config. |
+| UPD-7 | On 2026-12-24 the exclude list of `branches` also holds `refs/heads/fix/**/*`, `feat/**/*`, `chore/**/*` and `docs/**/*`, so everyone with write access creates, updates and deletes branches there. The `release` workflow's branch `chore/release` relies on that (PUB-7). |
 
 ## Open questions
 

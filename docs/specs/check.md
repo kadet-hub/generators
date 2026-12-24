@@ -132,7 +132,8 @@ signatures with `freshclam`, or warns and scans with the shipped database.
   The `release` workflow writes the headings and `__version__` (PUB-7). A
   version typed in a pull request would be tagged as it stands (PUB-4), in
   place of the one the titles give. The text under a heading may change,
-  and a new generator brings its first heading. A push to `main` is not
+  and a new generator brings its first heading. The pull request of the
+  `release` workflow is checked by CHK-16 instead. A push to `main` is not
   checked. The step runs last, so that it does not hide the results of the
   other checks.
 
@@ -145,6 +146,23 @@ signatures with `freshclam`, or warns and scans with the shipped database.
     `tools/test_release.py` (`PullRequest`)
   - Since: #283; the title and typed versions in place of a required
     version: this change
+
+- CHK-16: A pull request opened by the App `kadet-hub-bot` MUST fail the
+  `check` workflow unless it changes exactly the files, with exactly the
+  content, that `tools/release.py` computes for its base.
+
+  This pull request merges without a person: `neat-bot` approves it and
+  auto-merge lands it (PUB-7 in [published.md](published.md)). The check
+  makes its content a function of `main`. Anything else on the branch
+  `chore/release`, which everyone with write access can push to, fails.
+  So does a pull request that is behind `main`, because the check computes
+  the versions for the newest commit of `main`. The step tells the pull
+  request by its author `kadet-hub-bot[bot]`, a login that only the App's
+  token gets.
+
+  - Test: `.github/workflows/check.yml`, step for CHK-12; the script:
+    `tools/test_release.py` (`PullRequest`)
+  - Since: this change
 
 - CHK-13: Once a week the `check` workflow MUST check every generator on
   `main`.
@@ -242,7 +260,9 @@ signatures with `freshclam`, or warns and scans with the shipped database.
   own token when a pull request is opened, reopened or marked ready. It
   skips drafts, pull requests opened by bots, and pull requests from forks,
   whose token is read-only; on a fork the reviewer is requested by hand after
-  a look at it.
+  a look at it. The `release` workflow requests `neat-bot` for its own pull
+  request with the App's token, and again after every update of the
+  branch, because a push dismisses the approval (PUB-7).
 
   `neat-bot` has write access, so its approval counts as the one approval
   the `main` ruleset requires, and a pull request can merge without an
@@ -254,7 +274,8 @@ signatures with `freshclam`, or warns and scans with the shipped database.
     `gh api repos/kadet-hub/generators/collaborators/neat-bot/permission`
     reports `write`; `gh pr view 267 --json reviews` lists `neat-bot` as the
     only approval
-  - Since: #105 (CODEOWNERS), #108 (workflow), #277 (write access)
+  - Since: #105 (CODEOWNERS), #108 (workflow), #277 (write access); the
+    release pull request: this change
 
 ## Schema licences
 
