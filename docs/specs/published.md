@@ -149,7 +149,8 @@ in `check/release.py` of recipes#278. These alternatives were not taken:
   to date with `main`, and a push to the branch dismisses the approval, so
   the job requests `neat-bot` again each time. A run whose commit is no
   longer the newest of `main` leaves the pull request to the run of the
-  newer push.
+  newer push. The versions therefore wait while other pull requests merge
+  faster than `check` and the review of the release pull request take.
 
   The merge is a push to `main`. In its run the generators of the pull
   request have a heading without a tag and no change after it. The run
