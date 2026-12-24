@@ -86,8 +86,12 @@ The pin stays with the registry's Renovate.
   generator. That generator gets no tag, the others get theirs.
 
   The tag goes on the pushed commit, not on the commit that added the
-  heading. Between the two, CHK-12 lets only `README.md` and `tests/` of
-  the generator change, so both hold the same code. The tags are
+  heading. Between the two, CHK-12 lets a pull request change only
+  `README.md` and `tests/` of the generator, so both hold the same code.
+  CHK-12 compares with the tip of `main`, and the ruleset of `main` takes
+  a change only as a pull request whose branch holds that tip. A pull
+  request that an administrator merges past a failed `check` is not held
+  to this. The tags are
   lightweight. The registry resolves either kind to its commit.
 
   A run creates only tags that do not exist, so the next push or a dispatch
