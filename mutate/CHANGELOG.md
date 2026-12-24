@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.3
+
+- A `merge_lists` name under which the `merge` has no list now fails the compile. Before, a mistyped name such as `container: name` left the list to the plain merge, which replaced the containers of the document with those of the patch, so a patch that should add a sidecar removed the other containers.
+- A plain scalar in base 60 such as `22:30` is read as a string. Before, it was read as the number 1350 and written back as that, in every document of a file a mutation touched. Such a value is now written back in quotes.
+
+Output is unchanged for inventories and rendered files without these cases.
+
 ## 0.2.2
 
 Ships the Kubernetes 1.37.3 schemas of the fixture kinds instead of 1.37.2. kubernetes-json-schema has the same files for both releases, so validation and output are unchanged.
