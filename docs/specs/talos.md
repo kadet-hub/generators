@@ -222,7 +222,7 @@ endpoint moves, but leave the cluster on the old URL for good.
   because Talos reads both keys itself.
 
   - Test: `talos/tests/test_multidoc.py::test_disk_selector_wins_over_disk`
-  - Since: this change
+  - Since: #293
 
 ## Base and node
 
@@ -235,7 +235,7 @@ endpoint moves, but leave the cluster on the old URL for good.
   value replaces as before, and so does null where `base` has no map.
 
   - Test: `talos/tests/test_multidoc.py::test_null_keeps_the_base_map`
-  - Since: this change
+  - Since: #293
 
 - TAL-12: The compile MUST fail, naming the node and both values, when
   `machine.type` is set and differs from the node's `type`.
@@ -245,7 +245,7 @@ endpoint moves, but leave the cluster on the old URL for good.
   without `type` therefore rendered a worker.
 
   - Test: `talos/tests/test_multidoc.py::test_machine_type_must_match_the_node_type`
-  - Since: this change
+  - Since: #293
 
 ## Certificates
 
@@ -257,7 +257,7 @@ endpoint moves, but leave the cluster on the old URL for good.
   encoded, where the document takes PEM.
 
   - Test: `talos/tests/test_multidoc.py::test_wrapped_base64_is_decoded`
-  - Since: this change
+  - Since: #293
 
 ## Implementation inventory
 
