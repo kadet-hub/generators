@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.3
+
+- fix(cilium, linkerd, calico, kubernetes, flux, docker): a string or mapping where a list belongs fails the compile (#294)
+
 ## 2.0.2
 
 Two entries of `dockerfiles` that render the same file now fail the compile and name both keys. Before, `api: {component: web}` next to `web` wrote one `web/Dockerfile`, the later entry's.
