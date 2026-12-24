@@ -77,10 +77,10 @@ A Permission references the User emitted from its entry by `userReference`, beca
 
 | Key | Default | Result |
 |---|---|---|
-| `name` | entry key | `metadata.name` |
+| `name` | entry key | `metadata.name`; two entries of `secrets`, or two of `configs`, with one name in one namespace fail the compile |
 | `data.<key>` | | one of `value`, `template` (Jinja2 file, context from `values`) or `file`; an entry with none of them fails the compile; `b64_encode: true` base64-encodes the value |
 | `string_data.<key>` | | Secrets only: same sources as `data`, emitted as `stringData` |
-| `directory` | | every file in the directory, sorted by name; Secrets base64-encode them |
+| `directory` | | every file in the directory, sorted by name; Secrets base64-encode them. A path that is not a directory fails the compile |
 | `type` | `Opaque` | Secrets only |
 | `versioned` | `false` | appends an 8 character content hash to `metadata.name`; the output key keeps the plain name |
 

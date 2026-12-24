@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+A bucket key without a value keeps its default. Before, `versioning:` with nothing after it rendered `null`, which Terraform reads as not set, so the provider's default applied in place of `true`. An empty `kms.create_key:` rendered no KMS key for the bucket. `noncurrent_expiration_days` and `abort_multipart_days` still read `null` as "no rule".
+
+Output is unchanged for inventories without empty bucket keys.
+
 ## 0.2.0
 
 An unknown inventory key logs a warning that names it and where it is. Before, it was ignored without a message and the default applied. Rendered output is unchanged.

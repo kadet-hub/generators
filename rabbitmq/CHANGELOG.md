@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.5
+
+- Two entries of `secrets`, or two of `configs`, that render the same name in the same namespace now fail the compile and name both keys. Before, `secrets: {app: ..., other: {name: app, ...}}` rendered one Secret with the second entry's data only.
+- A Secret or ConfigMap whose `directory` is not a directory fails the compile. Before, a mistyped path rendered the object without data.
+
+Output is unchanged for inventories without these cases.
+
 ## 1.1.4
 
 A `data` or `string_data` entry without `value`, `template` or `file` now fails the compile. Before, it took the value of the entry above it, so `username: {vaule: app}` below a `password` rendered the password as the username. Two users of `rabbitmq_resources` in one namespace whose `permissions` share a name also fail; before, only the last user's Permission was rendered. In different namespaces both Permissions are now rendered. An entry of `rabbitmq_resources` that renders the same Permission, User or Vhost as an entry of the top-level `permission`, `user` or `vhost` section fails too; before, it replaced that entry's output file. Output is unchanged for inventories without such entries.
