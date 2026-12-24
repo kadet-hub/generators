@@ -743,7 +743,7 @@ because the inventory can already share these parts.
   the groups `a`, `d`, `m`, `i`, `n` and `s`.
 
   - Test: `kubernetes/tests/test_components.py::test_rbac_subject_lists_must_not_be_strings`
-  - Since: this change
+  - Since: #294
 
 ## Chainsaw tests
 

@@ -20,7 +20,7 @@ ports 8, 0, 8 and 0. It compiled without a warning.
   rule's `ports` is a string.
 
   - Test: `calico/tests/test_rules.py::test_ports_must_not_be_a_string`
-  - Since: this change
+  - Since: #294
 
 ## Open questions
 

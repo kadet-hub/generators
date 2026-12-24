@@ -66,7 +66,7 @@ rendered and the stored object.
   one-letter names.
 
   - Test: `flux/tests/test_defaults.py::test_depends_on_must_be_a_list`
-  - Since: this change
+  - Since: #294
 
 ## Implementation inventory
 

@@ -24,7 +24,7 @@ rendered the ports 4, 4 and 3. Both compiled without a warning.
   `allow_dns: true` still allows every name.
 
   - Test: `cilium/tests/test_policies.py::test_lists_must_not_be_strings`
-  - Since: this change
+  - Since: #294
 
 ## Open questions
 

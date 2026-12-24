@@ -251,7 +251,7 @@ gets is dropped without a message. The rejected options are in
   `RUN a`, `RUN k` and `RUN e`.
 
   - Test: `docker/tests/test_compose.py::test_dockerfile_lists_must_not_be_strings`
-  - Since: this change
+  - Since: #294
 
 ## Verification
 

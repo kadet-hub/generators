@@ -22,7 +22,7 @@ without a warning.
   `identity_refs` or `networks` is a string.
 
   - Test: `linkerd/tests/test_authentications.py::test_lists_must_not_be_strings`
-  - Since: this change
+  - Since: #294
 
 ## Open questions
 
