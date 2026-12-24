@@ -463,7 +463,9 @@ class SharedConfig:
         import os
 
         stringdata = inv.parameters.get("use_tesoro", False)
-        if directory and os.path.isdir(directory):
+        if directory:
+            if not os.path.isdir(directory):  # K8S-44
+                raise ValueError(f"{self.kwargs.name}: directory {directory!r} is not a directory")
             # Sorted: filesystem enumeration order varies by machine and
             # feeds the versioning() content hash.
             for filename in sorted(os.listdir(directory)):
@@ -567,11 +569,14 @@ class Container(BaseObj):
                 return name
         raise ValueError(f"Unable to find key {key} in your configs definitions")
 
-    def get_detailed_name(self, refs_container, value: dict, ref_type: str) -> str:
+    def get_detailed_name(self, objects: str, value: dict, ref_type: str) -> str:
+        # K8S-45: a reference without a name means an object of the component, from a sidecar too.
+        name, component = self.kwargs.get("owner") or (self.kwargs.name, self.kwargs.container)
+        refs_container = component.get(objects, {})
         if len(refs_container.keys()) == 1:
-            return cast("str", self.kwargs.name)
+            return cast("str", name)
         config_name = self.find_key_in_config(value[ref_type]["key"], refs_container)
-        return f"{self.kwargs.name}-{config_name}"
+        return f"{name}-{config_name}"
 
     def process_envs(self, container):
         namespace = self.kwargs.get("namespace") or get_namespace(default="default")
@@ -586,7 +591,7 @@ class Container(BaseObj):
                         if "name" in ref:
                             ref["name"] = _versioned_name(section, ref["name"], namespace)
                         else:  # an object of the component itself, see add_volumes_for_objects
-                            ref["name"] = self.get_detailed_name(container.get(objects, {}), value, ref_type)
+                            ref["name"] = self.get_detailed_name(objects, value, ref_type)
                 self.root.env += [{"name": name, "valueFrom": value}]
             elif value is not None:
                 self.root.env += [{"name": name, "value": to_text(value)}]
@@ -602,12 +607,8 @@ class Container(BaseObj):
                 if ref_name:
                     ref_name = _versioned_name(section, ref_name, namespace)
                 else:
-                    refs_container = (
-                        container.get("secrets", {})
-                        if ref_type == "secretRef"
-                        else container.get("config_maps", {})
-                    )
-                    ref_name = self.get_detailed_name(refs_container, ref, ref_type)
+                    objects = "secrets" if ref_type == "secretRef" else "config_maps"
+                    ref_name = self.get_detailed_name(objects, ref, ref_type)
 
                 entry = {"name": ref_name}
                 if ref[ref_type].get("optional") is not None:
@@ -854,15 +855,15 @@ class Workload(WorkloadCommon):
         container.root.name = workload_name
         additional_containers = []
         additional_containers = [
-            Container(name=name, container=component, namespace=pod_namespace)
-            for name, component in component.get("additional_containers", {}).items()
+            Container(name=sidecar, container=spec, namespace=pod_namespace, owner=(name, component))
+            for sidecar, spec in component.get("additional_containers", {}).items()
         ]
         workload.add_containers([container])
         workload.add_containers(additional_containers)
         init_containers = []
         init_containers = [
-            Container(name=name, container=component, namespace=pod_namespace, init=True)
-            for name, component in component.get("init_containers", {}).items()
+            Container(name=init, container=spec, namespace=pod_namespace, init=True, owner=(name, component))
+            for init, spec in component.get("init_containers", {}).items()
         ]
 
         workload.add_init_containers(init_containers)

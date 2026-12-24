@@ -776,6 +776,74 @@ def resources(settings):
         utils.inventory = previous
 
 
+def test_gateway_services_keep_the_gateways_own_names():  # K8S-41
+    gateway = lambda **own: {"gateways": {"public": {"services": {"web": gateway_service()}, **own}}}
+    for section, name in (("listeners", "http"), ("listeners", "https-web"), ("routes", "http-web-redirect"), ("routes", "https-web-route")):
+        message = route_error(gateway(**{section: {name: {"port_number": 8080, "protocol": "HTTP"}}}))
+        assert message == f"gateway 'public': its services need the name {name!r} in {section}, which the gateway already uses", message
+    # an HTTP listener on port 80 takes the redirects under its own name
+    out = routes(gateway(listeners={"plain": {"port_number": 80, "protocol": "HTTP"}}))
+    assert [listener["name"] for listener in out["cloud/public-gateway"]["spec"]["listeners"]] == ["plain", "https-web"]
+    assert out["cloud/http-web-redirect-gw-routes"]["spec"]["parentRefs"][0]["sectionName"] == "plain"
+
+
+def test_gateway_service_backend_namespace():  # K8S-42
+    backend = lambda **keys: {"gateways": {"public": {"services": {"web": gateway_service(backend={"name": "api", "port": 80, **keys})}}}}
+    [ref] = routes(backend(namespace="other"))["cloud/https-web-route-gw-routes"]["spec"]["rules"][0]["backendRefs"]
+    assert ref["namespace"] == "other"
+    [ref] = routes(backend())["cloud/https-web-route-gw-routes"]["spec"]["rules"][0]["backendRefs"]
+    assert "namespace" not in ref
+
+
+def test_service_port_name_in_two_containers_fails():  # K8S-43
+    side = lambda **port: {"side": {"image": "x/side:1.0", "ports": {"http": port}}}
+    for main, sidecar in (({"service_port": 80}, {"service_port": 9090}), ({"service_port": 80}, {"container_port": 9090}), ({"container_port": 80}, {"service_port": 9090})):
+        try:
+            out = services(component(ports={"http": main}, service={}, additional_containers=side(**sidecar)))
+        except ValueError as e:
+            assert str(e) == "service 'web': port 'http' of additional container 'side' is in another container too; a Service port needs a name of its own"
+        else:
+            raise AssertionError(f"no ValueError: {out}")
+    # neither is a Service port, so the name is free
+    comp = component(ports={"http": {"container_port": 80}, "web": {"service_port": 80}}, service={}, additional_containers=side(container_port=9090))
+    [service] = services(comp)
+    assert [port["name"] for port in service["spec"]["ports"]] == ["web"]
+
+
+def test_directory_must_exist():  # K8S-44
+    with tempfile.TemporaryDirectory() as directory:
+        missing = f"{directory}/typo"
+        for section in ("configs", "secrets"):
+            try:
+                out = resources({section: {"app": {"directory": missing}}})
+            except ValueError as e:
+                assert str(e) == f"app: directory {missing!r} is not a directory"
+            else:
+                raise AssertionError(f"no ValueError: {out}")
+        # an empty directory is an empty object, as before
+        [config] = resources({"configs": {"app": {"directory": directory}}}).values()
+        assert "data" not in config
+
+
+def test_sidecar_references_mean_the_components_objects():  # K8S-45
+    refs = lambda: {
+        "env": {"K": {"configMapKeyRef": {"key": "k"}}, "S": {"secretKeyRef": {"key": "s"}}},
+        "env_from": {"s": [{"secretRef": {}}]},
+    }
+    comp = component(
+        config_maps={"config": {"data": {"k": {"value": "1"}}}, "other": {"data": {"o": {"value": "2"}}}},
+        secrets={"only": {"string_data": {"s": {"value": "3"}}}},
+        additional_containers={"side": {"image": "x/side:1.0", "config_maps": {"config": {"mount": "/etc/side"}}, **refs()}},
+        init_containers={"init": {"image": "x/init:1.0", **refs()}},
+    )
+    spec = Workload(name="web", component=comp).root.spec.template.spec
+    for container in (spec.containers.to_list()[1], spec.initContainers.to_list()[0]):
+        env = {e["name"]: e["valueFrom"] for e in container["env"]}
+        assert env["K"]["configMapKeyRef"]["name"] == "web-config", container
+        assert env["S"]["secretKeyRef"]["name"] == "web", container
+        assert container["envFrom"] == [{"secretRef": {"name": "web"}}], container
+
+
 def test_namespaces_in_own_directory():  # K8S-15
     labels = {"labels": {"pod-security.kubernetes.io/enforce": "restricted"}}
     moved = resources({"namespaces": {"payments": labels}, "namespaces_in_own_directory": True})

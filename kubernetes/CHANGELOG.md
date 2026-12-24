@@ -1,8 +1,20 @@
 # Changelog
 
-## 2.0.2
+## 2.0.4
 
 `subjects`, `service_accounts`, `groups` or `users` of an `rbac` entry that is not a list, such as a string or a mapping, now fails the compile. Before, the string was read character by character, so `groups: admins` bound the role to the groups `a`, `d`, `m`, `i`, `n` and `s`. Output is unchanged for inventories that write lists.
+
+## 2.0.3
+
+Five cases that rendered something else than the inventory says now render it or fail the compile.
+
+- A Gateway `services` entry no longer replaces a listener or route of the same name that the Gateway defines itself. The compile fails and names the Gateway and the name: `http` for the redirect listener when the Gateway has no HTTP listener on port 80, `https-<svc>`, `http-<svc>-redirect` and `https-<svc>-route`. Before, a listener `http` on port 8080 became port 80.
+- `backend.namespace` of a `services` entry renders on the route's backend reference. Before, it was dropped, and the route pointed at a Service in its own namespace.
+- A port name that two containers of a component use fails the compile when one of the two ports has a `service_port`. Before, the additional container's port replaced the main container's Service port.
+- A ConfigMap or Secret whose `directory` is not a directory fails the compile. Before, it rendered without data.
+- A `secretKeyRef`, `configMapKeyRef`, `secretRef` or `configMapRef` without `name` in `additional_containers` and `init_containers` names the component's Secret or ConfigMap. Before, the compile failed with "Unable to find key", or the reference took the container's name.
+
+Output is unchanged for inventories without these cases.
 
 ## 2.0.1
 
