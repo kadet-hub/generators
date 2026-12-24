@@ -82,8 +82,8 @@ The pin stays with the registry's Renovate.
   newest `CHANGELOG.md` version has no tag of that name.
 
   The newest version is the first `## ` heading, as in PUB-1, and has the
-  form `X.Y.Z`. With any other heading the run fails, names the generator
-  and creates no tag.
+  form `X.Y.Z`. With any other heading the run fails and names the
+  generator. That generator gets no tag, the others get theirs.
 
   The tag goes on the pushed commit, not on the commit that added the
   heading. Between the two, CHK-12 lets only `README.md` and `tests/` of
@@ -91,7 +91,11 @@ The pin stays with the registry's Renovate.
   lightweight. The registry resolves either kind to its commit.
 
   A run creates only tags that do not exist, so the next push or a dispatch
-  of the workflow creates what a failed run left out. A version that was
+  of the workflow creates what a failed run left out. The `tag` job skips
+  a tag that exists by the time it gets there, so re-running it after a
+  failure creates the rest. A dispatch plans only on `main`. On another
+  ref the run does nothing, and the `release` environment admits no other
+  branch either. A version that was
   replaced before a run tagged it gets no tag. Re-running the run of an
   older commit can still tag the version that was the newest there. The
   registry's Renovate proposes only the highest version, so such a tag is
