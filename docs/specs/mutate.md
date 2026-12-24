@@ -55,11 +55,14 @@ post-render stage was considered; the sandbox image carries no
 
   The loader reads a plain `=` as a string, as the registry gate's CRD
   loader does; charts that ship Prometheus Operator CRDs list `=` among
-  matcher types. Empty documents are dropped. A file that does not parse
+  matcher types. It reads a plain base-60 scalar such as `22:30` as a
+  string. YAML 1.1 makes it the number 1350, YAML 1.2 dropped these
+  numbers, and go-yaml, which Helm and Kubernetes read manifests with,
+  does not support them. Empty documents are dropped. A file that does not parse
   fails the compile, naming the file.
 
-  - Test: `mutate/tests/test_mutations.py::test_reads_yaml_files_only`, `::test_equals_sign_is_a_string`
-  - Since: #91
+  - Test: `mutate/tests/test_mutations.py::test_reads_yaml_files_only`, `::test_equals_sign_is_a_string`, `::test_base_60_numbers_stay_strings`
+  - Since: #91; base-60 scalars: this change
 
 - MUT-2: `mutate` MUST return a file under its relative path, and only when
   a mutation changed, deleted or moved a document in it or moved one into
@@ -183,8 +186,14 @@ not load Kadet module: mutate`.
   document list, fail the compile. Document items without the key field
   are kept as they are. Removing an item takes a `json6902` `remove`.
 
-  - Test: `mutate/tests/test_mutations.py::test_merge_lists_by_key`
-  - Since: #91
+  A `merge_lists` name that meets no list of the merge in the matched
+  documents fails the compile, as an `images` key without a container
+  does. Before 0.2.3 a mistyped name such as `container` left the list to
+  the plain merge, which replaced the document's containers with those of
+  the patch.
+
+  - Test: `mutate/tests/test_mutations.py::test_merge_lists_by_key`, `::test_merge_lists_names_must_meet_a_list`
+  - Since: #91; unused names: this change
 
 - MUT-12: `json6902` MUST apply its list of JSON Patch (RFC 6902)
   operations in order: `add`, `remove`, `replace`, `move`, `copy` and
