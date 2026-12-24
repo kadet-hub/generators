@@ -282,6 +282,13 @@ class LinkerdHttpRoute(k8s.Base):
             self.root.spec = config.get("spec")
 
 
+def _list(value: Any, where: str) -> Any:
+    """A string where a list belongs would be read letter by letter (LNK-1)."""
+    if isinstance(value, str):
+        raise ValueError(f"linkerd: {where} takes a list, not the string '{value}'")
+    return value
+
+
 class LinkerdMeshTLSAuthentication(k8s.Base):
     _FLAT_KEY_MAP = {
         "identities": "identities",
@@ -315,7 +322,7 @@ class LinkerdMeshTLSAuthentication(k8s.Base):
         if config.get("identity_refs") is not None:
             self.root.spec.identityRefs = [
                 {"kind": "ServiceAccount", "name": ref} if isinstance(ref, str) else ref
-                for ref in config.get("identity_refs")
+                for ref in _list(config.get("identity_refs"), f"identity_refs of {self.kwargs.name}")
             ]
 
 
@@ -347,7 +354,7 @@ class LinkerdNetworkAuthentication(k8s.Base):
         if config.get("networks") is not None:
             self.root.spec.networks = [
                 {"cidr": network} if isinstance(network, str) else network
-                for network in config.get("networks")
+                for network in _list(config.get("networks"), f"networks of {self.kwargs.name}")
             ]
 
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2
+
+`depends_on` written as a string in place of a list now fails the compile. Before, the string was read character by character, so `depends_on: infrastructure` rendered 14 dependencies with one-letter names. Output is unchanged for inventories that write a list.
+
 ## 1.1.1
 
 Built for Flux 2.10.1, which pins source-controller 1.10.2, kustomize-controller 1.10.2 and helm-controller 1.7.2. The CRDs of the three controllers are unchanged from 1.10.1, 1.10.1 and 1.7.1, so the shipped schemas and rendered output are unchanged. The upstream files the README cites are identical at the new tags, and their links move to them.

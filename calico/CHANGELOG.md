@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.6
+
+A rule's `ports` written as a string in place of a list now fails the compile. Before, the string was read character by character, so `ports: "8080"` rendered the ports 8, 0, 8 and 0. Output is unchanged for inventories that write lists.
+
 ## 1.1.5
 
 Built for Calico 3.33.1 (Tigera operator 1.44.1). The Installation schema changes only the description of `flexVolumePath`. The BGPPeer schema has a rewritten `peerIP` rule. The NetworkPolicy and GlobalNetworkPolicy schemas limit `serviceAccounts.names` items to 253 characters in the DNS-1123 subdomain pattern and `serviceAccounts.selector` to 1024 characters. The upstream files the README and code cite are identical at v1.44.1, except `core_controller.go`, where only the `FlexVolumePath` defaults changed, and their links move to that tag. The ImageSet fixture and the README example use the image digests of v3.33.1. Rendered output is unchanged.

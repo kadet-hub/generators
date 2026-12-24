@@ -137,6 +137,8 @@ def _flat(section: str, key: str, value: Any) -> Any:
     if key == "secret_ref":
         return _ref(value)
     if key == "depends_on":
+        if isinstance(value, str):  # would be read letter by letter (FLX-3)
+            raise ValueError(f"flux {section}: depends_on takes a list, not the string '{value}'")
         return [_ref(v) for v in value]
     if key == "ref" and isinstance(value, str):
         return {REF_SHORTHAND[section]: value}

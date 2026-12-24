@@ -19,6 +19,7 @@ from ..generators import (
     generate_gateway,
     generate_resource_manifests,
 )
+from ..manifests import rbac_manifests
 from ..storage import PersistentVolumeClaim
 from ..webhooks import APIService, MutatingWebhookConfiguration, ValidatingWebhookConfiguration, _webhooks
 from ..workloads import CronJob
@@ -1225,3 +1226,15 @@ def test_known_keys_do_not_warn():  # K8S-39: the component keys of the README
     messages, out = unknown_keys({"web": web, "db": db, "report": report})
     assert messages == []
     assert {"demo/web-deploy", "demo/db-sts", "demo/report-cj"} <= set(out)
+
+
+def test_rbac_subject_lists_must_not_be_strings():
+    for key in ("service_accounts", "groups", "users"):
+        try:
+            list(rbac_manifests("ops", {"cluster_role": "view", "cluster_wide": True, key: "admins"}))
+        except ValueError as e:
+            assert f"rbac.ops: {key} takes a list" in str(e), e
+        else:
+            raise AssertionError(f"no ValueError for {key}")
+    [(_, binding)] = rbac_manifests("ops", {"cluster_role": "view", "cluster_wide": True, "groups": ["admins"]})
+    assert [s["name"] for s in binding.root.to_dict()["subjects"]] == ["admins"]

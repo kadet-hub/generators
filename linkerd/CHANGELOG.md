@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.8
+
+`identity_refs` of a MeshTLSAuthentication or `networks` of a NetworkAuthentication written as a string in place of a list now fails the compile. Before, the string was read character by character, so `identity_refs: web` trusted the ServiceAccounts `w`, `e` and `b`. Output is unchanged for inventories that write lists.
+
 ## 1.0.7
 
 Built for Linkerd `edge-26.12.4`. The `linkerd-crds` chart and the policy controller files the README cites are unchanged since `edge-26.12.1`, so the shipped schemas and the rendered output stay the same. The README links move to `edge-26.12.4`. This build covers `edge-26.12.2` and `edge-26.12.3` too.

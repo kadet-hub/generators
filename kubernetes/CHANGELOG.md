@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.2
+
+`service_accounts`, `groups` or `users` of an `rbac` entry written as a string in place of a list now fails the compile. Before, the string was read character by character, so `groups: admins` bound the role to the groups `a`, `d`, `m`, `i`, `n` and `s`. Output is unchanged for inventories that write lists.
+
 ## 2.0.1
 
 - Removes the merge of a component's `globals.<type>`. It never reached the component and the README does not list it.

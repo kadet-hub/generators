@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.1
+
+`packages`, `copy`, `run`, `volumes` or `expose` of a Dockerfile written as a string in place of a list now fails the compile. Before, the string was read character by character, so `run: make` rendered `RUN m`, `RUN a`, `RUN k` and `RUN e`. Output is unchanged for inventories that write lists.
+
 ## 2.0.0
 
 Breaking for `compose.yml`: `null` and booleans render as in the kubernetes generator 2.0.0, so a component gets the same values on the cluster and on the Docker host.
