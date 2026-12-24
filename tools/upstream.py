@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 API = "https://api.github.com/"
 REPO = API + "repos/{owner}/{repo}/"  # gh fills in the repository of ROOT
 BRANCH = "upstream/batch"  # UPD-3: one pull request per run
-PR_TITLE = "feat(upstream): update schemas to the latest upstream releases"
+PR_TITLE = "fix(upstream): update schemas to the latest upstream releases"  # UPD-14: a patch release, the reviewer raises the type
 GITHUB = re.compile(r"https://github\.com/([^/]+/[^/]+)/(tree|blob)/([^/]+)/(.+)")
 TERRAFORM = re.compile(r"https://registry\.terraform\.io/providers/([^/]+/[^/]+)/([^/]+)")
 ANNOTATIONS = ("$id", "$schema", "title", "description")
@@ -345,7 +345,8 @@ def issue_title(gen, updates):
 
 
 def pr_title(gen, updates):
-    return f"feat({gen}): update schemas to {subject(updates)}"
+    # UPD-14: fix, as PR_TITLE; GitHub may take the title of a pull request's only commit for the squash commit
+    return f"fix({gen}): update schemas to {subject(updates)}"
 
 
 def body(updates, tail, pr):
@@ -354,7 +355,7 @@ def body(updates, tail, pr):
     for u in updates:
         lines.append(f"| `{u['group']}` | {u['software']} | {label(u, 'old')} | {label(u, 'new')} |" + ("" if pr else f" {u['cause'] or 'regenerates'} |"))
     if pr:
-        lines += ["", "Opened by the upstream workflow. Before merging, check the generator's defaults and code against the new release, and set the generator version and CHANGELOG entry."]
+        lines += ["", "Opened by the upstream workflow. Before merging, check the generator's defaults and code against the new release, and set the type in this pull request's title to the release it needs: fix for a patch, feat for a minor, ! for a major version (UPD-14)."]
     if tail:
         lines += ["", "Tail of `./check`:", "", "```", tail, "```"]
     return "\n".join(lines) + "\n"

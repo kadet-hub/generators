@@ -10,6 +10,7 @@ on:
 permissions:
   contents: read
   actions: read # UPD-6: the deployment branch policies of the environments
+  pull-requests: read # CHK-12: the pull request's title when the step runs
 
 concurrency: # CHK-11
   group: check-${{ github.event.pull_request.number || github.run_id }}
@@ -104,6 +105,14 @@ jobs:
         run: |
           docker compose version
           docker compose -f docker/tests/golden/compose.yml config --quiet
-      - name: Changed generators have a new version (CHK-12)
+      - name: Title and typed versions, or the release pull request (CHK-12, CHK-16)
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
-        run: tools/new-version HEAD^1
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          # the event holds the title of the time it was sent, a re-run needs the current one
+          title=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq .title)
+          TITLE=$title tools/release.py --pr HEAD^1

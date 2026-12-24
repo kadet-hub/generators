@@ -22,8 +22,8 @@ A weekly workflow compares every `sources.yaml` entry with the latest
 upstream release. The groups whose schemas regenerate mechanically and pass
 `./check` go into a pull request, the rest into an issue; one generator can
 have both. The pull request is a proposal: the reviewer still checks the generator's
-defaults and code against the new release, and sets the generator version
-and CHANGELOG entry before merging.
+defaults and code against the new release, and sets the type in its title
+to the release it needs before merging (UPD-14).
 
 ## Detection
 
@@ -288,18 +288,25 @@ neat-bot again afterwards.
   - Test: the generator's unit test for the rejected section
   - Since: #233
 
-- UPD-14: Before the merge, the maintainer MUST set the generator's
-  version and add its CHANGELOG entry (QA-1 of the registry's gate spec).
+- UPD-14: Before the merge, the maintainer MUST set the type in the pull
+  request's title to the release the update needs.
 
-  A change only to schemas, README or fixtures is a patch release. A new
-  inventory key is a minor release. UPD-13 requires a major release. The
-  entry names the schema changes per kind, the README changes, and whether
-  rendered output changes for inventories that do not use the change.
+  The `release` workflow derives the version of every generator in the
+  pull request from that title (PUB-6 in [published.md](published.md)). The
+  workflow opens it as `fix(upstream)` and adds its commits as
+  `fix(<generator>): update schemas to ...`, a patch release, which fits a
+  change only to schemas, README or fixtures. The commits carry the type
+  too, because GitHub proposes the title of a pull request's only commit
+  for the squash commit (CHK-12). A new inventory key is
+  `feat`, a minor release. UPD-13 requires `!`, a major release. A
+  generator that needs a higher release than the rest of the batch moves
+  to a pull request of its own. The pull request's description names the
+  schema changes per kind, the README changes, and whether rendered output
+  changes for inventories that do not use the change.
 
-  - Test: the `check` workflow fails the pull request without the entry
-    (CHK-12), and the registry gate (QA-1) the tag; manual: `__version__`
-    in `<generator>/__init__.py` equals the new heading
-  - Since: #233
+  - Test: `tools/test_upstream.py` for the title the workflow opens with;
+    manual: the title of the merged commit on `main`
+  - Since: #233; the title in place of a typed version: #301
 
 ## Credentials
 
@@ -388,7 +395,10 @@ neat-bot again afterwards.
   unmerged branch, and the registry's Renovate would propose that tag as
   an entry bump. The `release` workflow creates the release tags with the
   key of a second App, `kadet-hub-bot`, which only its job `tag` reads
-  (PUB-5 in [published.md](published.md)). The `release
+  (PUB-5 in [published.md](published.md)). The same job pushes the branch
+  `chore/release` and opens the release pull request from it (PUB-7),
+  which needs the approval and the `check` of the `main` ruleset like any
+  other. The `release
   tags` ruleset, which blocks updating and deleting `*-v*` tags with no
   bypass, stays as it is, and so does the `main` ruleset.
 
@@ -411,6 +421,7 @@ neat-bot again afterwards.
 | Requirement | Deviation |
 |---|---|
 | UPD-7 | The `renovate/` clause, added in #185, fails its Test on 2026-11-07. The repository has no `renovate branches` ruleset, and the exclude list of `branches` lacks `refs/heads/renovate/**/*`, so Renovate cannot push to `renovate/`. The rulesets come from the organization's Terraform config. |
+| UPD-7 | On 2026-12-24 the exclude list of `branches` also holds `refs/heads/fix/**/*`, `feat/**/*`, `chore/**/*` and `docs/**/*`, so everyone with write access creates, updates and deletes branches there. The `release` workflow's branch `chore/release` relies on that (PUB-7). |
 
 ## Open questions
 

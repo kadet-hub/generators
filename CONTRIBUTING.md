@@ -30,20 +30,23 @@ recent example.
 
 A change to the code or the rendered output also
 
-- adds a heading `## <version>` for the new version, without a date (PUB-1
-  in [docs/specs/published.md](docs/specs/published.md)), at the top of the
-  generator's `CHANGELOG.md`, which the registry gate requires for every
-  release. The `check` workflow fails without it when anything outside
-  `tests/` and `README.md` changes, even if the newest version on `main`
-  has no release tag yet (CHK-12). The entries say whether output changes
-  for inventories that do not use the change.
 - documents a new key in the generator's `README.md`.
 - sets the key in a fixture target under `tests/fixtures`, usually
   `complete`, so that `./check` compiles it and validates the output
   against the generator's schemas.
 - extends the unit tests where the generator has `tests/test_*.py`.
 
-A change to a README alone needs no new version. The catalog on
+You set no version. After the merge the `release` workflow derives it from
+the pull request's title and writes the `CHANGELOG.md` entry and
+`__version__` (PUB-6 in [docs/specs/published.md](docs/specs/published.md)).
+The entry is the title, so the title says what changes for someone who
+uses the generator. Whether output changes for inventories that do not use
+the change belongs in the pull request's description. The `check` workflow
+fails a pull request that changes a version heading or `__version__`
+(CHK-12). Only a new generator brings its first heading and
+`__version__`.
+
+A change to a README or to tests alone releases nothing. The catalog on
 kadet-hub.org shows the README of the latest release, so it appears there
 with the next one.
 
@@ -109,9 +112,12 @@ describes, including the major release when upstream stops accepting a kind.
 
 Open the pull request from a fork. Only maintainers and the upstream
 automation push branches to this repository. Titles and commits follow
-Conventional Commits with the generator as scope and the new version at
-the end, as in
-`feat(kubernetes): StatefulSet pod management policy and pod topology spread (1.16.0)`.
+Conventional Commits with the generator as scope, as in
+`feat(kubernetes): StatefulSet pod management policy and pod topology spread`.
+The title of the pull request becomes the commit on `main` and decides the
+release of every generator the pull request changes. A `!` before the
+colon releases a major version, the type `feat` a minor version, and every
+other type a patch version.
 Commits here carry a `Signed-off-by` line (`git commit -s`). Please add
 one, although no check enforces it.
 
@@ -128,9 +134,11 @@ ruleset requires a passed `check` and one approval. The approval can come
 from `neat-bot` or a maintainer, but not from whoever pushed last, and a
 later push dismisses it. A review by `neat-bot` itself is not required.
 
-After the merge the `release` workflow tags the release
-`<generator>-v<version>` on the merge commit (PUB-4). The registry's
-Renovate proposes the tag in kadet-hub/registry, whose gate checks the
+After the merge the `release` workflow opens a pull request
+`chore(release): ...` with the new versions. Once `check` has passed and
+`neat-bot` or a maintainer has approved it, it merges by itself, and the
+workflow tags each release `<generator>-v<version>` (PUB-4, PUB-7). The
+registry's Renovate proposes the tag in kadet-hub/registry, whose gate checks the
 generator again before the release is published. The commit status
 `published` on `main` turns green once every newest version is published,
 and fails when a generator has waited for that for more than 24 hours
