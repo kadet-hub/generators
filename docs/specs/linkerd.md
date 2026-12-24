@@ -19,8 +19,8 @@ without a warning.
 ## List-valued keys
 
 - LNK-1: The compile MUST fail, naming the resource and the key, when
-  `identity_refs` or `networks`, or `required_authentication_refs` of an
-  AuthorizationPolicy, is not a list.
+  `identities`, `identity_refs` or `networks`, or
+  `required_authentication_refs` of an AuthorizationPolicy, is not a list.
 
   This holds for `spec.requiredAuthenticationRefs` too, which rendered
   one reference per character. A mapping would be looped by its keys, so
