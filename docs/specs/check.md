@@ -158,7 +158,8 @@ signatures with `freshclam`, or warns and scans with the shipped database.
   So does a pull request that is behind `main`, because the check computes
   the versions for the newest commit of `main`. The step tells the pull
   request by its author `kadet-hub-bot[bot]`, a login that only the App's
-  token gets.
+  token gets. A push that changes the check itself is left to the review,
+  as in every pull request.
 
   - Test: `.github/workflows/check.yml`, step for CHK-12; the script:
     `tools/test_release.py` (`PullRequest`)
