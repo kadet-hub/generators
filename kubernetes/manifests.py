@@ -176,8 +176,9 @@ def rbac_manifests(name, config):
     `cluster_wide`. Without subjects only the role is rendered.
     """
     for key in ("subjects", "service_accounts", "groups", "users", "namespaces"):
-        if config.get(key) is not None and not isinstance(config[key], list):  # a string would be read letter by letter (K8S-40)
-            raise ValueError(f"rbac.{name}: {key} takes a list, not {config[key]!r}")
+        value = _convert_to_dict(config.get(key))  # a ListConfig is a list too
+        if value is not None and not isinstance(value, list):  # a string would be read letter by letter (K8S-40)
+            raise ValueError(f"rbac.{name}: {key} takes a list, not {value!r}")
     namespace = config.get("namespace")
     namespaces = list(config.get("namespaces") or [])
     cluster_wide = bool(config.get("cluster_wide"))

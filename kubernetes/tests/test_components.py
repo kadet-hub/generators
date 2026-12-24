@@ -1305,5 +1305,9 @@ def test_rbac_subject_lists_must_not_be_strings():
                 assert str(e) == f"rbac.ops: {key} takes a list, not {value!r}", e
             else:
                 raise AssertionError(f"no ValueError for {key}: {value!r}")
-    [(_, binding)] = rbac_manifests("ops", {"cluster_role": "view", "cluster_wide": True, "groups": ["admins"]})
-    assert [s["name"] for s in binding.root.to_dict()["subjects"]] == ["admins"]
+    from omegaconf import OmegaConf
+
+    entry = {"cluster_role": "view", "cluster_wide": True, "groups": ["admins"]}
+    for config in (entry, OmegaConf.create(entry)):  # a ListConfig is a list too
+        [(_, binding)] = rbac_manifests("ops", config)
+        assert [s["name"] for s in binding.root.to_dict()["subjects"]] == ["admins"]
