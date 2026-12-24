@@ -6,6 +6,7 @@ from .. import LinkerdAuthorizationPolicy, LinkerdMeshTLSAuthentication, Linkerd
 def test_lists_must_not_be_strings():
     for resource, key, value in (
         (LinkerdMeshTLSAuthentication, "identity_refs", "web"),
+        (LinkerdMeshTLSAuthentication, "identities", "web.example.com"),
         (LinkerdNetworkAuthentication, "networks", "192.0.2.0/24"),
         (LinkerdNetworkAuthentication, "networks", {"cidr": "192.0.2.0/24"}),
         (LinkerdNetworkAuthentication, "networks", 10.5),

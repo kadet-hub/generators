@@ -2,7 +2,7 @@
 
 ## 1.1.6
 
-A rule's `ports` that is not a list, such as a string or a mapping, now fails the compile. Before, the string was read character by character, so `ports: "8080"` rendered the ports 8, 0, 8 and 0. Output is unchanged for inventories that write lists.
+A rule's `ports` that is not a list, such as a string or a mapping, now fails the compile, and so does a rule that is no mapping. Before, the string was read character by character, so `ports: "8080"` rendered the ports 8, 0, 8 and 0. Output is unchanged for inventories that write lists.
 
 ## 1.1.5
 

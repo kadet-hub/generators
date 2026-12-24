@@ -322,7 +322,7 @@ class LinkerdMeshTLSAuthentication(k8s.Base):
         _warn_collisions(config, self._FLAT_KEY_MAP, self.kwargs.name)
 
         if config.get("identities") is not None:
-            self.root.spec.identities = config.get("identities")
+            self.root.spec.identities = _list(config.get("identities"), f"identities of {self.kwargs.name}")
         if config.get("identity_refs") is not None:
             self.root.spec.identityRefs = [
                 {"kind": "ServiceAccount", "name": ref} if isinstance(ref, str) else ref

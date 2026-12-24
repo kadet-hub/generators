@@ -85,6 +85,8 @@ def _rules(rules: list, where: str) -> list:
     """Expand ``ports`` and selector dicts in a list of rules."""
     result = []
     for index, rule in enumerate(rules):
+        if not isinstance(rule, dict):
+            raise ValueError(f"{where}[{index}]: a rule takes a mapping, not {rule!r}")
         rule = dict(rule)
         for side in ("source", "destination"):
             if isinstance(rule.get(side), dict):
