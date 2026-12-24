@@ -51,7 +51,8 @@ gets is dropped without a message. The rejected options are in
 
   An entry writes to `<component>/Dockerfile`, and `component` defaults to
   its key. Before, `api: {component: web}` next to `web` wrote one
-  Dockerfile, the later entry's.
+  Dockerfile, the later entry's. The paths are compared normalised, so
+  `web/` and `./web` are the directory `web`.
 
   - Test: `docker/tests/test_dockerfiles.py::test_two_entries_with_one_output_fail`
   - Since: #300
