@@ -236,6 +236,7 @@ endpoint moves, but leave the cluster on the old URL for good.
   1.6.0 that null replaced the whole section of `base`, and the node lost
   for example its cluster endpoint and CA without an error. Every other
   value replaces as before, and so does null where `base` has no map.
+  `machine` that is null on both sides renders as an empty section.
 
   - Test: `talos/tests/test_multidoc.py::test_null_keeps_the_base_map`
   - Since: #293
