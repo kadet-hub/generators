@@ -733,6 +733,18 @@ omegaconf interpolation and Kapitan's built-in `${merge:...}` resolver.
 A `roles` map on an `rbac` entry was proposed in #101 and not taken,
 because the inventory can already share these parts.
 
+## Subject lists of an rbac entry
+
+- K8S-40: The compile MUST fail, naming the entry and the key, when
+  `service_accounts`, `groups` or `users` of an `rbac` entry is a string.
+
+  The three keys take a list and were looped without a check. Python loops
+  a string character by character, so `groups: admins` bound the role to
+  the groups `a`, `d`, `m`, `i`, `n` and `s`.
+
+  - Test: `kubernetes/tests/test_components.py::test_rbac_subject_lists_must_not_be_strings`
+  - Since: this change
+
 ## Chainsaw tests
 
 The compile entry with `function: generate_chainsaw_asserts` wrote one

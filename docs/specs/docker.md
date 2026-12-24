@@ -240,6 +240,19 @@ gets is dropped without a message. The rejected options are in
   - Test: `docker/tests/test_compose.py::test_golden`, `::test_overrides`
   - Since: #183
 
+## Dockerfile lists
+
+- DKR-11: The compile MUST fail, naming the Dockerfile and the key, when
+  `packages`, `copy`, `run`, `volumes` or `expose` of a Dockerfile or of
+  one of its stages is a string.
+
+  The five keys take a list and were looped without a check. Python loops
+  a string character by character, so `run: make` rendered `RUN m`,
+  `RUN a`, `RUN k` and `RUN e`.
+
+  - Test: `docker/tests/test_compose.py::test_dockerfile_lists_must_not_be_strings`
+  - Since: this change
+
 ## Verification
 
 `./check docker` compiles fixture target `compose` in the gate's sandbox

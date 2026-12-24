@@ -32,5 +32,8 @@ request, as its first commit.
 | [docker.md](docker.md) | docker generator (`DKR-`) |
 | [external-secrets.md](external-secrets.md) | external-secrets generator (`ESO-`) |
 | [kyverno.md](kyverno.md) | kyverno generator (`KYV-`) |
+| [cilium.md](cilium.md) | cilium generator (`CIL-`) |
+| [linkerd.md](linkerd.md) | linkerd generator (`LNK-`) |
+| [calico.md](calico.md) | calico generator (`CAL-`) |
 | [rook-ceph.md](rook-ceph.md) | rook-ceph generator (`RK-`) |
 | [terraform.md](terraform.md) | Terraform generators (`TF-`) |

@@ -56,6 +56,18 @@ rendered and the stored object.
     `complete`)
   - Since: #120
 
+## Dependencies
+
+- FLX-3: The compile MUST fail, naming the section, when `depends_on` is a
+  string.
+
+  `depends_on` takes a list of names. Python loops a string character by
+  character, so `depends_on: infrastructure` rendered 14 dependencies with
+  one-letter names.
+
+  - Test: `flux/tests/test_defaults.py::test_depends_on_must_be_a_list`
+  - Since: this change
+
 ## Implementation inventory
 
 | Item | Value |
