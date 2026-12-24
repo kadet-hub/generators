@@ -132,7 +132,7 @@ class Service(k8s.Base):
                 self.root.spec[field] = service_spec.get(key)
         self.root.spec.sessionAffinity = service_spec.get("session_affinity", "None")
         self.root.spec.ports = self._build_service_ports(
-            self._collect_component_ports(component), service_spec
+            self._collect_component_ports(name, component), service_spec
         )
         # The API requires ports except for ExternalName and headless Services.
         if not self.root.spec.ports:
@@ -144,7 +144,7 @@ class Service(k8s.Base):
                     "(or expose_ports matches none)"
                 )
 
-    def _collect_component_ports(self, component):
+    def _collect_component_ports(self, name, component):
         """Merge main + additional container ports into a fresh dict.
 
         A fresh dict so the shared component config is never mutated in place.
@@ -152,9 +152,15 @@ class Service(k8s.Base):
         all_ports = {}
         if component.get("ports"):
             all_ports.update(component.get("ports"))
-        for container in component.get("additional_containers", {}).values():
-            if container.get("ports"):
-                all_ports.update(container.get("ports"))
+        for container_name, container in component.get("additional_containers", {}).items():
+            for port_name, port in (container.get("ports") or {}).items():
+                # K8S-43: a Service port of that name would stand for one of the two only.
+                if port_name in all_ports and ("service_port" in port or "service_port" in all_ports[port_name]):
+                    raise ValueError(
+                        f"service {name!r}: port {port_name!r} of additional container {container_name!r} "
+                        "is in another container too; a Service port needs a name of its own"
+                    )
+                all_ports[port_name] = port
         return all_ports
 
     def _build_service_ports(self, all_ports, service_spec):
