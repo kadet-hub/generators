@@ -809,7 +809,8 @@ because the inventory can already share these parts.
 
   The keys take a list and were looped without a check. Python loops
   a string character by character, so `groups: admins` bound the role to
-  the groups `a`, `d`, `m`, `i`, `n` and `s`.
+  the groups `a`, `d`, `m`, `i`, `n` and `s`. A list that arrives as an
+  omegaconf `ListConfig` is a list.
 
   - Test: `kubernetes/tests/test_components.py::test_rbac_subject_lists_must_not_be_strings`
   - Since: #294
