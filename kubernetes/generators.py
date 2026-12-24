@@ -366,6 +366,15 @@ def _expand_gateway_services(gateway_name, gateway_config):
 
     _add_cert_manager_annotations(gateway_name, services, annotations)
 
+    # K8S-41: a generated name never replaces a listener or route the gateway names itself.
+    def put(section, entries, name, value):
+        if name in entries:
+            raise ValueError(
+                f"gateway {gateway_name!r}: its services need the name {name!r} in {section}, "
+                "which the gateway already uses"
+            )
+        entries[name] = value
+
     # Reuse an HTTP listener on port 80 for the redirects, else add one
     http_listener = next(
         (
@@ -377,7 +386,7 @@ def _expand_gateway_services(gateway_name, gateway_config):
     )
     if http_listener is None:
         http_listener = "http"
-        listeners["http"] = {"port_number": 80, "protocol": "HTTP"}
+        put("listeners", listeners, "http", {"port_number": 80, "protocol": "HTTP"})
 
     for service_name, service_config in services.items():
         hostname = service_config.get("hostname")
@@ -401,17 +410,23 @@ def _expand_gateway_services(gateway_name, gateway_config):
             )
 
         listener_name = f"https-{service_name}"
-        listeners[listener_name] = _build_https_listener(service_config)
+        put("listeners", listeners, listener_name, _build_https_listener(service_config))
 
         # Build HTTP->HTTPS redirect route (if enabled and not gRPC)
         # gRPC clients typically don't follow HTTP redirects
         if http_redirect and route_type == "http":
-            routes[f"http-{service_name}-redirect"] = _build_redirect_route(
-                hostname, namespace, http_listener, status_code
+            put(
+                "routes",
+                routes,
+                f"http-{service_name}-redirect",
+                _build_redirect_route(hostname, namespace, http_listener, status_code),
             )
 
-        routes[f"https-{service_name}-route"] = _build_backend_route(
-            service_name, service_config, listener_name, hostname, namespace
+        put(
+            "routes",
+            routes,
+            f"https-{service_name}-route",
+            _build_backend_route(service_name, service_config, listener_name, hostname, namespace),
         )
 
     # Return expanded config
@@ -513,6 +528,8 @@ def _build_backend_route(
         "port": backend.get("port"),
         "weight": backend.get("weight", 1),
     }
+    if backend.get("namespace"):  # K8S-42
+        rule["namespace"] = backend["namespace"]
     # A path prefix only applies to HTTPRoute; a GRPCRoute without matches
     # routes every method of the service.
     if route_type == "http":
