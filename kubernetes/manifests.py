@@ -150,8 +150,8 @@ def _rbac_manifest(kind, name, namespace, config, body):
 
 def _subjects(name, namespace, config):
     for key in ("service_accounts", "groups", "users"):
-        if isinstance(config.get(key), str):  # would be read letter by letter (K8S-40)
-            raise ValueError(f"rbac.{name}: {key} takes a list, not the string '{config[key]}'")
+        if config.get(key) is not None and not isinstance(config[key], list):  # a string would be read letter by letter (K8S-40)
+            raise ValueError(f"rbac.{name}: {key} takes a list, not {config[key]!r}")
     subjects = list(_convert_to_dict(config.get("subjects")) or [])
     for account in config.get("service_accounts") or []:
         account_namespace, _, account_name = account.rpartition("/")

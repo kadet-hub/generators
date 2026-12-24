@@ -137,8 +137,8 @@ def _flat(section: str, key: str, value: Any) -> Any:
     if key == "secret_ref":
         return _ref(value)
     if key == "depends_on":
-        if isinstance(value, str):  # would be read letter by letter (FLX-3)
-            raise ValueError(f"flux {section}: depends_on takes a list, not the string '{value}'")
+        if not isinstance(value, list):  # a string would be read letter by letter (FLX-3)
+            raise ValueError(f"flux {section}: depends_on takes a list, not {value!r}")
         return [_ref(v) for v in value]
     if key == "ref" and isinstance(value, str):
         return {REF_SHORTHAND[section]: value}
@@ -191,6 +191,8 @@ def _resource(section: str, name: str, config: dict, namespace: str, ref: dict |
             logger.warning(WARNING, key, field, name)
         spec[field] = _flat(section, key, config[key])
 
+    if spec.get("dependsOn") is not None and not isinstance(spec["dependsOn"], list):  # FLX-3
+        raise ValueError(f"flux {section}: spec.dependsOn of '{name}' takes a list, not {spec['dependsOn']!r}")
     if section == "helm_repositories" and str(spec.get("url", "")).startswith("oci://"):
         spec.setdefault("type", "oci")
     if ref is not None:

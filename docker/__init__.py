@@ -99,12 +99,10 @@ def validate_dockerfile_config(name: str, config: dict) -> None:
     if "stages" not in config and not config.get("base_image"):
         raise ValueError(f"Dockerfile '{name}': base_image is required")
 
-    # A string here would be read letter by letter (DKR-11)
+    # A string here would be read letter by letter, a mapping by its keys (DKR-11)
     for key in ("packages", "copy", "run", "volumes", "expose"):
-        if isinstance(config.get(key), str):
-            raise ValueError(
-                f"Dockerfile '{name}': {key} takes a list, not the string '{config[key]}'"
-            )
+        if config.get(key) is not None and not isinstance(config[key], list):
+            raise ValueError(f"Dockerfile '{name}': {key} takes a list, not {config[key]!r}")
 
     # Validate package_manager enum
     pkg_manager = config.get("package_manager", "auto")

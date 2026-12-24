@@ -2,7 +2,7 @@
 
 ## 2.0.1
 
-`packages`, `copy`, `run`, `volumes` or `expose` of a Dockerfile written as a string in place of a list now fails the compile. Before, the string was read character by character, so `run: make` rendered `RUN m`, `RUN a`, `RUN k` and `RUN e`. Output is unchanged for inventories that write lists.
+`packages`, `copy`, `run`, `volumes` or `expose` of a Dockerfile that is not a list, such as a string or a mapping, now fails the compile. Before, the string was read character by character, so `run: make` rendered `RUN m`, `RUN a`, `RUN k` and `RUN e`. Output is unchanged for inventories that write lists.
 
 ## 2.0.0
 

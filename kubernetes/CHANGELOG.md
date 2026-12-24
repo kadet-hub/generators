@@ -2,7 +2,7 @@
 
 ## 2.0.2
 
-`service_accounts`, `groups` or `users` of an `rbac` entry written as a string in place of a list now fails the compile. Before, the string was read character by character, so `groups: admins` bound the role to the groups `a`, `d`, `m`, `i`, `n` and `s`. Output is unchanged for inventories that write lists.
+`service_accounts`, `groups` or `users` of an `rbac` entry that is not a list, such as a string or a mapping, now fails the compile. Before, the string was read character by character, so `groups: admins` bound the role to the groups `a`, `d`, `m`, `i`, `n` and `s`. Output is unchanged for inventories that write lists.
 
 ## 2.0.1
 

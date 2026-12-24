@@ -2,7 +2,7 @@
 
 ## 1.1.2
 
-`depends_on` written as a string in place of a list now fails the compile. Before, the string was read character by character, so `depends_on: infrastructure` rendered 14 dependencies with one-letter names. Output is unchanged for inventories that write a list.
+`depends_on` or `spec.dependsOn` that is not a list, such as a string or a mapping, now fails the compile. Before, the string was read character by character, so `depends_on: infrastructure` rendered 14 dependencies with one-letter names. Output is unchanged for inventories that write a list.
 
 ## 1.1.1
 

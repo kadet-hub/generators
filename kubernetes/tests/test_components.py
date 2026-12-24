@@ -1230,11 +1230,12 @@ def test_known_keys_do_not_warn():  # K8S-39: the component keys of the README
 
 def test_rbac_subject_lists_must_not_be_strings():
     for key in ("service_accounts", "groups", "users"):
-        try:
-            list(rbac_manifests("ops", {"cluster_role": "view", "cluster_wide": True, key: "admins"}))
-        except ValueError as e:
-            assert f"rbac.ops: {key} takes a list" in str(e), e
-        else:
-            raise AssertionError(f"no ValueError for {key}")
+        for value in ("admins", 5, {"admins": True}):
+            try:
+                list(rbac_manifests("ops", {"cluster_role": "view", "cluster_wide": True, key: value}))
+            except ValueError as e:
+                assert str(e) == f"rbac.ops: {key} takes a list, not {value!r}", e
+            else:
+                raise AssertionError(f"no ValueError for {key}: {value!r}")
     [(_, binding)] = rbac_manifests("ops", {"cluster_role": "view", "cluster_wide": True, "groups": ["admins"]})
     assert [s["name"] for s in binding.root.to_dict()["subjects"]] == ["admins"]
