@@ -1,5 +1,6 @@
 """Unit tests of the talos generator (docs/specs/talos.md); command in the spec's implementation inventory."""
 
+import base64
 import copy
 import hashlib
 import re
@@ -8,7 +9,7 @@ from pathlib import Path
 import yaml
 
 from .. import DEFAULT_INSTALLER_IMAGE, main
-from ..multidoc import IMAGES, append_documents, split
+from ..multidoc import IMAGES, _pem, append_documents, split
 
 
 def config(machine_type="controlplane", **cluster):
@@ -177,3 +178,56 @@ def test_documents_must_not_repeat_generated():
     # the worker filter drops the generated KubeProxyConfig, so a raw one repeats nothing
     proxy = {"apiVersion": "v1alpha1", "kind": "KubeProxyConfig", "enabled": False}
     assert append_documents("wk-1", split("wk-1", config("worker", proxy={"disabled": True})), [proxy])[-1] == proxy
+
+
+def install_match(**install):
+    """The disk selector of UnattendedInstallConfig for machine.install = *install*."""
+    c = config("worker")
+    c["machine"]["install"] = {"image": "installer", **install}
+    doc = next(d for d in split("wk-1", c) if d.get("kind") == "UnattendedInstallConfig")
+    return doc["provisioning"]["diskSelector"]["match"]
+
+
+def test_disk_selector_wins_over_disk():
+    selector = {"serial": "DATA-SAFE"}
+    match = install_match(disk="/dev/sda", diskSelector=selector)
+    assert 'glob("DATA-SAFE", disk.serial)' in match and "/dev/sda" not in match, match
+    assert match == install_match(diskSelector=selector)
+    # a null selector is none for Talos too
+    assert install_match(disk="/dev/sda", diskSelector=None) == 'disk.dev_path == "/dev/sda"'
+
+
+def test_null_keeps_the_base_map(monkeypatch):
+    base = {
+        "machine": {"install": {"disk": "/dev/sda"}, "network": {"nameservers": ["192.0.2.53"]}},
+        "cluster": {"clusterName": "c", "controlPlane": {"endpoint": "https://k8s.example.com:6443"}},
+    }
+    out = render(monkeypatch, base=base, nodes={
+        "wk-1": {"cluster": None, "machine": {"network": None}},
+        "wk-2": {},
+        "wk-3": {"machine": {"network": {"nameservers": None}}},
+    })
+    assert out["wk-1"] == out["wk-2"] and "k8s.example.com" in str(out["wk-1"]) and "192.0.2.53" in str(out["wk-1"])
+    # null still replaces what is no map
+    assert "192.0.2.53" not in str(out["wk-3"])
+
+
+def test_machine_type_must_match_the_node_type(monkeypatch):
+    for node in ({"machine": {"type": "controlplane"}}, {"type": "worker", "machine": {"type": "controlplane"}}):
+        try:
+            render(monkeypatch, nodes={"cp-1": node})
+        except ValueError as e:
+            assert all(f in str(e) for f in ("cp-1", "'controlplane'", "'worker'")), e
+        else:
+            raise AssertionError(f"no ValueError for {node}")
+    out = render(monkeypatch, nodes={"cp-1": {"type": "controlplane", "machine": {"type": "controlplane"}}})
+    assert out["cp-1"][0]["machine"]["type"] == "controlplane"
+
+
+def test_wrapped_base64_is_decoded():
+    pem = "-----BEGIN CERTIFICATE-----\n" + "QUJD" * 40 + "\n-----END CERTIFICATE-----\n"
+    wrapped = base64.encodebytes(pem.encode()).decode()
+    assert wrapped.count("\n") > 1
+    assert _pem(wrapped) == pem and _pem(wrapped.replace("\n", "")) == pem
+    for other in ("?{gpg:talos/ca}", "not base64", pem, None):
+        assert _pem(other) == other
