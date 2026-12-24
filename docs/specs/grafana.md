@@ -15,7 +15,9 @@ route sends to its receiver. The CRD takes the comparison as the two flags
 `isEqual` and `isRegex`. The generator also takes `type`, with the
 operators of Alertmanager (`=`, `!=`, `=~`, `!~`) or their names
 (`equal`, `not_equal`, `regex`, `not_regex`), and renders the flags from
-it.
+it. It reads `type` in the flat key `matchers` of the route only. `spec`
+and the entries of `routes` pass through in the form of the CRD, which
+has no `type`.
 
 A matcher without `type` was treated as `type: "="`, and the flags of
 `=` replaced the ones the matcher set. `isEqual: false` rendered
