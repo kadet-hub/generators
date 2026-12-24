@@ -1,0 +1,54 @@
+name: release
+
+# PUB-4: tags the newest version of every generator that has no release tag;
+# the registry's Renovate proposes the tags in kadet-hub/registry.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency: release
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      tags: ${{ steps.plan.outputs.tags }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the release tags
+      - id: plan
+        run: |
+          tags=$(tools/release-tags)
+          echo "${tags:-nothing to tag}" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "tags=${tags//$'\n'/ }" >> "$GITHUB_OUTPUT"
+
+  # PUB-5: the only job with the App's key; it runs no code of this repository.
+  tag:
+    needs: plan
+    if: needs.plan.outputs.tags != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: release
+    steps:
+      # Without owner and repositories the token is limited to this repository.
+      - uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        id: app
+        with:
+          client-id: ${{ secrets.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write
+      - env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          TAGS: ${{ needs.plan.outputs.tags }}
+        run: |
+          for tag in $TAGS; do
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$tag" -f "sha=$GITHUB_SHA" --jq .ref
+          done
