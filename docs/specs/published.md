@@ -100,7 +100,7 @@ The pin stays with the registry's Renovate.
   - Test: `tools/test_release_tags.py` (`ReleaseTags`); manual: after a
     merge that adds a version, `git ls-remote --tags origin
     '<generator>-v<version>'` names the merge commit
-  - Since: this change
+  - Since: #292
 
 - PUB-5: The key of the App `kadet-hub-bot` MUST be read only by the job
   `tag` of the `release` workflow, which MUST name the environment
@@ -122,7 +122,7 @@ The pin stays with the registry's Renovate.
   - Test: `tools/test_release_tags.py` (`Workflow`); `tools/workflow-policy`
     in the `check` workflow; manual: `gh secret list --env release -R
     kadet-hub/generators` lists both secrets
-  - Since: this change
+  - Since: #292
 
 ## Open questions
 
