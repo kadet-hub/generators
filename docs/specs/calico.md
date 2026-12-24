@@ -19,7 +19,8 @@ ports 8, 0, 8 and 0. It compiled without a warning.
 - CAL-1: The compile MUST fail, naming the policy and the rule, when a
   rule's `ports` is not a list.
 
-  A rule that is no mapping fails the same way.
+  A rule that is no mapping fails the same way, and so does `ingress` or
+  `egress` that is no list.
 
   - Test: `calico/tests/test_rules.py::test_ports_must_not_be_a_string`
   - Since: #294
