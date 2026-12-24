@@ -365,13 +365,17 @@ class GrafanaNotificationPolicyRoute(GrafanaBase):
         result = {"value": matcher.get("value", "")}
         if "name" in matcher:
             result["name"] = matcher["name"]
-        type_mapping = self.MATCHER_TYPE_MAP.get(matcher.get("type", "="))
-        if type_mapping:
-            result.update(type_mapping)
-        else:
+        kind = matcher.get("type")
+        if kind is None:  # GRF-1: the matcher's own flags, = by default
             result["isRegex"] = matcher.get("isRegex", False)
-            if "isEqual" in matcher:
-                result["isEqual"] = matcher["isEqual"]
+            result["isEqual"] = matcher.get("isEqual", True)
+        elif kind in self.MATCHER_TYPE_MAP:
+            result.update(self.MATCHER_TYPE_MAP[kind])
+        else:  # GRF-2
+            raise ValueError(
+                f"grafana: notification policy route {self.kwargs.name!r}: matcher type {kind!r} is unknown, "
+                "use =, !=, =~, !~, equal, not_equal, regex or not_regex"
+            )
         return result
 
     def _flat_value(self, flat_key: str, value: Any) -> Any:
