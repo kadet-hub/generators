@@ -149,9 +149,6 @@ def _rbac_manifest(kind, name, namespace, config, body):
 
 
 def _subjects(name, namespace, config):
-    for key in ("subjects", "service_accounts", "groups", "users"):
-        if config.get(key) is not None and not isinstance(config[key], list):  # a string would be read letter by letter (K8S-40)
-            raise ValueError(f"rbac.{name}: {key} takes a list, not {config[key]!r}")
     subjects = list(_convert_to_dict(config.get("subjects")) or [])
     for account in config.get("service_accounts") or []:
         account_namespace, _, account_name = account.rpartition("/")
@@ -178,6 +175,9 @@ def rbac_manifests(name, config):
     by a RoleBinding in each of `namespaces` and by a ClusterRoleBinding with
     `cluster_wide`. Without subjects only the role is rendered.
     """
+    for key in ("subjects", "service_accounts", "groups", "users", "namespaces"):
+        if config.get(key) is not None and not isinstance(config[key], list):  # a string would be read letter by letter (K8S-40)
+            raise ValueError(f"rbac.{name}: {key} takes a list, not {config[key]!r}")
     namespace = config.get("namespace")
     namespaces = list(config.get("namespaces") or [])
     cluster_wide = bool(config.get("cluster_wide"))

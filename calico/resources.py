@@ -83,6 +83,8 @@ def _port(entry: Any, default_protocol: str | None) -> tuple[str | None, Any]:
 
 def _rules(rules: list, where: str) -> list:
     """Expand ``ports`` and selector dicts in a list of rules."""
+    if not isinstance(rules, list):
+        raise ValueError(f"{where} takes a list, not {rules!r}")
     result = []
     for index, rule in enumerate(rules):
         if not isinstance(rule, dict):
