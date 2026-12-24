@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.4
+
+- fix(cilium, linkerd, calico, kubernetes, flux, docker): a string or mapping where a list belongs fails the compile (#294)
+
 ## 1.1.3
 
 A HelmRelease that sets `chart` or `version` without `source` now fails the compile. Before, both keys were read only with `source` and dropped otherwise, so `version: v1.21.2` next to a chart under `spec.chart.spec` rendered `version: '*'`, and Flux installed the newest chart and upgraded it on its own. Set them in `spec.chart.spec`, or name a `source`.

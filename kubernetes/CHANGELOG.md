@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.4
+
+- fix(cilium, linkerd, calico, kubernetes, flux, docker): a string or mapping where a list belongs fails the compile (#294)
+
 ## 2.0.3
 
 Five cases that rendered something else than the inventory says now render it or fail the compile.

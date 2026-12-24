@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.8
+
+- fix(cilium, linkerd, calico, kubernetes, flux, docker): a string or mapping where a list belongs fails the compile (#294)
+
 ## 1.0.7
 
 Built for Linkerd `edge-26.12.4`. The `linkerd-crds` chart and the policy controller files the README cites are unchanged since `edge-26.12.1`, so the shipped schemas and the rendered output stay the same. The README links move to `edge-26.12.4`. This build covers `edge-26.12.2` and `edge-26.12.3` too.
