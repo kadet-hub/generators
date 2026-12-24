@@ -1,8 +1,8 @@
 # Published versions
 
 Status: As-built
-Code: `tools/published.py`, `.github/workflows/published.yml`
-Verified against: main @ ebd30f5
+Code: `tools/published.py`, `tools/release-tags`, `.github/workflows/published.yml`, `.github/workflows/release.yml`
+Verified against: main @ 8dc4fe9
 
 ## Problem and decision
 
@@ -16,6 +16,12 @@ The commit status `published` on `main` now shows it. A job that waits for
 the release was rejected: two measured releases took 18 and 49 minutes after
 the pin was merged, and the approval before that can take days. A scheduled
 run asks again every hour instead.
+
+Pushing the tag took an admin, and on 2026-12-24 11 of the 23 unpublished
+versions had none. The `release` workflow now creates the tag on the merge
+commit with a token of the GitHub App `kadet-hub-bot`, as kadet-hub/recipes
+does. The owner allowed the App to create release tags here on 2026-12-24.
+The pin stays with the registry's Renovate.
 
 ## Status on main
 
@@ -69,6 +75,55 @@ run asks again every hour instead.
     release's `index.json` and fails after a byte of it is changed
   - Since: #274
 
+## Release tags
+
+- PUB-4: On every push to `main`, the `release` workflow MUST create the tag
+  `<generator>-v<version>` on the pushed commit for every generator whose
+  newest `CHANGELOG.md` version has no tag of that name.
+
+  The newest version is the first `## ` heading, as in PUB-1, and has the
+  form `X.Y.Z`. With any other heading the run fails, names the generator
+  and creates no tag.
+
+  The tag goes on the pushed commit, not on the commit that added the
+  heading. Between the two, CHK-12 lets only `README.md` and `tests/` of
+  the generator change, so both hold the same code. The tags are
+  lightweight. The registry resolves either kind to its commit.
+
+  A run creates only tags that do not exist, so the next push or a dispatch
+  of the workflow creates what a failed run left out. A version that was
+  replaced before a run tagged it gets no tag. Re-running the run of an
+  older commit can still tag the version that was the newest there. The
+  registry's Renovate proposes only the highest version, so such a tag is
+  never pinned.
+
+  - Test: `tools/test_release_tags.py` (`ReleaseTags`); manual: after a
+    merge that adds a version, `git ls-remote --tags origin
+    '<generator>-v<version>'` names the merge commit
+  - Since: this change
+
+- PUB-5: The key of the App `kadet-hub-bot` MUST be read only by the job
+  `tag` of the `release` workflow, which MUST name the environment
+  `release` and MUST NOT check out or run code of this repository.
+
+  The App's client ID and private key are the secrets `APP_CLIENT_ID` and
+  `APP_PRIVATE_KEY` of the environment `release`, which admits only
+  `main`. `tools/workflow-policy` checks that for every job that reads a
+  secret (UPD-6). The `tag creation` ruleset lets the App create tags
+  (UPD-7), and the `release tags` ruleset lets nobody move or delete one.
+
+  The registry's Renovate proposes every new tag as an entry bump. The key
+  is therefore enough to put any commit of this repository in front of the
+  registry's gate as a release. The job that holds it gets the tag names
+  from the job `plan`, which reads the repository with a read-only token,
+  and itself only calls the GitHub API. Its token is limited to this
+  repository and to contents write.
+
+  - Test: `tools/test_release_tags.py` (`Workflow`); `tools/workflow-policy`
+    in the `check` workflow; manual: `gh secret list --env release -R
+    kadet-hub/generators` lists both secrets
+  - Since: this change
+
 ## Open questions
 
 None.
@@ -79,4 +134,8 @@ None.
 |---|---|
 | Comparison | `tools/published.py <index.json>`, prints state and description as JSON, the generators with a missing version on stderr |
 | Workflow | `.github/workflows/published.yml`, push to `main`, hourly at minute 23, `workflow_dispatch`; `statuses: write` |
+| Missing tags | `tools/release-tags`, prints one tag per line |
+| Release workflow | `.github/workflows/release.yml`, push to `main`, `workflow_dispatch`; job `plan` with `contents: read`, job `tag` in the environment `release` |
+| Secrets | `APP_CLIENT_ID`, `APP_PRIVATE_KEY` (GitHub App `kadet-hub-bot`) in the environment `release`, deployment branch `main` only |
+| Ruleset, environment | `tag creation` with the App as bypass actor and the environment `release`, declared in the organisation's Terraform configuration |
 | Index | latest release `index-<serial>` of kadet-hub/registry: `index.json`, `index.json.sigstore.json` |

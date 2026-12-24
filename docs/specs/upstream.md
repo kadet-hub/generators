@@ -375,7 +375,8 @@ neat-bot again afterwards.
 - UPD-7: Rulesets MUST restrict creating, updating and deleting branches
   other than `main` to the admin role, branches under `upstream/` to the
   `kadet-hub-upstream` App and the admin role, branches under `renovate/`
-  to Renovate and the admin role, and creating tags to the admin role.
+  to Renovate and the admin role, and creating tags to the `kadet-hub-bot`
+  App and the admin role.
 
   Renovate holds `contents` and `workflows` write on every repository of
   the organization. The `renovate branches` ruleset admits it to
@@ -385,7 +386,9 @@ neat-bot again afterwards.
   `workflows`; without the tag rule its key could create a release tag
   `<generator>-v<semver>` on any commit the repository holds, such as an
   unmerged branch, and the registry's Renovate would propose that tag as
-  an entry bump. The maintainer creates the release tags. The `release
+  an entry bump. The `release` workflow creates the release tags with the
+  key of a second App, `kadet-hub-bot`, which only its job `tag` reads
+  (PUB-5 in [published.md](published.md)). The `release
   tags` ruleset, which blocks updating and deleting `*-v*` tags with no
   bypass, stays as it is, and so does the `main` ruleset.
 
@@ -397,8 +400,11 @@ neat-bot again afterwards.
     `branches`, `upstream branches`, `renovate branches` and `tag creation`,
     and `gh api repos/kadet-hub/generators/rulesets/<id of branches> --jq
     .conditions.ref_name.exclude` lists `refs/heads/main`,
-    `refs/heads/upstream/**/*` and `refs/heads/renovate/**/*`
-  - Since: #87; `renovate/` branches: not met yet
+    `refs/heads/upstream/**/*` and `refs/heads/renovate/**/*`; `--jq
+    .bypass_actors` on the id of `tag creation` lists the admin role and
+    the App 5758807, `kadet-hub-bot`
+  - Since: #87; `renovate/` branches: not met yet; tags by `kadet-hub-bot`:
+    this change
 
 ## Open deviations
 
