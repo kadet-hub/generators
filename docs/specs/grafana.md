@@ -33,13 +33,13 @@ skipped without a message.
   flags of the type, also when it sets flags of its own.
 
   - Test: `grafana/tests/test_matchers.py::test_matcher_flags_render_without_type`; fixture target `complete`
-  - Since: this change
+  - Since: #299
 
 - GRF-2: A matcher with a `type` other than the eight named above MUST
   fail the compile, naming the route and the type.
 
   - Test: `grafana/tests/test_matchers.py::test_unknown_matcher_type_fails`
-  - Since: this change
+  - Since: #299
 
 ## Open questions
 
