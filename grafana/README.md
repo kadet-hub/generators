@@ -82,7 +82,7 @@ The ServiceAccount CRD has no `allowCrossNamespaceImport`, so `allow_cross_names
 | entry key of a Folder | `spec.title` |
 | entry key of a MuteTiming or NotificationTemplate | `spec.name` |
 | ContactPoint `type`, `settings`, `uid`, `values_from`, `disable_resolve_message` | one entry in `spec.receivers` with `type`, `settings`, `uid`, `valuesFrom`, `disableResolveMessage` |
-| matcher `type: "="`, `"!="`, `"=~"`, `"!~"` (or `equal`, `not_equal`, `regex`, `not_regex`) on a NotificationPolicyRoute | `isEqual` and `isRegex` |
+| matcher `type: "="`, `"!="`, `"=~"`, `"!~"` (or `equal`, `not_equal`, `regex`, `not_regex`) on a NotificationPolicyRoute | `isEqual` and `isRegex`; any other `type` fails the compile. A matcher without `type` renders its own `isEqual` (default `true`) and `isRegex` (default `false`) |
 
 `instanceSelector` is [required by every content and alerting CRD](https://github.com/grafana/grafana-operator/tree/v5.26.0/config/crd/bases) and is a Kubernetes LabelSelector, so a bare label map is rejected. A selector that contains `matchLabels` or `matchExpressions` passes through. An entry without a selector, per entry, in `spec` or generator-wide, fails the compile. The generator never defaults `instanceSelector: {}`, which matches every instance, and never sets `allowCrossNamespaceImport`, which lets instances in other namespaces import the resource; both need to be in the inventory.
 

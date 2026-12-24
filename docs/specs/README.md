@@ -25,6 +25,7 @@ request, as its first commit.
 | [strimzi.md](strimzi.md) | strimzi generator (`STZ-`) |
 | [talos.md](talos.md) | talos generator (`TAL-`) |
 | [keycloak.md](keycloak.md) | keycloak generator (`KC-`) |
+| [grafana.md](grafana.md) | grafana generator (`GRF-`) |
 | [tetragon.md](tetragon.md) | tetragon generator (`TET-`) |
 | [flux.md](flux.md) | flux generator (`FLX-`) |
 | [certmanager.md](certmanager.md) | certmanager generator (`CM-`) |
