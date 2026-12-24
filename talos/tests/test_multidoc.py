@@ -8,7 +8,7 @@ from pathlib import Path
 
 import yaml
 
-from .. import DEFAULT_INSTALLER_IMAGE, main
+from .. import DEFAULT_INSTALLER_IMAGE, TalosNodeConfig, main
 from ..multidoc import IMAGES, _pem, append_documents, split
 
 
@@ -195,6 +195,8 @@ def test_disk_selector_wins_over_disk():
     assert match == install_match(diskSelector=selector)
     # a null selector is none for Talos too
     assert install_match(disk="/dev/sda", diskSelector=None) == 'disk.dev_path == "/dev/sda"'
+    # and leaves the default disk in place
+    assert TalosNodeConfig._build_install(None, {"diskSelector": None})["disk"] == "/dev/sda"
 
 
 def test_null_keeps_the_base_map(monkeypatch):

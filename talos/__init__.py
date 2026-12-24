@@ -78,7 +78,7 @@ except ImportError:
     # For testing outside Kapitan context
     inv = None  # type: ignore[assignment]
 
-__version__ = "1.6.0"
+__version__ = "1.6.1"
 __all__ = ["TalosNodeConfig", "generate_talos_config", "main", "inv"]
 
 logger = logging.getLogger(__name__)
@@ -406,7 +406,7 @@ class TalosNodeConfig:
         # Talos prefers diskSelector over disk.
         if "disk" in install:
             result["disk"] = install["disk"]
-        elif "diskSelector" not in install:
+        elif install.get("diskSelector") is None:
             logger.warning(
                 "machine.install.disk not set; defaulting to /dev/sda. This "
                 "default is deprecated and will be removed - set install.disk "
