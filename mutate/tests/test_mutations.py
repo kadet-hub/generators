@@ -375,6 +375,10 @@ def test_merge_lists_names_must_meet_a_list():
             assert f"merge_lists ['{unused}']" in str(e), e
         else:
             raise AssertionError(f"no MutationError for {lists}")
+    # a list the document does not have yet is added, so its name is used
+    env = {"spec": {"template": {"spec": {"containers": [{"name": "sidecar", "env": [{"name": "X", "value": "1"}]}]}}}}
+    docs, _ = run({"m": {"match": {"kind": "Deployment"}, "merge": env, "merge_lists": {"containers": "name", "env": "name"}}})
+    assert docs["web/deployment.yaml"][0]["spec"]["template"]["spec"]["containers"][1]["env"] == [{"name": "X", "value": "1"}]
     # nothing matched, nothing merged: expects decides
     assert apply(files(), {"m": {"match": {"kind": "Job"}, "merge": sidecar, "merge_lists": {"container": "name"}, "expects": "0+"}}) == {}
 

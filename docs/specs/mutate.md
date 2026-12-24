@@ -186,11 +186,15 @@ not load Kadet module: mutate`.
   document list, fail the compile. Document items without the key field
   are kept as they are. Removing an item takes a `json6902` `remove`.
 
-  A `merge_lists` name that meets no list of the merge in the matched
-  documents fails the compile, as an `images` key without a container
-  does. Before 0.2.3 a mistyped name such as `container` left the list to
-  the plain merge, which replaced the document's containers with those of
-  the patch.
+  A `merge_lists` name under which the `merge` holds no list for the
+  keyed merge fails the compile once a document matched, as an `images`
+  key without a container does. A document without a list under the name
+  does not count as unused: the patch list is added as it is, as the
+  plain merge would.
+
+  Before 0.2.3 a mistyped name such as `container` left the list to the
+  plain merge, which replaced the document's containers with those of the
+  patch.
 
   - Test: `mutate/tests/test_mutations.py::test_merge_lists_by_key`, `::test_merge_lists_names_must_meet_a_list`
   - Since: #91; unused names: #295
