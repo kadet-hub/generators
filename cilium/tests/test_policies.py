@@ -14,6 +14,8 @@ def test_lists_must_not_be_strings():
         ("allow_dns of web takes a list", {"allow_dns": {"a.example.com": 1}}),
         ("ports in egress of web takes a list, not '443'", {"egress": [{"ports": "443"}]}),
         ("ports in egress of web takes a list", {"egress": [{"ports": {"443": "TCP"}}]}),
+        ("egress of web takes mappings, not '443'", {"egress": ["443"]}),
+        ("egress of web takes mappings, not 443", {"egress": [443]}),
     ):
         try:
             spec(**config)

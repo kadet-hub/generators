@@ -2,7 +2,7 @@
 
 ## 1.0.6
 
-`allow_dns` or a rule's `ports` that is not a list, such as a string or a mapping, now fails the compile. Before, the string was read character by character: `allow_dns: "*.example.com"` rendered `matchPattern: '*'` first, which allows every DNS name, and `ports: "443"` rendered the ports 4, 4 and 3. Output is unchanged for inventories that write lists.
+`allow_dns` or a rule's `ports` that is not a list, such as a string or a mapping, now fails the compile, and so does a rule that is no mapping. Before, the string was read character by character: `allow_dns: "*.example.com"` rendered `matchPattern: '*'` first, which allows every DNS name, and `ports: "443"` rendered the ports 4, 4 and 3. Output is unchanged for inventories that write lists.
 
 ## 1.0.5
 

@@ -149,6 +149,8 @@ def _port(entry: Any) -> dict:
 
 def _expand_ports(rule: dict, where: str) -> dict:
     """Rule shorthand ``ports: [...]`` -> one ``toPorts`` entry."""
+    if not isinstance(rule, dict):
+        raise ValueError(f"cilium: {where} takes mappings, not {rule!r}")
     if "ports" not in rule:
         return rule
     rule = dict(rule)
