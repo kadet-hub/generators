@@ -39,6 +39,18 @@ so a target could not change or drop one argument that a class sets.
   - Test: `kubernetes/tests/test_components.py::test_missing_or_null_service_renders_none`, `::test_null_service_on_statefulset`
   - Since: #102
 
+- K8S-43: A port name that two containers of a component use MUST fail
+  the compile when one of the two ports has a `service_port`.
+
+  The Service takes one port per name, from the main container and the
+  `additional_containers`. Before, the additional container's port
+  replaced the main container's, and a Service lost port 80 to a
+  sidecar's 9090. Two ports of one name without a `service_port` do not
+  reach the Service and render as before.
+
+  - Test: `kubernetes/tests/test_components.py::test_service_port_name_in_two_containers_fails`
+  - Since: this change
+
 ## Container args
 
 `args` applies to the main container, `additional_containers` and
@@ -187,6 +199,36 @@ one Gateway has one issuer for all its certificates.
 
   - Test: `kubernetes/tests/test_components.py::test_gateway_issuers`; fixture target `complete`
   - Since: #273
+
+## Names and backend of a Gateway's services
+
+A `services` entry `<svc>` renders the listener `https-<svc>` and the
+routes `http-<svc>-redirect` and `https-<svc>-route` into the Gateway,
+next to its own `listeners` and `routes`. The redirects attach to the
+Gateway's HTTP listener on port 80, or to a new listener `http` if it has
+none.
+
+- K8S-41: A listener or route name that a `services` entry generates and
+  that the Gateway's own `listeners` or `routes` already use MUST fail the
+  compile, naming the Gateway and the name.
+
+  Before, the generated entry replaced the Gateway's own. A listener
+  `http` on port 8080 became port 80, and a route `https-app-route` was
+  lost.
+
+  - Test: `kubernetes/tests/test_components.py::test_gateway_services_keep_the_gateways_own_names`
+  - Since: this change
+
+- K8S-42: `backend.namespace` of a `services` entry MUST render as the
+  `namespace` of the route's backend reference.
+
+  Before, the key was dropped, and the route pointed at a Service of that
+  name in its own namespace. The Gateway API admits the reference only
+  with a ReferenceGrant in the backend's namespace, which
+  `generators.kubernetes.reference_grants` renders.
+
+  - Test: `kubernetes/tests/test_components.py::test_gateway_service_backend_namespace`
+  - Since: this change
 
 ## Webhooks with a CA from their server
 
@@ -597,6 +639,20 @@ field as not mappable. `optional` is a field of `configMapRef` and
   - Test: `kubernetes/tests/test_components.py::test_env_value_from`; fixture target `complete`
   - Since: #281
 
+- K8S-45: A `secretKeyRef`, `configMapKeyRef`, `secretRef` or
+  `configMapRef` without `name` in an additional or init container MUST
+  name the component's Secret or ConfigMap, as in the main container.
+
+  That is the component's name when the component has one such object,
+  else `<component>-<entry>` for the entry that holds the key. Before,
+  the lookup read the container's own `config_maps` and `secrets`, which
+  only say what it mounts. The compile failed with "Unable to find key",
+  or, with exactly one mount, the reference took the container's name,
+  which no object has.
+
+  - Test: `kubernetes/tests/test_components.py::test_sidecar_references_mean_the_components_objects`
+  - Since: this change
+
 ## Names of versioned ConfigMaps and Secrets
 
 An entry of `generators.kubernetes.configs` or `secrets`, or of a
@@ -670,6 +726,18 @@ changes. The inventory keeps referring to the plain name.
 
   - Test: `kubernetes/tests/test_components.py::test_binary_file_in_secret`, `::test_binary_file_in_config_map_fails`
   - Since: #282
+
+## Directory of a ConfigMap or Secret
+
+- K8S-44: A ConfigMap or Secret whose `directory` is not a directory MUST
+  fail the compile, naming the entry and the path.
+
+  Before, a mistyped path rendered the object without data, and an apply
+  replaced the live configuration or credentials with nothing. An empty
+  directory renders an object without data, as before.
+
+  - Test: `kubernetes/tests/test_components.py::test_directory_must_exist`
+  - Since: this change
 
 ## Empty and boolean values
 
@@ -852,7 +920,10 @@ because it already sits below `namespaces`.
 | Claim template name label | `kubernetes/base.py` (`WorkloadCommon.add_volume_claims`) |
 | Pod `shareProcessNamespace`, `topologySpreadConstraints` | `kubernetes/base.py` (`Workload.body`) |
 | Container args, tty, stdin, workingDir, unnamed ports | `kubernetes/base.py` (`Container.body`) |
-| Container `env`, `envFrom` | `kubernetes/base.py` (`Container.process_envs`) |
+| Container `env`, `envFrom` | `kubernetes/base.py` (`Container.process_envs`, `Container.get_detailed_name`) |
+| Gateway `services` | `kubernetes/generators.py` (`_expand_gateway_services`, `_build_backend_route`) |
+| Service ports of several containers | `kubernetes/networking.py` (`Service._collect_component_ports`) |
+| `directory` of a ConfigMap or Secret | `kubernetes/base.py` (`add_directory`) |
 | Names of versioned ConfigMaps and Secrets | `kubernetes/base.py` (`_versioned_name`, `WorkloadCommon.add_volumes_for_objects`), `kubernetes/generators.py` (`generate_resource_manifests`) |
 | Values as text, `null` entries | `kubernetes/utils.py` (`to_text`, `is_null_entry`) |
 | Routes, path redirects | `kubernetes/generators.py` (`_generate_routes`), `kubernetes/networking.py` (`GatewayRoute`) |
