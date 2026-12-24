@@ -56,6 +56,23 @@ rendered and the stored object.
     `complete`)
   - Since: #120
 
+## Chart and version of a HelmRelease
+
+The flat keys `chart` and `version` of a HelmRelease fill the chart
+template that `source` builds. A HelmRelease without `source` writes its
+chart under `spec.chart` or `spec.chartRef`.
+
+- FLX-4: A HelmRelease that sets `chart` or `version` without `source`
+  MUST fail the compile, naming the HelmRelease and the keys.
+
+  Before, the keys were dropped. `version: v1.21.2` next to a chart under
+  `spec.chart.spec` rendered `version: '*'` from FLX-2, and Flux installed
+  the newest chart and upgraded it on its own. A key set to `null` counts
+  as unset.
+
+  - Test: `flux/tests/test_defaults.py::test_chart_and_version_need_a_source`
+  - Since: this change
+
 ## Implementation inventory
 
 | Item | Value |
