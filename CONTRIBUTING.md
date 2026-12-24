@@ -128,8 +128,10 @@ ruleset requires a passed `check` and one approval. The approval can come
 from `neat-bot` or a maintainer, but not from whoever pushed last, and a
 later push dismisses it. A review by `neat-bot` itself is not required.
 
-After the merge the maintainer tags the release `<generator>-v<version>`
-and proposes it in kadet-hub/registry, whose gate checks the generator
-again before the release is published. The commit status `published` on
-`main` turns green once every newest version is published, and fails when
-a generator has waited for that for more than 24 hours (PUB-1, PUB-2).
+After the merge the `release` workflow tags the release
+`<generator>-v<version>` on the merge commit (PUB-4). The registry's
+Renovate proposes the tag in kadet-hub/registry, whose gate checks the
+generator again before the release is published. The commit status
+`published` on `main` turns green once every newest version is published,
+and fails when a generator has waited for that for more than 24 hours
+(PUB-1, PUB-2).

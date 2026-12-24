@@ -39,6 +39,15 @@ class Loader(yaml.SafeLoader):
 Loader.add_constructor("tag:yaml.org,2002:value", Loader.construct_yaml_str)
 
 
+def _number(construct):
+    """YAML 1.1 reads 22:30 as the base-60 number 1350; Kubernetes reads it as a string (MUT-1)."""
+    return lambda loader, node: node.value if ":" in node.value else construct(loader, node)
+
+
+Loader.add_constructor("tag:yaml.org,2002:int", _number(Loader.construct_yaml_int))
+Loader.add_constructor("tag:yaml.org,2002:float", _number(Loader.construct_yaml_float))
+
+
 class Dumper(yaml.SafeDumper):
     pass
 
@@ -218,23 +227,24 @@ def matches(match, doc):
     return True
 
 
-def merge(target, patch, lists, mid, file):
-    """RFC 7386 merge of patch into target, with keyed merge for the lists in lists."""
+def merge(target, patch, lists, mid, file, used):
+    """RFC 7386 merge of patch into target, with keyed merge for the lists in lists; used collects their names."""
     if not isinstance(target, dict):
         target = {}
     for key, value in patch.items():
         if value is None:
             target.pop(key, None)
         elif isinstance(value, dict):
-            target[key] = merge(target.get(key), value, lists, mid, file)
+            target[key] = merge(target.get(key), value, lists, mid, file, used)
         elif isinstance(value, list) and key in lists:
-            target[key] = merge_list(target.get(key), value, key, lists, mid, file)
+            used.add(key)
+            target[key] = merge_list(target.get(key), value, key, lists, mid, file, used)
         else:
             target[key] = copy.deepcopy(value)
     return target
 
 
-def merge_list(target, patch, field, lists, mid, file):
+def merge_list(target, patch, field, lists, mid, file, used):
     key = lists[field]
     target = target if isinstance(target, list) else []
     index = {}
@@ -251,9 +261,9 @@ def merge_list(target, patch, field, lists, mid, file):
             fail(mid, f"{field}: duplicate {key} {item[key]!r} in the merge", file)
         seen.add(item[key])
         if item[key] in index:
-            merge(index[item[key]], item, lists, mid, file)
+            merge(index[item[key]], item, lists, mid, file, used)
         else:
-            target.append(merge({}, item, lists, mid, file))
+            target.append(merge({}, item, lists, mid, file, used))
     return target
 
 
@@ -443,7 +453,7 @@ def apply(files, mutations, place=lambda mid, to: os.path.normpath(to)):
                     continue
                 before = copy.deepcopy(doc)
                 if "merge" in m:
-                    doc = merge(doc, m["merge"], m.get("merge_lists", {}), mid, path)
+                    doc = merge(doc, m["merge"], m.get("merge_lists", {}), mid, path, used)
                 elif "json6902" in m:
                     doc = json6902(doc, m["json6902"], mid, path)
                 else:
@@ -464,6 +474,10 @@ def apply(files, mutations, place=lambda mid, to: os.path.normpath(to)):
             unused = sorted(set(m["images"]) - used)
             if unused:
                 fail(mid, f"images {unused} match no container of the {count} matched documents")
+        if "merge_lists" in m and count:
+            unused = sorted(set(m["merge_lists"]) - used)
+            if unused:
+                fail(mid, f"merge_lists {unused} name no list the merge reaches")
     out = {}
     for path in sorted(touched):
         if files[path]:
