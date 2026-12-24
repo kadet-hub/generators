@@ -84,7 +84,8 @@ def _pem(value: Any) -> Any:
     if not isinstance(value, str) or value.lstrip().startswith("-----BEGIN"):
         return value
     try:
-        decoded = base64.b64decode(value, validate=True).decode()
+        # base64 wraps its output, and a YAML block scalar ends with a newline (TAL-13)
+        decoded = base64.b64decode("".join(value.split()), validate=True).decode()
     except ValueError:
         return value
     return decoded if decoded.lstrip().startswith("-----BEGIN") else value
@@ -310,12 +311,12 @@ def _cel_string(value: str) -> str:
 
 def _disk_match(install: dict) -> str:
     """CEL expression of v1alpha1 InstallConfig.DiskMatchExpression at v1.14.9."""
-    disk = install.get("disk")
-    if disk:
+    sel = install.get("diskSelector")
+    if sel is None:  # Talos reads disk only without a selector (TAL-10)
+        disk = install["disk"]
         if disk.startswith("/dev/disk/"):
             return f"{_cel_string(disk)} in disk.symlinks"
         return f"disk.dev_path == {_cel_string(disk)}"
-    sel = install["diskSelector"]
     exprs = []
     if sel.get("size") is not None:
         op, size = _size_bytes(sel["size"])
