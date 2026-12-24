@@ -54,7 +54,7 @@ gets is dropped without a message. The rejected options are in
   Dockerfile, the later entry's.
 
   - Test: `docker/tests/test_dockerfiles.py::test_two_entries_with_one_output_fail`
-  - Since: this change
+  - Since: #300
 
 ## Components
 

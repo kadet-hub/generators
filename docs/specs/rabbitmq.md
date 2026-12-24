@@ -79,7 +79,7 @@ for the reason DEC-1 of the cloudnative-pg spec gives.
   only.
 
   - Test: `rabbitmq/tests/test_names.py::test_same_secret_or_config_name_fails`
-  - Since: this change
+  - Since: #300
 
 ## Secrets and ConfigMaps
 
@@ -100,7 +100,7 @@ for the reason DEC-1 of the cloudnative-pg spec gives.
   replaced the live configuration or credentials with nothing.
 
   - Test: `rabbitmq/tests/test_data.py::test_directory_must_exist`
-  - Since: this change
+  - Since: #300
 
 ## Unit tests
 
