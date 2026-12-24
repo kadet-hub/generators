@@ -49,7 +49,7 @@ so a target could not change or drop one argument that a class sets.
   reach the Service and render as before.
 
   - Test: `kubernetes/tests/test_components.py::test_service_port_name_in_two_containers_fails`
-  - Since: this change
+  - Since: #296
 
 ## Container args
 
@@ -217,7 +217,7 @@ none.
   lost.
 
   - Test: `kubernetes/tests/test_components.py::test_gateway_services_keep_the_gateways_own_names`
-  - Since: this change
+  - Since: #296
 
 - K8S-42: `backend.namespace` of a `services` entry MUST render as the
   `namespace` of the route's backend reference.
@@ -228,7 +228,7 @@ none.
   `generators.kubernetes.reference_grants` renders.
 
   - Test: `kubernetes/tests/test_components.py::test_gateway_service_backend_namespace`
-  - Since: this change
+  - Since: #296
 
 ## Webhooks with a CA from their server
 
@@ -651,7 +651,7 @@ field as not mappable. `optional` is a field of `configMapRef` and
   which no object has.
 
   - Test: `kubernetes/tests/test_components.py::test_sidecar_references_mean_the_components_objects`
-  - Since: this change
+  - Since: #296
 
 ## Names of versioned ConfigMaps and Secrets
 
@@ -737,7 +737,7 @@ changes. The inventory keeps referring to the plain name.
   directory renders an object without data, as before.
 
   - Test: `kubernetes/tests/test_components.py::test_directory_must_exist`
-  - Since: this change
+  - Since: #296
 
 ## Empty and boolean values
 
