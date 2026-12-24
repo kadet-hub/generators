@@ -10,8 +10,8 @@ propose. --write writes the CHANGELOG.md entries and __version__ of these
 versions. It exits 1 when a CHANGELOG.md does not start with a version.
 
 With --pr it checks the pull request that is merged at HEAD onto <base>,
-with its title in TITLE and its author in AUTHOR, prints what it finds and
-exits 1 on any finding.
+with its title in TITLE, its author in AUTHOR and its branch in BRANCH,
+prints what it finds and exits 1 on any finding.
 
 Needs git with the full history and the release tags.
 """
@@ -24,6 +24,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 BOT = "kadet-hub-bot[bot]"
+BRANCH = "chore/release"
 TYPES = ("build", "chore", "ci", "docs", "feat", "fix", "perf", "refactor", "revert", "style", "test")
 TITLE = re.compile(r"(\w+)(\([^()]+\))?(!)?: \S.*")
 HEADING = re.compile(r"^## (.*)$", re.MULTILINE)
@@ -77,10 +78,10 @@ def plan(rev="HEAD", root=ROOT):
     return tags, versions, files, errors
 
 
-def pull_request(base, title, author, root=ROOT):
+def pull_request(base, title, author, branch, root=ROOT):
     """What is wrong with the pull request merged at HEAD onto base (CHK-12, CHK-16)."""
     changed = [p for p in git("diff", "-z", "--name-only", base, "HEAD", root=root).split("\0") if p]
-    if author == BOT:
+    if (author, branch) == (BOT, BRANCH):  # the App opens other pull requests too
         files = plan(base, root)[2]
         if sorted(changed) == sorted(files) and all(git("show", f"HEAD:{p}", root=root) == text for p, text in files.items()):
             return []
@@ -101,7 +102,7 @@ def pull_request(base, title, author, root=ROOT):
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["--pr"]:
-        found = pull_request(sys.argv[2], os.environ["TITLE"], os.environ.get("AUTHOR", ""))
+        found = pull_request(sys.argv[2], os.environ["TITLE"], os.environ.get("AUTHOR", ""), os.environ.get("BRANCH", ""))
         for finding in found:
             print(finding)
         sys.exit(1 if found else 0)

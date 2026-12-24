@@ -147,9 +147,10 @@ signatures with `freshclam`, or warns and scans with the shipped database.
   - Since: #283; the title and typed versions in place of a required
     version: #301
 
-- CHK-16: A pull request opened by the App `kadet-hub-bot` MUST fail the
-  `check` workflow unless it changes exactly the files, with exactly the
-  content, that `tools/release.py` computes for its base.
+- CHK-16: A pull request opened by the App `kadet-hub-bot` from the
+  branch `chore/release` MUST fail the `check` workflow unless it changes
+  exactly the files, with exactly the content, that `tools/release.py`
+  computes for its base.
 
   This pull request merges without a person: `neat-bot` approves it and
   auto-merge lands it (PUB-7 in [published.md](published.md)). The check
@@ -158,7 +159,8 @@ signatures with `freshclam`, or warns and scans with the shipped database.
   So does a pull request that is behind `main`, because the check computes
   the versions for the newest commit of `main`. The step tells the pull
   request by its author `kadet-hub-bot[bot]`, a login that only the App's
-  token gets. A push that changes the check itself is left to the review,
+  token gets, and by its branch. The App has opened other pull requests,
+  #269 for one, and CHK-12 checks those like any other. A push that changes the check itself is left to the review,
   as in every pull request.
 
   - Test: `.github/workflows/check.yml`, step for CHK-12; the script:
@@ -311,7 +313,7 @@ None.
 | Review request | `.github/workflows/request-review.yml`, `pull_request` (CHK-6) |
 | Licence allow list | registry `policy/licenses.txt`, first column (CHK-7) |
 | Compose validation | `.github/workflows/check.yml`, `docker compose config --quiet` on `docker/tests/golden/compose.yml` (CHK-8) |
-| Title and typed versions | `tools/release.py --pr <base>`, the title in `TITLE` (CHK-12) |
+| Title and typed versions, release pull request | `tools/release.py --pr <base>`, the title in `TITLE`, the author in `AUTHOR`, the branch in `BRANCH` (CHK-12, CHK-16) |
 | Weekly run | `.github/workflows/check.yml`, cron Monday 02:00 UTC, before the `upstream` workflow (CHK-13) |
 | Workflow lint | actionlint and zizmor release tarballs, versions and SHA-256 in `.github/workflows/check.yml`, moved by Renovate (CHK-14) |
 | Unit tests | `.github/workflows/check.yml`, step for CHK-10: pytest 9.2.0, kapitan 0.36.3, omegaconf 2.4.0.dev4, and jsonschema 4.26.0 for ocm |

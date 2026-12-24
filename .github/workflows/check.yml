@@ -111,6 +111,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           NUMBER: ${{ github.event.pull_request.number }}
           AUTHOR: ${{ github.event.pull_request.user.login }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
         run: |
           # the event holds the title of the time it was sent, a re-run needs the current one
           title=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq .title)

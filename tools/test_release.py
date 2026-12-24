@@ -147,8 +147,8 @@ class Plan(Repository):
 
 
 class PullRequest(Repository):
-    def check(self, title="fix(alpha): x", author="someone"):
-        return release.pull_request("HEAD^", title, author, self.root)
+    def check(self, title="fix(alpha): x", author="someone", branch="fix/x"):
+        return release.pull_request("HEAD^", title, author, branch, self.root)
 
     def test_title_is_a_conventional_commit(self):
         self.commit("x", {"docs/x.md": ""})
@@ -177,9 +177,16 @@ class PullRequest(Repository):
     def test_release_pull_request_holds_exactly_the_plan(self):
         self.commit("fix(alpha): x", {"alpha/a.py": ""})
         self.commit("chore(release): alpha 1.0.1", self.plan()[2])
-        self.assertEqual(self.check("chore(release): alpha 1.0.1", release.BOT), [])
-        # from anyone else it is a pull request that types a version
-        self.assertEqual(self.check("chore(release): alpha 1.0.1"), [TYPED.format("alpha/CHANGELOG.md"), TYPED.format("alpha/__init__.py")])
+        self.assertEqual(self.check("chore(release): alpha 1.0.1", release.BOT, release.BRANCH), [])
+        # from anyone else, and from another branch of the App, it is a pull request that types a version
+        typed = [TYPED.format("alpha/CHANGELOG.md"), TYPED.format("alpha/__init__.py")]
+        self.assertEqual(self.check("chore(release): alpha 1.0.1"), typed)
+        self.assertEqual(self.check("chore(release): alpha 1.0.1", branch=release.BRANCH), typed)
+        self.assertEqual(self.check("chore(release): alpha 1.0.1", release.BOT), typed)
+
+    def test_other_pull_request_of_the_app_is_checked_like_any(self):
+        self.commit("x", {"alpha/a.py": ""})
+        self.assertEqual(self.check("feat(alpha): x", release.BOT, "feat/x"), [])
 
     def test_release_pull_request_with_anything_else_fails(self):
         self.commit("fix(alpha): x", {"alpha/a.py": ""})
@@ -192,7 +199,7 @@ class PullRequest(Repository):
         )
         for other in others:
             self.commit("chore(release): alpha 1.0.1", other)
-            self.assertEqual(self.check("chore(release): alpha 1.0.1", release.BOT), NOT_THE_PLAN, list(other))
+            self.assertEqual(self.check("chore(release): alpha 1.0.1", release.BOT, release.BRANCH), NOT_THE_PLAN, list(other))
             self.git("reset", "-q", "--hard", "HEAD^")
 
     def test_release_pull_request_behind_its_base_fails(self):
@@ -201,7 +208,7 @@ class PullRequest(Repository):
         files = self.plan()[2]
         self.commit("feat(alpha): y", {"alpha/a.py": "2"})
         self.commit("chore(release): alpha 1.0.1", files)
-        self.assertEqual(self.check("chore(release): alpha 1.0.1", release.BOT), NOT_THE_PLAN)
+        self.assertEqual(self.check("chore(release): alpha 1.0.1", release.BOT, release.BRANCH), NOT_THE_PLAN)
 
 
 class Workflow(unittest.TestCase):
