@@ -27,9 +27,10 @@ Example inventory:
               cmd: ["python", "main.py"]
 """
 
-__version__ = "2.0.1"
+__version__ = "2.0.3"
 
 import json
+import os
 from typing import Any
 
 from kapitan.inputs.kadet import BaseObj, inventory
@@ -646,6 +647,7 @@ def main(input_params: dict) -> BaseObj:
     dockerfile_definitions = docker_config.get("dockerfiles", {})
     base_output_path = input_params.get("output_path", "")
 
+    names: dict[str, str] = {}
     for dockerfile_name, dockerfile_config in dockerfile_definitions.items():
         dockerfile_content = generate_dockerfile_content(
             dockerfile_name, dockerfile_config
@@ -658,6 +660,12 @@ def main(input_params: dict) -> BaseObj:
         else:
             output_file_path = f"{component_name}/Dockerfile"
 
+        written = os.path.normpath(output_file_path)  # web/ and ./web are one directory
+        if written in names:  # DKR-12
+            raise ValueError(
+                f"docker: dockerfiles '{names[written]}' and '{dockerfile_name}' both render '{output_file_path}'"
+            )
+        names[written] = dockerfile_name
         output_object.root[output_file_path] = dockerfile_content
 
     # DKR-1: a mapping turns the Compose file on, null or no key leaves it off.

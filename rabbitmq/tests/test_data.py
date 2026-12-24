@@ -25,3 +25,14 @@ def test_sources():
     data = out["messaging/app-secret"]["stringData"]
     assert data["a"] == "x"
     assert data["b"].startswith('"""Data sources')
+
+
+def test_directory_must_exist():  # RMQ-6
+    missing = f"{__file__}/typo"
+    for section in ("secrets", "configs"):
+        try:
+            out = render(**{section: {"app": {"directory": missing}}})
+        except ValueError as e:
+            assert str(e) == f"rabbitmq: directory '{missing}' of 'app' is not a directory"
+        else:
+            raise AssertionError(f"{section}: a missing directory compiled: {out}")

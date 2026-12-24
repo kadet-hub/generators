@@ -71,6 +71,16 @@ for the reason DEC-1 of the cloudnative-pg spec gives.
     `::test_same_vhost_in_section_and_resources_fails`
   - Since: #271
 
+- RMQ-5: Two entries of `secrets`, or two of `configs`, that render the
+  same name in the same namespace MUST fail the compile, naming both keys.
+
+  RMQ-2 left these two sections out. Before, `secrets: {app: ..., other:
+  {name: app, ...}}` rendered one Secret with the second entry's data
+  only.
+
+  - Test: `rabbitmq/tests/test_names.py::test_same_secret_or_config_name_fails`
+  - Since: #300
+
 ## Secrets and ConfigMaps
 
 - RMQ-4: An entry of `data` or `string_data` without `value`, `template` or
@@ -82,6 +92,15 @@ for the reason DEC-1 of the cloudnative-pg spec gives.
   - Test: `rabbitmq/tests/test_data.py::test_entry_without_source_fails`,
     `::test_sources`
   - Since: #271
+
+- RMQ-6: A Secret or ConfigMap whose `directory` is not a directory MUST
+  fail the compile, naming the entry and the path.
+
+  Before, a mistyped path rendered the object without data, and an apply
+  replaced the live configuration or credentials with nothing.
+
+  - Test: `rabbitmq/tests/test_data.py::test_directory_must_exist`
+  - Since: #300
 
 ## Unit tests
 
