@@ -22,7 +22,8 @@ rendered the ports 4, 4 and 3. Both compiled without a warning.
   `allow_dns` or a rule's `ports` is not a list.
 
   A mapping would be looped by its keys, so `ports: {"443": TCP}` lost
-  its protocol. `allow_dns: true` still allows every name.
+  its protocol. `allow_dns: true` still allows every name. A rule that is
+  no mapping fails the same way.
 
   - Test: `cilium/tests/test_policies.py::test_lists_must_not_be_strings`
   - Since: #294
