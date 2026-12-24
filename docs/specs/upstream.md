@@ -303,7 +303,7 @@ neat-bot again afterwards.
 
   - Test: `tools/test_upstream.py` for the title the workflow opens with;
     manual: the title of the merged commit on `main`
-  - Since: #233; the title in place of a typed version: this change
+  - Since: #233; the title in place of a typed version: #301
 
 ## Credentials
 

@@ -121,7 +121,7 @@ in `check/release.py` of recipes#278. These alternatives were not taken:
   `1.0.0`.
 
   - Test: `tools/test_release.py` (`Plan`)
-  - Since: this change
+  - Since: #301
 
 - PUB-7: The workflow MUST propose each new version in a pull request from
   the branch `chore/release`: the heading `## <version>` at the top of the
@@ -162,7 +162,7 @@ in `check/release.py` of recipes#278. These alternatives were not taken:
   - Test: `tools/test_release.py` (`Plan`, `Workflow`); manual: after a
     merge that changes a generator, `kadet-hub-bot` opens a pull request
     `chore(release): ...`, and after its merge the tag exists
-  - Since: this change
+  - Since: #301
 
 ## Release tags
 
@@ -196,7 +196,7 @@ in `check/release.py` of recipes#278. These alternatives were not taken:
   - Test: `tools/test_release.py` (`Plan`, `Workflow`); manual: after
     the merge of a release pull request, `git ls-remote --tags origin
     '<generator>-v<version>'` names the merge commit
-  - Since: #292; only while the generator is unchanged: this change
+  - Since: #292; only while the generator is unchanged: #301
 
 - PUB-5: The key of the App `kadet-hub-bot` MUST be read only by the job
   `tag` of the `release` workflow, which MUST name the environment
@@ -235,7 +235,7 @@ in `check/release.py` of recipes#278. These alternatives were not taken:
 
   - Test: `tools/test_release.py` (`Workflow`), with a stub in place of
     `gh`
-  - Since: this change
+  - Since: #301
 
 - PUB-9: A dispatch of the workflow MUST only show what it would release,
   unless its input `dry-run` is switched off.
@@ -247,7 +247,7 @@ in `check/release.py` of recipes#278. These alternatives were not taken:
 
   - Test: `tools/test_release.py` (`Workflow`); manual: dispatch the
     workflow on `main` and compare the summary with `tools/release.py`
-  - Since: this change
+  - Since: #301
 
 ## Open questions
 

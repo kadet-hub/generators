@@ -145,7 +145,7 @@ signatures with `freshclam`, or warns and scans with the shipped database.
   - Test: `.github/workflows/check.yml`, step for CHK-12; the script:
     `tools/test_release.py` (`PullRequest`)
   - Since: #283; the title and typed versions in place of a required
-    version: this change
+    version: #301
 
 - CHK-16: A pull request opened by the App `kadet-hub-bot` MUST fail the
   `check` workflow unless it changes exactly the files, with exactly the
@@ -163,7 +163,7 @@ signatures with `freshclam`, or warns and scans with the shipped database.
 
   - Test: `.github/workflows/check.yml`, step for CHK-12; the script:
     `tools/test_release.py` (`PullRequest`)
-  - Since: this change
+  - Since: #301
 
 - CHK-13: Once a week the `check` workflow MUST check every generator on
   `main`.
@@ -276,7 +276,7 @@ signatures with `freshclam`, or warns and scans with the shipped database.
     reports `write`; `gh pr view 267 --json reviews` lists `neat-bot` as the
     only approval
   - Since: #105 (CODEOWNERS), #108 (workflow), #277 (write access); the
-    release pull request: this change
+    release pull request: #301
 
 ## Schema licences
 
