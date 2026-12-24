@@ -159,13 +159,15 @@ def _bucket(doc, seen, ident, key, spec):
     origin = f"bucket.{key}"
     _warn_unknown(f"{NAME}: {origin}", spec, "bucket", "versioning", "force_destroy", "tags", "kms", *LIFECYCLE)
     _warn_unknown(f"{NAME}: {origin}.kms", spec.get("kms") or {}, "create_key", "pending_days", "key_id")
+    # TF-3: an empty key keeps its default; null turns a lifecycle rule off
+    spec = {k: v for k, v in spec.items() if v is not None or k in LIFECYCLE}
     name = str(spec.get("bucket", key))
     if (not BUCKET_NAME.fullmatch(name) or any(s in name for s in ("..", ".-", "-."))
             or re.fullmatch(r"\d+\.\d+\.\d+\.\d+", name)):
         _fail(f"{origin}.bucket", f"{name!r} is not a valid OBS bucket name: 3-63 lowercase letters, digits, "
               "'-' and '.', starting and ending with a letter or digit, no '..', '.-' or '-.', not an IP address")
     tags = {str(k): str(v) for k, v in (spec.get("tags") or {}).items()}
-    kms = {"create_key": True, "pending_days": 7, "key_id": None, **(spec.get("kms") or {})}
+    kms = {"create_key": True, "pending_days": 7, "key_id": None, **{k: v for k, v in spec.get("kms", {}).items() if v is not None}}
 
     sse = {"algorithm": "kms"}
     if kms["key_id"]:

@@ -198,7 +198,7 @@ def _network(seen, name, spec):
 
 def _bucket(seen, key, spec):
     _warn_unknown(f"terraform-google: bucket {key}", spec, "name", "location", *BUCKET)
-    b = {**BUCKET, **spec}
+    b = {**BUCKET, **{k: v for k, v in spec.items() if v is not None}}  # TF-3
     if not b.get("location"):
         raise _fail(f"bucket {key}", "location is required")
     tf = _tf_name(seen, "google_storage_bucket", key)
