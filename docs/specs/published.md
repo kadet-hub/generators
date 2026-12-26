@@ -278,7 +278,7 @@ gets none, so the diagnosis stays here until the registry decides.
   release therefore leaves that tag without one.
 
   - Test: `tools/test_release.py` (`Workflow`)
-  - Since: this change
+  - Since: #303
 
 - PUB-9: A dispatch of the workflow MUST only show what it would release,
   unless its input `dry-run` is switched off.

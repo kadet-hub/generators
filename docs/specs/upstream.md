@@ -385,7 +385,7 @@ neat-bot again afterwards.
   at start-up, and the default group `dev` holds 89 of them.
 
   - Test: manual: the log of the step installs one package
-  - Since: this change
+  - Since: #303
 
 ## Branches and tags
 

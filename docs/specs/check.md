@@ -298,7 +298,7 @@ signatures with `freshclam`, or warns and scans with the shipped database.
   Kapitan 0.36.3 works with.
 
   - Test: workflow job `check` (`uv run --locked`)
-  - Since: this change
+  - Since: #303
 
 - CHK-18: The `check` workflow MUST run `ty check` on every pull request
   and push, and fail on an error.
@@ -311,7 +311,7 @@ signatures with `freshclam`, or warns and scans with the shipped database.
 
   - Test: workflow step "Type check"; manual: a call with a wrong argument
     type in `tools/` fails it
-  - Since: this change
+  - Since: #303
 
 - CHK-19: The `check` workflow MUST fail when `uv.lock` holds a package
   without a permissive licence that [third-party.md](third-party.md) does
@@ -326,7 +326,7 @@ signatures with `freshclam`, or warns and scans with the shipped database.
 
   - Test: `tools/test_dependency_licenses.py`, run when `tools/`,
     `.github/`, `pyproject.toml`, `uv.lock` or a schema changes
-  - Since: this change
+  - Since: #303
 
 - CHK-20: gitleaks MUST scan the history of the checked out commit in the
   `check` workflow, and the staged changes in the pre-commit hook.
@@ -339,7 +339,7 @@ signatures with `freshclam`, or warns and scans with the shipped database.
 
   - Test: workflow step "Secret scan"; manual: a commit that adds a private
     key fails the hook and the step
-  - Since: this change
+  - Since: #303
 
 - CHK-21: On a pull request or a push, the `check` workflow MUST run
   `./check` with the registry commit pinned in the workflow. The `upstream`
@@ -353,7 +353,7 @@ signatures with `freshclam`, or warns and scans with the shipped database.
 
   - Test: manual: the job log of a pull request prints `registry <pinned
     short SHA>`; `tools/test_workflow_policy.py` does not cover this
-  - Since: this change
+  - Since: #303
 
 - CHK-22: The `check` workflow MUST upload a CycloneDX SBOM of `uv.lock`
   as the artifact `sbom` of every run.
@@ -367,7 +367,7 @@ signatures with `freshclam`, or warns and scans with the shipped database.
 
   - Test: workflow step "SBOM"; manual: the artifact `sbom` of a run holds
     `sbom.cdx.json` with `"bomFormat": "CycloneDX"`
-  - Since: this change
+  - Since: #303
 
 ## Schema licences
 

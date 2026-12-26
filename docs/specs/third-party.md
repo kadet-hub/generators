@@ -145,7 +145,7 @@ entry.
   which the registry's `legal.md` covers.
 
   - Test: `tools/test_dependency_licenses.py`
-  - Since: this change
+  - Since: #303
 
 ## Open questions
 
