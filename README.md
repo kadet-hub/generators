@@ -52,7 +52,7 @@ the registry itself is [kadet-hub/registry](https://github.com/kadet-hub/registr
 `./check <generator>` runs the gate's static scan and sandbox compile locally (Linux x86-64
 with docker, uv and yq; [spec](docs/specs/check.md)); the `check` workflow runs it for every
 generator a pull request changes. How to change a generator and get the change released is in
-[CONTRIBUTING.md](CONTRIBUTING.md).
+[CONTRIBUTING.md](CONTRIBUTING.md), with the setup and the other checks.
 
 ## Upstream updates
 
@@ -62,7 +62,7 @@ release, collects the groups whose schemas regenerate and pass `./check` in one
 pull request from `upstream/batch`, and opens an issue
 `[upstream] <generator>: <software> <version>` for the rest
 ([spec](docs/specs/upstream.md)).
-`GH_TOKEN=$(gh auth token) uv run --with pyyaml python3 tools/upstream.py --dry-run`
+`GH_TOKEN=$(gh auth token) uv run --locked python3 tools/upstream.py --dry-run`
 prints what it would open without writing anything.
 
 The workflow needs a kadet-hub GitHub App installed on this repository with read

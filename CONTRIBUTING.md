@@ -56,6 +56,19 @@ without network. What it allows, such as the imports, is in the
 
 ## Running the checks
 
+Set up once. This installs the locked environment (CHK-17 in
+[docs/specs/check.md](docs/specs/check.md)) and the pre-commit hook, which
+scans the staged changes for secrets:
+
+```sh
+uv sync --locked
+uv tool install pre-commit
+pre-commit install
+```
+
+`uv run --locked ty check` type-checks the checks and the generators, as CI
+does on every pull request.
+
 `./check <generator>` runs the gate's static scan and the sandbox compile
 of the fixture project with the registry's own scripts. It needs Linux
 x86-64 with docker, git, curl, uv, yq and python3, and pulls a ClamAV
@@ -67,8 +80,7 @@ changes, before `./check` (CHK-10 in [docs/specs/check.md](docs/specs/check.md))
 To run them yourself for the generator you change, from the repository root:
 
 ```sh
-PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' \
-  --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider <generator>/tests
+PYTHONDONTWRITEBYTECODE=1 uv run --locked python3 -m pytest -q -p no:cacheprovider <generator>/tests
 ```
 
 Bytecode in the tree fails the gate's scan, hence `PYTHONDONTWRITEBYTECODE`.
@@ -76,11 +88,11 @@ The tests of `ocm` and `mutate` run from their own directory, and those of
 generators with a hyphen in their name need `--import-mode=importlib`, as
 their spec or test file says.
 
-A change to `tools/`, `.github/` or a generator's `k8s.py` also runs the
-tests of `tools/`, as CI does:
+A change to `tools/`, `.github/`, the lock, a schema or a generator's
+`k8s.py` also runs the tests of `tools/`, as CI does:
 
 ```sh
-uv run --with pyyaml==6.0.3 python3 -m unittest discover -s tools
+uv run --locked python3 -m unittest discover -s tools
 ```
 
 CI also lints a change to `.github/` with actionlint and zizmor (CHK-14).

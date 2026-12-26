@@ -1,0 +1,20 @@
+# The locked environment of the checks (CHK-17); the generators ship without it.
+[project]
+name = "kadet-hub-generators-checks"
+version = "0"
+requires-python = "==3.12.*"
+license = "Apache-2.0"
+
+[dependency-groups]
+dev = [
+    "jsonschema==4.26.0",
+    "kapitan==0.36.3",
+    "omegaconf==2.4.0.dev4",
+    "pytest==9.2.0",
+    "pyyaml==6.0.3",
+    "ty==1.5.0",
+]
+
+[tool.uv]
+package = false
+required-version = ">=0.13,<0.15"

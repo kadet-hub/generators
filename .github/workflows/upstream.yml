@@ -15,6 +15,9 @@ jobs:
     runs-on: ubuntu-24.04
     environment: upstream # UPD-6: the App key, for main only
     timeout-minutes: 90
+    env:
+      # renovate: datasource=git-refs depName=https://github.com/kadet-hub/registry
+      REGISTRY_SHA: be8cb0479c619ed041ac02c7074740213a3dc767 # CHK-21
     steps:
       # Without owner and repositories the token is limited to this repository.
       - uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
@@ -36,9 +39,10 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           APP_SLUG: ${{ steps.app.outputs.app-slug }}
+          REGISTRY_REF: ${{ env.REGISTRY_SHA }} # CHK-21
         run: |
           gh auth setup-git
           id=$(gh api "/users/${APP_SLUG}[bot]" --jq .id)
           git config --global user.name "${APP_SLUG}[bot]"
           git config --global user.email "${id}+${APP_SLUG}[bot]@users.noreply.github.com"
-          uv run --with pyyaml==6.0.3 python3 tools/upstream.py
+          uv run --locked python3 tools/upstream.py

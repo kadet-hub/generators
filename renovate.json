@@ -10,7 +10,22 @@
   "minimumReleaseAge": "3 days",
   "minimumReleaseAgeBehaviour": "timestamp-required",
   "internalChecksFilter": "strict",
+  "pre-commit": {
+    "enabled": true
+  },
   "customManagers": [
+    {
+      "description": "CHK-21: the registry commit whose gate scripts CI runs",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/(check|upstream)\\.yml$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=git-refs depName=(?<depName>\\S+)\\n\\s*REGISTRY_SHA: (?<currentDigest>[0-9a-f]{40})"
+      ],
+      "currentValueTemplate": "main",
+      "datasourceTemplate": "git-refs"
+    },
     {
       "description": "IMG-3: default images, one string literal <repository>:<tag>@sha256:<digest> each (IMG-1)",
       "customType": "regex",
@@ -49,6 +64,30 @@
     }
   ],
   "packageRules": [
+    {
+      "description": "CHK-21: one registry commit a week; git refs carry no release timestamp",
+      "matchDatasources": [
+        "git-refs"
+      ],
+      "schedule": [
+        "* * * * 1"
+      ],
+      "minimumReleaseAgeBehaviour": "timestamp-optional"
+    },
+    {
+      "description": "CHK-17: Kapitan 0.36.3's omegaconf backend needs this pre-release",
+      "matchPackageNames": [
+        "omegaconf"
+      ],
+      "allowedVersions": "/^2\\.4\\.0\\.dev4$/"
+    },
+    {
+      "description": "CHK-17: the checks run on Python 3.12",
+      "matchDepNames": [
+        "python"
+      ],
+      "allowedVersions": "<3.13"
+    },
     {
       "description": "IMG-3: a default image moves only to a patch release or a new digest of its tag; minors are the generator's decision",
       "matchDepTypes": [
