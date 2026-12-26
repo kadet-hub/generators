@@ -294,9 +294,15 @@ signatures with `freshclam`, or warns and scans with the shipped database.
   interpreter that holds the App token (UPD-15). The lock holds
   development tools only; no generator ships it. `./check` installs the
   scanners from the registry's own lock (CHK-2). Renovate moves the direct
-  pins, refreshes the whole lock once a week (lock file maintenance), and
-  keeps Python on 3.12 and omegaconf on 2.4.0.dev4, the last version
-  Kapitan 0.36.3 works with.
+  pins and keeps Python on 3.12 and omegaconf on 2.4.0.dev4, the last
+  version Kapitan 0.36.3 works with.
+
+  Renovate also re-resolves the whole lock once a week (lock file
+  maintenance). That update carries no release timestamp, so it does not
+  wait for Renovate's `minimumReleaseAge`. `exclude-newer = "3 days"` in
+  `pyproject.toml` holds the same floor instead: uv resolves no version
+  published in the last three days, for direct and transitive packages
+  alike.
 
   - Test: workflow job `check` (`uv run --locked`)
   - Since: #303

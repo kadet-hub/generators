@@ -14,8 +14,9 @@
     "enabled": true
   },
   "lockFileMaintenance": {
-    "description": "CHK-17: a weekly refresh of the transitive packages in uv.lock",
+    "description": "CHK-17: a weekly refresh of the transitive packages in uv.lock; uv's exclude-newer holds the 3-day age floor, the update carries no timestamp",
     "enabled": true,
+    "minimumReleaseAgeBehaviour": "timestamp-optional",
     "schedule": [
       "* * * * 1"
     ]

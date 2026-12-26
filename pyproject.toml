@@ -20,3 +20,5 @@ upstream = ["pyyaml==6.0.3"]
 [tool.uv]
 package = false
 required-version = ">=0.13,<0.15"
+# CHK-17: the age floor of Renovate's minimumReleaseAge, for every package in the lock
+exclude-newer = "3 days"
