@@ -101,8 +101,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }} # CHK-9: downloads from GitHub
           DIRS: ${{ steps.changed.outputs.dirs }}
-          REGISTRY_REF: ${{ github.event_name == 'schedule' && 'main' || env.REGISTRY_SHA }} # CHK-21
         run: |
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then export REGISTRY_REF=main; else export REGISTRY_REF="${REGISTRY_SHA:?}"; fi # CHK-21
           failed=
           for d in $DIRS; do ./check "$d" || failed+=" $d"; done
           if [ -n "$failed" ]; then echo "failed:$failed"; exit 1; fi
