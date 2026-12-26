@@ -116,5 +116,5 @@ SCSI (`validateReservationBus` in `pkg/storage/admitters/disks.go`).
 | Fixture | `kubevirt/tests/fixtures`, targets `csi-tenant`, `csi-infra` |
 | Code | `kubevirt/__init__.py` (`KubeVirt.body`, `spec` default) |
 | Code | `kubevirt/__init__.py` (`_apply_disk_bus_defaults`, KV-5) |
-| Unit tests | `kubevirt/tests/test_disk_bus.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider kubevirt/tests` |
+| Unit tests | `kubevirt/tests/test_disk_bus.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run --locked python3 -m pytest -q -p no:cacheprovider kubevirt/tests` |
 | Fixture | `kubevirt/tests/fixtures`, target `minimal` (`kubevirt_operators.kubevirt` without `spec`) |

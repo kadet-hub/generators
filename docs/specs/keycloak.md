@@ -59,5 +59,5 @@ at the repository root registers (rabbitmq spec, "Unit tests").
 | Item | Value |
 |---|---|
 | Resource names | `keycloak/__init__.py` (`main`) |
-| Unit tests | `keycloak/tests/test_names.py` with `conftest.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider keycloak/tests` (bytecode in the tree fails SEC-5) |
+| Unit tests | `keycloak/tests/test_names.py` with `conftest.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run --locked python3 -m pytest -q -p no:cacheprovider keycloak/tests` (bytecode in the tree fails SEC-5) |
 | Fixture | `keycloak/tests/fixtures`, targets `minimal` and `complete` |

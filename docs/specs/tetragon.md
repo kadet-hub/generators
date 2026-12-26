@@ -112,6 +112,6 @@ policy examples could no longer be copied.
 | Item | Value |
 |---|---|
 | Generator | `tetragon/__init__.py` (`main`, `SECTIONS`, `FLAT_KEY_MAP`, `TetragonPolicy.body` for TET-8) |
-| Unit tests | `tetragon/tests/test_tetragon.py` with `conftest.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider tetragon/tests` |
+| Unit tests | `tetragon/tests/test_tetragon.py` with `conftest.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run --locked python3 -m pytest -q -p no:cacheprovider tetragon/tests` |
 | Fixtures | `tetragon/tests/fixtures`, targets `minimal` and `complete` |
 | Schemas | `tetragon/schemas/cilium.io/`, source in `tetragon/schemas/sources.yaml` (Tetragon 1.8.0, `pkg/k8s/apis/cilium.io/client/crds/v1alpha1`) |

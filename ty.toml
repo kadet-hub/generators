@@ -1,0 +1,51 @@
+# CHK-18: ty over the checks and the generators.
+[src]
+exclude = ["**/tests", "**/test_*.py"]
+
+[rules]
+# Parsed YAML and regex matches may be None or a union.
+missing-union-attribute = "ignore"
+not-subscriptable = "ignore"
+
+# Findings of ty on dynamically shaped inventory and manifest dicts. A fix
+# changes generator code and releases it, so each file switches off its rules
+# until it is next changed.
+
+# kadet sets `self.root`, `self.kwargs` and the mixin methods at run time.
+[[overrides]]
+include = ["kserve/__init__.py", "kubernetes/base.py", "rabbitmq/__init__.py"]
+rules = { missing-attribute = "ignore" }
+
+[[overrides]]
+include = ["calico/resources.py"]
+rules = { no-matching-overload = "ignore" }
+
+[[overrides]]
+include = ["crossplane/__init__.py"]
+rules = { invalid-argument-type = "ignore", invalid-assignment = "ignore" }
+
+[[overrides]]
+include = ["docker/compose.py", "flux/__init__.py", "kubernetes/base.py", "kubevirt/__init__.py", "talos/multidoc.py", "terraform-google/__init__.py"]
+rules = { invalid-argument-type = "ignore" }
+
+[[overrides]]
+include = ["keycloak/__init__.py", "kserve/__init__.py", "kubevirt/csi.py"]
+rules = { invalid-assignment = "ignore" }
+
+[[overrides]]
+include = ["kubernetes/generators.py"]
+rules = { unsupported-operator = "ignore" }
+
+[[overrides]]
+include = ["kubernetes/networking.py"]
+rules = { invalid-argument-type = "ignore", invalid-assignment = "ignore", no-matching-overload = "ignore" }
+
+# `from . import k8s` in a directory whose name is no Python identifier.
+[[overrides]]
+include = ["external-secrets/__init__.py", "opentelemetry-operator/__init__.py", "prometheus-operator/__init__.py", "rook-ceph/__init__.py"]
+rules = { import-not-found = "ignore" }
+
+# The None default of `key_id` hides that an inventory sets it.
+[[overrides]]
+include = ["terraform-opentelekomcloud/__init__.py"]
+rules = { redundant-condition = "ignore" }

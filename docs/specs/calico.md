@@ -34,4 +34,4 @@ None.
 | Item | Value |
 |---|---|
 | Check | `calico/resources.py` (`_rules`) |
-| Unit tests | `calico/tests/test_rules.py` with `conftest.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider calico/tests` |
+| Unit tests | `calico/tests/test_rules.py` with `conftest.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run --locked python3 -m pytest -q -p no:cacheprovider calico/tests` |

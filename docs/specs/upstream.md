@@ -362,8 +362,8 @@ neat-bot again afterwards.
 - UPD-8: The workflow MUST run `./check` and the Terraform providers of
   UPD-2 without `GH_TOKEN` and `GITHUB_TOKEN` in their environment.
 
-  `./check` runs the registry's scripts from `REGISTRY_REF`, which is
-  `main` and not pinned here (CHK-1), and builds and runs containers. With
+  `./check` runs the registry's scripts from `REGISTRY_REF`, the commit
+  the workflow pins (CHK-21), and builds and runs containers. With
   the App token in its environment, any of that could push to this
   repository and open pull requests and issues. `./check` needs no token,
   because it clones the public registry anonymously.
@@ -376,6 +376,16 @@ neat-bot again afterwards.
   - Test: `tools/test_upstream.py` (`test_check_runs_without_the_token`,
     `test_provider_runs_in_a_container_without_the_environment`)
   - Since: #136, #160
+
+- UPD-15: The workflow MUST run `tools/upstream.py` with the dependency
+  group `upstream` of `pyproject.toml` only, which holds PyYAML.
+
+  The script runs with the App token and needs only PyYAML. Every other
+  locked package could run code in that interpreter through a `.pth` file
+  at start-up, and the default group `dev` holds 89 of them.
+
+  - Test: manual: the log of the step installs one package
+  - Since: #303
 
 ## Branches and tags
 
