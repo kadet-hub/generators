@@ -13,6 +13,13 @@
   "pre-commit": {
     "enabled": true
   },
+  "lockFileMaintenance": {
+    "description": "CHK-17: a weekly refresh of the transitive packages in uv.lock",
+    "enabled": true,
+    "schedule": [
+      "* * * * 1"
+    ]
+  },
   "customManagers": [
     {
       "description": "CHK-21: the registry commit whose gate scripts CI runs",

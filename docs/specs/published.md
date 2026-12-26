@@ -241,8 +241,8 @@ gets none, so the diagnosis stays here until the registry decides.
   is therefore enough to put any commit of this repository in front of the
   registry's gate as a release. The job that holds it itself only calls the
   GitHub API. Its token is limited to this repository, to contents write
-  for the tags, their releases (PUB-10) and the branch `chore/release`,
-  and to pull requests write for the release pull request (PUB-7).
+  for the tags and the branch `chore/release`, and to pull requests write
+  for the release pull request (PUB-7).
 
   - Test: `tools/test_release.py` (`Workflow`); `tools/workflow-policy`
     in the `check` workflow; manual: `gh secret list --env release -R
@@ -250,10 +250,9 @@ gets none, so the diagnosis stays here until the registry decides.
   - Since: #292
 
 - PUB-8: The job `tag` MUST take from the job `plan` only names of the
-  form `<generator>-vX.Y.Z`, files named `<generator>/CHANGELOG.md` or
-  `<generator>/__init__.py`, and the CycloneDX file `sbom.cdx.json` of
-  PUB-10, and MUST fail before it writes anything when it gets something
-  else.
+  form `<generator>-vX.Y.Z` and files named `<generator>/CHANGELOG.md` or
+  `<generator>/__init__.py`, and MUST fail before it writes anything when
+  it gets something else.
 
   `plan` runs `tools/release.py` with a read-only token. It hands over the
   tags to create and the versions to propose as job outputs, and the files
@@ -266,19 +265,6 @@ gets none, so the diagnosis stays here until the registry decides.
   - Test: `tools/test_release.py` (`Workflow`), with a stub in place of
     `gh`
   - Since: #301
-
-- PUB-10: For every tag it creates, the job `tag` MUST create a GitHub
-  release of that tag with the CycloneDX SBOM of the commit's `uv.lock` as
-  the asset `sbom.cdx.json`.
-
-  `plan` writes the SBOM as CHK-22 does and hands it over as the artifact
-  `sbom`. The file becomes a release asset only and never part of a
-  commit. A tag that existed before the run gets no release, because its
-  commit may be another one. A run that fails between the tag and the
-  release therefore leaves that tag without one.
-
-  - Test: `tools/test_release.py` (`Workflow`)
-  - Since: #303
 
 - PUB-9: A dispatch of the workflow MUST only show what it would release,
   unless its input `dry-run` is switched off.
@@ -308,5 +294,4 @@ None.
 | Secrets | `APP_CLIENT_ID`, `APP_PRIVATE_KEY` (GitHub App `kadet-hub-bot`) in the environment `release`, deployment branch `main` only |
 | Ruleset, environment | `tag creation` with the App as bypass actor and the environment `release`, declared in the organisation's Terraform configuration |
 | App permissions | `kadet-hub-bot`: contents and pull requests write on this repository |
-| SBOM | artifact `sbom` of the job `plan`, asset `sbom.cdx.json` of the release `<generator>-v<version>` (PUB-10) |
 | Index | latest release `index-<serial>` of kadet-hub/registry: `index.json`, `index.json.sigstore.json` |

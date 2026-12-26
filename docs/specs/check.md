@@ -293,8 +293,9 @@ signatures with `freshclam`, or warns and scans with the shipped database.
   runs with `--only-group upstream`, which installs PyYAML alone in the
   interpreter that holds the App token (UPD-15). The lock holds
   development tools only; no generator ships it. `./check` installs the
-  scanners from the registry's own lock (CHK-2). Renovate moves the lock,
-  and keeps Python on 3.12 and omegaconf on 2.4.0.dev4, the last version
+  scanners from the registry's own lock (CHK-2). Renovate moves the direct
+  pins, refreshes the whole lock once a week (lock file maintenance), and
+  keeps Python on 3.12 and omegaconf on 2.4.0.dev4, the last version
   Kapitan 0.36.3 works with.
 
   - Test: workflow job `check` (`uv run --locked`)
@@ -303,10 +304,12 @@ signatures with `freshclam`, or warns and scans with the shipped database.
 - CHK-18: The `check` workflow MUST run `ty check` on every pull request
   and push, and fail on an error.
 
-  `ty.toml` leaves out the tests. It switches off three rules that report
-  optional values of parsed YAML and attributes kadet sets at run time.
-  Single files switch off further rules for findings on dynamically shaped
-  dicts, because a fix there would release the generator. A rule is switched
+  `ty.toml` leaves out the tests. It switches off two rules that report
+  optional values of parsed YAML and regex matches. The generator files
+  whose classes use attributes kadet sets at run time switch off
+  `missing-attribute`, so `tools/` keeps it. Single files switch off
+  further rules for findings on dynamically shaped dicts, because a fix
+  there would release the generator. A rule is switched
   on again for a file when its findings are fixed.
 
   - Test: workflow step "Type check"; manual: a call with a wrong argument
@@ -361,9 +364,9 @@ signatures with `freshclam`, or warns and scans with the shipped database.
   `uv export --format cyclonedx1.5` writes it from the lock, with every
   dependency group. The format is experimental in uv 0.13, hence
   `--preview-features sbom-export`. Dependency-Track imports the SBOM from
-  the operator's side by pulling the artifact or the release asset
-  (PUB-10). This repository holds no Dependency-Track credential and
-  uploads nothing.
+  the operator's side by pulling the artifact. This repository holds no
+  Dependency-Track credential and uploads nothing. Registering it with the
+  operator's Dependency-Track pull happens outside this repository.
 
   - Test: workflow step "SBOM"; manual: the artifact `sbom` of a run holds
     `sbom.cdx.json` with `"bomFormat": "CycloneDX"`
