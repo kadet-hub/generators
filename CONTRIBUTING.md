@@ -66,8 +66,8 @@ uv tool install pre-commit
 pre-commit install
 ```
 
-`uv run --locked ty check` type-checks the checks and the generators, as CI
-does on every pull request.
+`uv run --locked ty check`, run from the repository root, type-checks the
+checks and the generators, as CI does on every pull request.
 
 `./check <generator>` runs the gate's static scan and the sandbox compile
 of the fixture project with the registry's own scripts. It needs Linux
