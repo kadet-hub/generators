@@ -382,7 +382,7 @@ neat-bot again afterwards.
 
   The script runs with the App token and needs only PyYAML. Every other
   locked package could run code in that interpreter through a `.pth` file
-  at start-up, and the default group `dev` holds 89 of them.
+  at start-up, and the default group `dev` holds 97 of them.
 
   - Test: manual: the log of the step installs one package
   - Since: #303

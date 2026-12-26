@@ -141,8 +141,10 @@ entry.
   Apache-2.0, MIT or MPL-2.0. CHK-7 alone passes a GPL schema.
 
   This leaves out the tools the workflows download: shellcheck (GPL-3.0,
-  inside actionlint's run) and, through `./check`, the registry's scanners,
-  which the registry's `legal.md` covers.
+  inside actionlint's run), Renovate (AGPL-3.0, the image pinned by digest
+  that the CHK-23 step runs unmodified in CI, not shipped) and, through
+  `./check`, the registry's scanners, which the registry's `legal.md`
+  covers.
 
   - Test: `tools/test_dependency_licenses.py`
   - Since: #303

@@ -329,7 +329,8 @@ signatures with `freshclam`, or warns and scans with the shipped database.
 
   The allow list is positive: MIT, MIT-0, Apache-2.0, BSD-2-Clause,
   BSD-3-Clause, ISC, Zlib and PSF-2.0, and the classifier and free-text
-  names for MIT, Apache-2.0 and BSD that packages of the lock declare.
+  names for MIT, Apache-2.0, BSD and the PSF licence that packages of the
+  lock declare.
   TP-4 says how an expression is read. A missing, unknown or compound
   licence with a term outside the list fails, such as
   `Apache-2.0 WITH Commons-Clause`.
