@@ -307,7 +307,7 @@ of another directory, which gets its own Application.
 | Item | Value |
 |---|---|
 | Code | `mutate/__init__.py` (files, inventory check), `mutate/mutations.py` (matching and actions, no Kapitan import) |
-| Unit tests | `mutate/tests/test_mutations.py`, run with `cd mutate && PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider tests` (bytecode in the tree fails SEC-5) |
+| Unit tests | `mutate/tests/test_mutations.py`, run with `cd mutate && PYTHONDONTWRITEBYTECODE=1 uv run --locked python3 -m pytest -q -p no:cacheprovider tests` (bytecode in the tree fails SEC-5) |
 | Fixture | `mutate/tests/fixtures`, targets `minimal` and `complete`, vendored render in `rendered/podinfo/` |
 | Schemas | `mutate/schemas/`, kubernetes-json-schema v1.37.3-standalone-strict, as in `kubernetes/schemas/` |
 | Input | `input_params.mutations`, compile entry `output_type: plain` |

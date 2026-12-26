@@ -37,4 +37,4 @@ None.
 | Item | Value |
 |---|---|
 | Check | `cilium/__init__.py` (`_list`, called from `_build_spec` and `_expand_ports`) |
-| Unit tests | `cilium/tests/test_policies.py` with `conftest.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider cilium/tests` |
+| Unit tests | `cilium/tests/test_policies.py` with `conftest.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run --locked python3 -m pytest -q -p no:cacheprovider cilium/tests` |

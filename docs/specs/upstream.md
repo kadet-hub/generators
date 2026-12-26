@@ -362,8 +362,8 @@ neat-bot again afterwards.
 - UPD-8: The workflow MUST run `./check` and the Terraform providers of
   UPD-2 without `GH_TOKEN` and `GITHUB_TOKEN` in their environment.
 
-  `./check` runs the registry's scripts from `REGISTRY_REF`, which is
-  `main` and not pinned here (CHK-1), and builds and runs containers. With
+  `./check` runs the registry's scripts from `REGISTRY_REF`, the commit
+  the workflow pins (CHK-21), and builds and runs containers. With
   the App token in its environment, any of that could push to this
   repository and open pull requests and issues. `./check` needs no token,
   because it clones the public registry anonymously.

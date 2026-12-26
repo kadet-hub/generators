@@ -95,4 +95,4 @@ None.
 | Unknown keys | `_warn_unknown` in each `__init__.py`; terraform-aws `_spec` |
 | Bucket defaults | terraform-google `_bucket` (`BUCKET`), terraform-opentelekomcloud `_bucket` |
 | Subnet ranges | terraform-aws `_vpc`, terraform-azurerm `_allocate`, terraform-google `_network`, terraform-opentelekomcloud `_subnet_cidrs` |
-| Unit tests | `terraform-*/tests/test_*.py` with `conftest.py`, run per generator from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider --import-mode=importlib terraform-google/tests` (bytecode in the tree fails SEC-5; the directory name is no Python identifier) |
+| Unit tests | `terraform-*/tests/test_*.py` with `conftest.py`, run per generator from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run --locked python3 -m pytest -q -p no:cacheprovider --import-mode=importlib terraform-google/tests` (bytecode in the tree fails SEC-5; the directory name is no Python identifier) |

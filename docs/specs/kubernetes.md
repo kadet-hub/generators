@@ -953,5 +953,5 @@ because it already sits below `namespaces`.
 | Volume mounts | `kubernetes/base.py` (`Container.add_volume_mounts`) |
 | Namespace output path | `kubernetes/generators.py` (`generate_resource_manifests`) |
 | Known keys | `kubernetes/generators.py` (`COMPONENT_KEYS`, `SETTINGS_KEYS`), `kubernetes/utils.py` (`warn_unknown_keys`) |
-| Unit tests | `kubernetes/tests/test_components.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider kubernetes/tests` (bytecode in the tree fails SEC-5) |
+| Unit tests | `kubernetes/tests/test_components.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run --locked python3 -m pytest -q -p no:cacheprovider kubernetes/tests` (bytecode in the tree fails SEC-5) |
 | Fixture | `kubernetes/tests/fixtures`, targets `minimal` and `complete` |

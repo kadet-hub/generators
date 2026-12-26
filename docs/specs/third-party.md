@@ -1,7 +1,7 @@
 # Third-party licences and notices
 
 Status: As-built
-Code: `*/schemas/sources.yaml`, `*/schemas/<group>/NOTICE`, `*/schemas/<group>/LICENSE`, `LICENSE`
+Code: `uv.lock`, `tools/test_dependency_licenses.py`, `*/schemas/sources.yaml`, `*/schemas/<group>/NOTICE`, `*/schemas/<group>/LICENSE`, `LICENSE`
 Verified against: main @ fbe8c39
 
 ## Problem and decision
@@ -56,7 +56,8 @@ the group's `sources.yaml` entry.
   CRDs' Apache-2.0 licence, so the note's own CC0 header is not read as
   theirs.
 
-  - Test: manual: for each entry, `gh api
+  - Test: `tools/test_dependency_licenses.py` (partial: MIT and MPL-2.0
+    groups only); manual: for each entry, `gh api
     repos/<owner>/<repo>/contents/?ref=<ref>` lists no NOTICE, or the
     group directory has one
   - Since: #131
@@ -88,9 +89,37 @@ entry.
     succeeds
   - Since: #179 (grafana, velero); #180 (the other 14)
 
+## Licences of the check environment
+
+- TP-4: A package of `uv.lock` whose licence is not permissive MUST have a
+  row below.
+
+  The lock holds what the checks of this repository run (CHK-17). Nothing of
+  it ships in a generator artefact. All five come in through
+  Kapitan 0.36.3, the compiler the generators are written for, so none can
+  be removed or swapped while the unit tests compile with Kapitan. Licences
+  are read from the installed packages' metadata.
+
+  | Package | Licence | Why it is there |
+  |---|---|---|
+  | `certifi` | MPL-2.0 | CA bundle of `requests` |
+  | `jinja2-ansible-filters` | GPL-3.0 | `copier` needs it, and Kapitan needs `copier` |
+  | `kapicorp-reclass` | Artistic-2.0 | Kapitan needs it |
+  | `pathspec` | MPL-2.0 | `copier` and `yamllint` need it |
+  | `yamllint` | GPL-3.0-or-later | Kapitan needs it |
+
+  This leaves out the tools the workflows download: shellcheck (GPL-3.0,
+  inside actionlint's run) and, through `./check`, the registry's scanners,
+  which the registry's `legal.md` covers.
+
+  - Test: `tools/test_dependency_licenses.py`
+  - Since: this change
+
 ## Open questions
 
-None.
+- OQ-1: Keep the five copyleft packages of TP-4 for commercial use? Removing
+  them means testing the generators without Kapitan. Owner decision; kadet-hub/registry
+  asks the same for its sandbox image.
 
 ## Implementation inventory
 

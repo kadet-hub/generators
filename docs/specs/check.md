@@ -1,7 +1,7 @@
 # Gate check
 
 Status: As-built
-Code: `check`, `tools/release.py`, `.github/workflows/check.yml`, `.github/workflows/request-review.yml`
+Code: `check`, `tools/release.py`, `.github/workflows/check.yml`, `.github/workflows/request-review.yml`, `pyproject.toml`, `uv.lock`, `.python-version`, `ty.toml`, `.pre-commit-config.yaml`, `renovate.json`, `tools/test_dependency_licenses.py`
 Verified against: main @ fbe8c39
 
 ## Problem and decision
@@ -13,7 +13,8 @@ GuardDog flagged the emitted `rm -rf` of the apt lists as
 `threat-filesystem-destruction`, and `./check` ran no GuardDog.
 
 `./check <generator>` runs the gate's own scripts from a kadet-hub/registry
-checkout at `REGISTRY_REF` (default `main`, what the gate runs), and copies
+checkout at `REGISTRY_REF` (default `main`, what the gate runs; CI pins it,
+CHK-21), and copies
 none of their logic. What it cannot reproduce is what needs gVisor or the
 registry entry: the syscall trace (SEC-10) and exceptions (SEC-14). No entry
 has an exception today; a finding the maintainers excepted still fails
@@ -170,8 +171,8 @@ signatures with `freshclam`, or warns and scans with the shipped database.
 - CHK-13: Once a week the `check` workflow MUST check every generator on
   `main`.
 
-  `./check` uses the newest registry `main` and the newest scanner
-  signatures, so a generator that passed can fail later without a change of
+  The weekly run uses the newest registry `main` (CHK-21) and the newest
+  scanner signatures, so a generator that passed can fail later without a change of
   its own. The weekly run shows this before the next pull request of that
   generator does. It diffs against git's empty tree, so every file counts
   as changed (CHK-4). GitHub mails a failed scheduled run to the person who
@@ -209,9 +210,10 @@ signatures with `freshclam`, or warns and scans with the shipped database.
   when a test fails.
 
   Each suite runs with the command of its spec's implementation inventory,
-  with pytest, kapitan and omegaconf pinned. ocm and mutate import their
+  in the locked environment (CHK-17). A change to `pyproject.toml`, `uv.lock`
+  or `.python-version` runs every suite. ocm and mutate import their
   modules by top-level name, so their suites run from the generator's
-  directory, and ocm's also needs jsonschema. Generators with a hyphen in
+  directory. Generators with a hyphen in
   their name run with `--import-mode=importlib`, because their directory
   names are no Python identifiers. `PYTHONDONTWRITEBYTECODE=1`
   and `-p no:cacheprovider` keep bytecode and the pytest cache out of the
@@ -280,6 +282,70 @@ signatures with `freshclam`, or warns and scans with the shipped database.
   - Since: #105 (CODEOWNERS), #108 (workflow), #277 (write access); the
     release pull request: #301
 
+## Pinned inputs and repository checks
+
+- CHK-17: The Python checks of this repository MUST run in the environment
+  that `uv.lock` resolves, on the interpreter `.python-version` names.
+
+  These are the unit tests (CHK-10), the tests of `tools/`, `ty` (CHK-18)
+  and `tools/upstream.py`. CI and the documented commands use
+  `uv run --locked`, which fails when the lock is stale. The lock holds
+  development tools only; no generator ships it. `./check` installs the
+  scanners from the registry's own lock (CHK-2). Renovate moves the lock,
+  and keeps Python on 3.12 and omegaconf on 2.4.0.dev4, the last version
+  Kapitan 0.36.3 works with.
+
+  - Test: workflow job `check` (`uv run --locked`)
+  - Since: this change
+
+- CHK-18: The `check` workflow MUST run `ty check` on every pull request
+  and push, and fail on an error.
+
+  `ty.toml` leaves out the tests. It switches off three rules that report
+  optional values of parsed YAML and attributes kadet sets at run time.
+  Single files switch off further rules for findings on dynamically shaped
+  dicts, because a fix there would release the generator. A rule is switched
+  on again for a file when its findings are fixed.
+
+  - Test: workflow step "Type check"; manual: a call with a wrong argument
+    type in `tools/` fails it
+  - Since: this change
+
+- CHK-19: The `check` workflow MUST fail when `uv.lock` holds a package
+  without a permissive licence that [third-party.md](third-party.md) does
+  not list (TP-4).
+
+  - Test: `tools/test_dependency_licenses.py`, run when `tools/`,
+    `.github/`, `pyproject.toml`, `uv.lock` or a schema changes
+  - Since: this change
+
+- CHK-20: gitleaks MUST scan the history of the checked out commit in the
+  `check` workflow, and the staged changes in the pre-commit hook.
+
+  The workflow downloads the release at a pinned version and SHA-256, and
+  redacts findings in the public log. It reads the whole history, which
+  held no finding when the step was added. The hook in
+  `.pre-commit-config.yaml` is pinned by commit SHA. The gate's scan of a
+  generator tree (CHK-1) stays as it is.
+
+  - Test: workflow step "Secret scan"; manual: a commit that adds a private
+    key fails the hook and the step
+  - Since: this change
+
+- CHK-21: On a pull request or a push, the `check` workflow MUST run
+  `./check` with the registry commit pinned in the workflow. The `upstream`
+  workflow MUST do the same. The weekly run (CHK-13) MUST use registry
+  `main`.
+
+  `./check` executes the registry's scripts, so a pull request runs reviewed
+  code. Renovate proposes the new commit once a week. Until it is merged, a
+  change to the gate shows only in the weekly run, in a local run of
+  `./check` and in the gate itself.
+
+  - Test: manual: the job log of a pull request prints `registry <pinned
+    short SHA>`; `tools/test_workflow_policy.py` does not cover this
+  - Since: this change
+
 ## Schema licences
 
 - CHK-7: `./check` MUST fail when an entry of the generator's
@@ -307,7 +373,7 @@ None.
 | Item | Value |
 |---|---|
 | Script | `check`, needs docker, git, curl, uv, yq and python3, and gh with `GH_TOKEN` (CHK-9) |
-| Registry | `https://github.com/kadet-hub/registry.git` at `REGISTRY_REF`, default `main` |
+| Registry | `https://github.com/kadet-hub/registry.git` at `REGISTRY_REF`, default `main`; in CI `REGISTRY_SHA` in `check.yml` and `upstream.yml` (CHK-21) |
 | Scanner pins | registry `.github/actions/setup-gate/action.yml` (gitleaks), `scan/requirements.txt` (semgrep, GuardDog, ruff), `scan/static-scan` (ClamAV image digest) |
 | Workflow | `.github/workflows/check.yml`, uv via `astral-sh/setup-uv` with `enable-cache: false`; `concurrency` (CHK-11) |
 | Review request | `.github/workflows/request-review.yml`, `pull_request` (CHK-6) |
@@ -316,4 +382,7 @@ None.
 | Title and typed versions, release pull request | `tools/release.py --pr <base>`, the title in `TITLE`, the author in `AUTHOR`, the branch in `BRANCH` (CHK-12, CHK-16) |
 | Weekly run | `.github/workflows/check.yml`, cron Monday 02:00 UTC, before the `upstream` workflow (CHK-13) |
 | Workflow lint | actionlint and zizmor release tarballs, versions and SHA-256 in `.github/workflows/check.yml`, moved by Renovate (CHK-14) |
-| Unit tests | `.github/workflows/check.yml`, step for CHK-10: pytest 9.2.0, kapitan 0.36.3, omegaconf 2.4.0.dev4, and jsonschema 4.26.0 for ocm |
+| Unit tests | `.github/workflows/check.yml`, step for CHK-10 |
+| Locked environment | `pyproject.toml` (group `dev`), `uv.lock`, `.python-version` (CHK-17) |
+| Type check | `ty.toml`, `ty` from the lock (CHK-18) |
+| Secret scan | gitleaks release in `.github/workflows/check.yml`, hook in `.pre-commit-config.yaml` (CHK-20) |

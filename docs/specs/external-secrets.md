@@ -180,5 +180,5 @@ None.
 | Resource names | `external-secrets/__init__.py` (`main`, ESO-8) |
 | Known keys | `external-secrets/__init__.py` (`_check_keys`, ESO-9, ESO-10) |
 | Operator behaviour | External Secrets Operator 2.15.0: `providers/v1/vault/client_push.go`, `pkg/controllers/pushsecret/pushsecret_controller.go`, `generators/v1/password/password.go`; `hashicorp/vault/api` 1.23.0, `api/client.go` (`NewRequest`) |
-| Unit tests | `external-secrets/tests/test_push.py` with `conftest.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider --import-mode=importlib external-secrets/tests` (bytecode in the tree fails SEC-5; the directory name is no Python identifier) |
+| Unit tests | `external-secrets/tests/test_push.py` with `conftest.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run --locked python3 -m pytest -q -p no:cacheprovider --import-mode=importlib external-secrets/tests` (bytecode in the tree fails SEC-5; the directory name is no Python identifier) |
 | Fixture | `external-secrets/tests/fixtures`, targets `minimal`, `complete` and `policy` |
