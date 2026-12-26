@@ -50,8 +50,8 @@ echo "$(sed -n 's/^ *GITLEAKS_SHA256: *//p' "$action")  $work/gitleaks.tar.gz" |
 mkdir -- "$work/bin"
 tar -xzf "$work/gitleaks.tar.gz" -C "$work/bin" gitleaks
 python=$(sed -n 's/.*--python-version=\([0-9.]*\).*/\1/p' "$reg/scan/requirements.txt")
-uv venv -q --python "$python" "$reg/scan/.venv"
-uv pip install -q --python "$reg/scan/.venv/bin/python" --require-hashes --no-deps -r "$reg/scan/requirements.txt"
+uv venv -q --no-config --python "$python" "$reg/scan/.venv"
+uv pip install -q --no-config --python "$reg/scan/.venv/bin/python" --require-hashes --no-deps -r "$reg/scan/requirements.txt"
 PATH=$work/bin:$PATH "$reg/scan/static-scan" "$gen"
 
 echo "## compile, tags, schemas"

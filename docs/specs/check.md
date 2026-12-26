@@ -293,7 +293,8 @@ signatures with `freshclam`, or warns and scans with the shipped database.
   runs with `--only-group upstream`, which installs PyYAML alone in the
   interpreter that holds the App token (UPD-15). The lock holds
   development tools only; no generator ships it. `./check` installs the
-  scanners from the registry's own lock (CHK-2). Renovate moves the direct
+  scanners from the registry's own lock (CHK-2), with `--no-config`, so
+  this repository's uv settings do not apply to it. Renovate moves the direct
   pins and keeps Python on 3.12 and omegaconf on 2.4.0.dev4, the last
   version Kapitan 0.36.3 works with.
 
