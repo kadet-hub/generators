@@ -23,7 +23,7 @@ jobs:
     env:
       # CHK-4; the empty tree in the weekly run, so that every file counts as changed (CHK-13)
       BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event_name == 'schedule' && '4b825dc642cb6eb9a060e54bf8d69288fbee4904' || github.event.before }}
-      # renovate: datasource=git-refs depName=https://github.com/kadet-hub/registry
+      # renovate: datasource=git-refs packageName=https://github.com/kadet-hub/registry
       REGISTRY_SHA: be8cb0479c619ed041ac02c7074740213a3dc767 # CHK-21
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -134,6 +134,28 @@ jobs:
           echo "$GITLEAKS_SHA256  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c --quiet -
           tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
           "$RUNNER_TEMP/gitleaks" git --no-banner --redact --log-opts="--full-history HEAD" .
+      - name: Secret scan hook (CHK-20)
+        if: ${{ !cancelled() }}
+        run: |
+          git clone -q . "$RUNNER_TEMP/hook"
+          cd "$RUNNER_TEMP/hook"
+          git config user.name ci
+          git config user.email ci@example.invalid
+          uv run --locked --project "$GITHUB_WORKSPACE" pre-commit install
+          echo clean > probe.txt
+          git add probe.txt
+          git commit -qm clean
+          openssl genrsa -out probe.pem 2048
+          git add -f probe.pem
+          if git commit -qm key > hook.log 2>&1; then echo "the hook accepted a private key"; exit 1; fi
+          cat hook.log
+          grep -q "leaks found" hook.log
+      - name: Renovate config (CHK-23)
+        if: ${{ !cancelled() }}
+        uses: docker://ghcr.io/renovatebot/renovate:45.54.6@sha256:44438e260bfb273a4cadea167296ab6fb58c0ce9803c11bd908332c1791a3edd
+        with:
+          entrypoint: /bin/sh
+          args: tools/renovate-check
       - name: Type check (CHK-18)
         if: ${{ !cancelled() }}
         run: uv run --locked ty check --output-format github

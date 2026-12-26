@@ -29,8 +29,9 @@
         "/^\\.github/workflows/(check|upstream)\\.yml$/"
       ],
       "matchStrings": [
-        "# renovate: datasource=git-refs depName=(?<depName>\\S+)\\n\\s*REGISTRY_SHA: (?<currentDigest>[0-9a-f]{40})"
+        "# renovate: datasource=git-refs packageName=(?<packageName>\\S+)\\n\\s*REGISTRY_SHA: (?<currentDigest>[0-9a-f]{40})"
       ],
+      "depNameTemplate": "kadet-hub/registry",
       "currentValueTemplate": "main",
       "datasourceTemplate": "git-refs"
     },

@@ -10,6 +10,7 @@ dev = [
     "jsonschema==4.26.0",
     "kapitan==0.36.3",
     "omegaconf==2.4.0.dev4",
+    "pre-commit==4.7.0",
     "pytest==9.2.0",
     "pyyaml==6.0.3",
     "ty==1.5.0",

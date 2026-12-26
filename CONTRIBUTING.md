@@ -62,8 +62,7 @@ scans the staged changes for secrets:
 
 ```sh
 uv sync --locked
-uv tool install pre-commit
-pre-commit install
+uv run --locked pre-commit install
 ```
 
 `uv run --locked ty check`, run from the repository root, type-checks the

@@ -13,6 +13,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 ALLOWED = {
     "MIT", "MIT-0", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "PSF-2.0",
     "MIT License", "Apache Software License", "Apache 2.0", "Apache License 2.0", "BSD License", "BSD", "BSD 3-Clause",
+    "Python Software Foundation License",
 }
 # The ledger of third-party.md (TP-4), with the licence the metadata declares: a new name here needs a row there.
 EXCEPTIONS = {
