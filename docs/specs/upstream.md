@@ -377,6 +377,16 @@ neat-bot again afterwards.
     `test_provider_runs_in_a_container_without_the_environment`)
   - Since: #136, #160
 
+- UPD-15: The workflow MUST run `tools/upstream.py` with the dependency
+  group `upstream` of `pyproject.toml` only, which holds PyYAML.
+
+  The script runs with the App token and needs only PyYAML. Every other
+  locked package could run code in that interpreter through a `.pth` file
+  at start-up, and the default group `dev` holds 89 of them.
+
+  - Test: manual: the log of the step installs one package
+  - Since: this change
+
 ## Branches and tags
 
 - UPD-7: Rulesets MUST restrict creating, updating and deleting branches

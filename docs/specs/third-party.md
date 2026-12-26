@@ -56,11 +56,24 @@ the group's `sources.yaml` entry.
   CRDs' Apache-2.0 licence, so the note's own CC0 header is not read as
   theirs.
 
-  - Test: `tools/test_dependency_licenses.py` (partial: MIT and MPL-2.0
-    groups only); manual: for each entry, `gh api
-    repos/<owner>/<repo>/contents/?ref=<ref>` lists no NOTICE, or the
-    group directory has one
+  - Test: `tools/test_dependency_licenses.py`; manual: for each entry,
+    `gh api repos/<owner>/<repo>/contents/?ref=<ref>` lists no NOTICE, or
+    the group directory has one
   - Since: #131
+
+On 2026-12-26 the 76 entries were 69 Apache-2.0, 6 MPL-2.0 and 1 MIT. Their
+sources are 42 GitHub repositories at their pinned refs and the 4 Terraform
+providers' repositories at the version's tag. The manual check above found a
+root NOTICE in 5 of them, which cover the 6 groups of the implementation
+inventory. The test holds these 6 groups and fails when a schema directory
+has a NOTICE or LICENSE that no entry needs, or lacks one that an entry
+needs. A NOTICE is needed for an MPL-2.0 entry, which must start with the
+Exhibit A notice, and for an entry of these 6 groups. A LICENSE is needed
+for an MIT entry and must hold the MIT permission text. talos's
+`core/v1alpha1` and the Terraform extracts share a directory with other
+files, so their notice is in `core/` and `terraform/`. `tools/upstream.py`
+does not look for a NOTICE when it moves a ref, so a new upstream NOTICE
+shows only in the manual check.
 
 ## Generator licence
 
@@ -92,21 +105,40 @@ entry.
 ## Licences of the check environment
 
 - TP-4: A package of `uv.lock` whose licence is not permissive MUST have a
-  row below.
+  row below with the licence its metadata declares.
 
-  The lock holds what the checks of this repository run (CHK-17). Nothing of
-  it ships in a generator artefact. All five come in through
-  Kapitan 0.36.3, the compiler the generators are written for, so none can
-  be removed or swapped while the unit tests compile with Kapitan. Licences
-  are read from the installed packages' metadata.
+  A licence is permissive when every term that must be met is on the allow
+  list of CHK-19. In an SPDX expression one alternative of an `OR` has to
+  qualify, and every term of an `AND` and the exception of a `WITH` count.
+  Trove classifiers and the free-text `License` field count only when the
+  metadata has no `License-Expression`, and then every classifier counts.
+  An expression with parentheses or a term outside the list is refused. The
+  licence is read from the installed packages' metadata.
 
-  | Package | Licence | Why it is there |
-  |---|---|---|
-  | `certifi` | MPL-2.0 | CA bundle of `requests` |
-  | `jinja2-ansible-filters` | GPL-3.0 | `copier` needs it, and Kapitan needs `copier` |
-  | `kapicorp-reclass` | Artistic-2.0 | Kapitan needs it |
-  | `pathspec` | MPL-2.0 | `copier` and `yamllint` need it |
-  | `yamllint` | GPL-3.0-or-later | Kapitan needs it |
+  The owner decided on 2026-12-26 that software we only run unmodified and
+  hand to no third party may carry any OSI licence. What we publish, this
+  repository and the artefacts built from it, must be permissive, except
+  unmodified MPL-2.0 or LGPL files whose licence notice ships with them
+  (TP-2). The lock holds what the checks of this repository run (CHK-17).
+  `pyproject.toml` builds no package from it (`package = false`) and no
+  generator artefact contains it, so the packages below are run and not
+  shipped. All five come in through Kapitan 0.36.3, the compiler the
+  generators are written for, and run unmodified on CI runners and
+  contributors' machines.
+
+  | Package | Licence (metadata) | Why it is there | Why it is accepted |
+  |---|---|---|---|
+  | `certifi` | `Mozilla Public License 2.0 (MPL 2.0)` | CA bundle of `requests` | run unmodified in the checks, not shipped |
+  | `jinja2-ansible-filters` | `GPL3` (GPL-3.0) | `copier` needs it, and Kapitan needs `copier` | run unmodified in the checks, not shipped |
+  | `kapicorp-reclass` | `Artistic License` (Artistic-2.0) | Kapitan needs it | run unmodified in the checks, not shipped |
+  | `pathspec` | `Mozilla Public License 2.0 (MPL 2.0)` | `copier` and `yamllint` need it | run unmodified in the checks, not shipped |
+  | `yamllint` | `GPL-3.0-or-later` | Kapitan needs it | run unmodified in the checks, not shipped |
+
+  The test compares the licence of each package with this column, so a
+  licence change of a listed package fails it too. A package that would
+  ship needs a permissive licence. The test fails when `package = false`
+  is removed, and when a `sources.yaml` entry names a licence other than
+  Apache-2.0, MIT or MPL-2.0. CHK-7 alone passes a GPL schema.
 
   This leaves out the tools the workflows download: shellcheck (GPL-3.0,
   inside actionlint's run) and, through `./check`, the registry's scanners,
@@ -117,9 +149,7 @@ entry.
 
 ## Open questions
 
-- OQ-1: Keep the five copyleft packages of TP-4 for commercial use? Removing
-  them means testing the generators without Kapitan. Owner decision; kadet-hub/registry
-  asks the same for its sandbox image.
+None.
 
 ## Implementation inventory
 

@@ -62,7 +62,7 @@ release, collects the groups whose schemas regenerate and pass `./check` in one
 pull request from `upstream/batch`, and opens an issue
 `[upstream] <generator>: <software> <version>` for the rest
 ([spec](docs/specs/upstream.md)).
-`GH_TOKEN=$(gh auth token) uv run --locked python3 tools/upstream.py --dry-run`
+`GH_TOKEN=$(gh auth token) uv run --locked --only-group upstream python3 tools/upstream.py --dry-run`
 prints what it would open without writing anything.
 
 The workflow needs a kadet-hub GitHub App installed on this repository with read

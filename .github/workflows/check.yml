@@ -48,6 +48,13 @@ jobs:
       - name: Type check (CHK-18)
         if: ${{ !cancelled() }}
         run: uv run --locked ty check --output-format github
+      - name: SBOM (CHK-22)
+        run: uv export --locked --all-groups --format cyclonedx1.5 --preview-features sbom-export -q -o "$RUNNER_TEMP/sbom.cdx.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom
+          path: ${{ runner.temp }}/sbom.cdx.json
+          if-no-files-found: error
       - name: Jobs with secrets run in a main-only environment (UPD-6)
         env:
           GH_TOKEN: ${{ github.token }}

@@ -561,6 +561,9 @@ dev = [
     { name = "pyyaml" },
     { name = "ty" },
 ]
+upstream = [
+    { name = "pyyaml" },
+]
 
 [package.metadata]
 
@@ -573,6 +576,7 @@ dev = [
     { name = "pyyaml", specifier = "==6.0.3" },
     { name = "ty", specifier = "==1.5.0" },
 ]
+upstream = [{ name = "pyyaml", specifier = "==6.0.3" }]
 
 [[package]]
 name = "kapicorp-reclass"

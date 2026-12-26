@@ -95,6 +95,34 @@ in `check/release.py` of recipes#278. These alternatives were not taken:
     release's `index.json` and fails after a byte of it is changed
   - Since: #274
 
+## Why the status fails after tagging
+
+On 2026-12-26 the index, verified as in PUB-3, lacked the newest
+version of 24 of the 38 generators. The oldest, 20 of them, have been on
+`main` since 2026-12-13. Their tags exist on `origin`. The cause lies in
+kadet-hub/registry, not in the `release` workflow here:
+
+- The registry's `renovate.json` runs Renovate only on Mondays from 00:00
+  to 05:59 Europe/Berlin (`"schedule": ["* 0-5 * * 1"]`), with
+  `minimumReleaseAge: "3 days"`. A tag waits up to a week before its pin
+  is proposed.
+- Entry bumps never merge on their own (`automerge: false` for
+  `generators/*.yaml`, registry DEC-3). A maintainer approves each one.
+- Its Dependency Dashboard (registry issue 37) lists the bumps of the
+  older versions under "Awaiting Schedule" and those of certmanager,
+  kyverno, docker and linkerd under "Pending Status Checks", so Renovate
+  sees the tags. `generators/calico.yaml` still pins `calico-v1.1.4`.
+- Only one entry bump was ever opened: registry #743 (linkerd), opened on
+  2026-11-30 and merged 12 days later. In the window of 2026-12-21 Renovate
+  opened two pull requests, none for an entry. Why it opened no entry bump
+  then is not established.
+
+PUB-2's 24 hours therefore fail nearly every release, and the failure is
+correct: consumers do not get the version. A fix needs a change in
+kadet-hub/registry, such as a daily schedule for `generators/*.yaml` or a
+different approval rule. This repository has no credential for that and
+gets none, so the diagnosis stays here until the registry decides.
+
 ## Versions
 
 - PUB-6: For every generator that changed on `main` after its newest
@@ -213,8 +241,8 @@ in `check/release.py` of recipes#278. These alternatives were not taken:
   is therefore enough to put any commit of this repository in front of the
   registry's gate as a release. The job that holds it itself only calls the
   GitHub API. Its token is limited to this repository, to contents write
-  for the tags and the branch `chore/release`, and to pull requests write
-  for the release pull request (PUB-7).
+  for the tags, their releases (PUB-10) and the branch `chore/release`,
+  and to pull requests write for the release pull request (PUB-7).
 
   - Test: `tools/test_release.py` (`Workflow`); `tools/workflow-policy`
     in the `check` workflow; manual: `gh secret list --env release -R
@@ -222,9 +250,10 @@ in `check/release.py` of recipes#278. These alternatives were not taken:
   - Since: #292
 
 - PUB-8: The job `tag` MUST take from the job `plan` only names of the
-  form `<generator>-vX.Y.Z` and files named `<generator>/CHANGELOG.md` or
-  `<generator>/__init__.py`, and MUST fail before it writes anything when
-  it gets something else.
+  form `<generator>-vX.Y.Z`, files named `<generator>/CHANGELOG.md` or
+  `<generator>/__init__.py`, and the CycloneDX file `sbom.cdx.json` of
+  PUB-10, and MUST fail before it writes anything when it gets something
+  else.
 
   `plan` runs `tools/release.py` with a read-only token. It hands over the
   tags to create and the versions to propose as job outputs, and the files
@@ -237,6 +266,19 @@ in `check/release.py` of recipes#278. These alternatives were not taken:
   - Test: `tools/test_release.py` (`Workflow`), with a stub in place of
     `gh`
   - Since: #301
+
+- PUB-10: For every tag it creates, the job `tag` MUST create a GitHub
+  release of that tag with the CycloneDX SBOM of the commit's `uv.lock` as
+  the asset `sbom.cdx.json`.
+
+  `plan` writes the SBOM as CHK-22 does and hands it over as the artifact
+  `sbom`. The file becomes a release asset only and never part of a
+  commit. A tag that existed before the run gets no release, because its
+  commit may be another one. A run that fails between the tag and the
+  release therefore leaves that tag without one.
+
+  - Test: `tools/test_release.py` (`Workflow`)
+  - Since: this change
 
 - PUB-9: A dispatch of the workflow MUST only show what it would release,
   unless its input `dry-run` is switched off.
@@ -266,4 +308,5 @@ None.
 | Secrets | `APP_CLIENT_ID`, `APP_PRIVATE_KEY` (GitHub App `kadet-hub-bot`) in the environment `release`, deployment branch `main` only |
 | Ruleset, environment | `tag creation` with the App as bypass actor and the environment `release`, declared in the organisation's Terraform configuration |
 | App permissions | `kadet-hub-bot`: contents and pull requests write on this repository |
+| SBOM | artifact `sbom` of the job `plan`, asset `sbom.cdx.json` of the release `<generator>-v<version>` (PUB-10) |
 | Index | latest release `index-<serial>` of kadet-hub/registry: `index.json`, `index.json.sigstore.json` |

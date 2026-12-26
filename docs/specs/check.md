@@ -289,7 +289,9 @@ signatures with `freshclam`, or warns and scans with the shipped database.
 
   These are the unit tests (CHK-10), the tests of `tools/`, `ty` (CHK-18)
   and `tools/upstream.py`. CI and the documented commands use
-  `uv run --locked`, which fails when the lock is stale. The lock holds
+  `uv run --locked`, which fails when the lock is stale. `tools/upstream.py`
+  runs with `--only-group upstream`, which installs PyYAML alone in the
+  interpreter that holds the App token (UPD-15). The lock holds
   development tools only; no generator ships it. `./check` installs the
   scanners from the registry's own lock (CHK-2). Renovate moves the lock,
   and keeps Python on 3.12 and omegaconf on 2.4.0.dev4, the last version
@@ -313,7 +315,14 @@ signatures with `freshclam`, or warns and scans with the shipped database.
 
 - CHK-19: The `check` workflow MUST fail when `uv.lock` holds a package
   without a permissive licence that [third-party.md](third-party.md) does
-  not list (TP-4).
+  not list with that licence (TP-4).
+
+  The allow list is positive: MIT, MIT-0, Apache-2.0, BSD-2-Clause,
+  BSD-3-Clause, ISC, Zlib and PSF-2.0, and the classifier and free-text
+  names for MIT, Apache-2.0 and BSD that packages of the lock declare.
+  TP-4 says how an expression is read. A missing, unknown or compound
+  licence with a term outside the list fails, such as
+  `Apache-2.0 WITH Commons-Clause`.
 
   - Test: `tools/test_dependency_licenses.py`, run when `tools/`,
     `.github/`, `pyproject.toml`, `uv.lock` or a schema changes
@@ -344,6 +353,20 @@ signatures with `freshclam`, or warns and scans with the shipped database.
 
   - Test: manual: the job log of a pull request prints `registry <pinned
     short SHA>`; `tools/test_workflow_policy.py` does not cover this
+  - Since: this change
+
+- CHK-22: The `check` workflow MUST upload a CycloneDX SBOM of `uv.lock`
+  as the artifact `sbom` of every run.
+
+  `uv export --format cyclonedx1.5` writes it from the lock, with every
+  dependency group. The format is experimental in uv 0.13, hence
+  `--preview-features sbom-export`. Dependency-Track imports the SBOM from
+  the operator's side by pulling the artifact or the release asset
+  (PUB-10). This repository holds no Dependency-Track credential and
+  uploads nothing.
+
+  - Test: workflow step "SBOM"; manual: the artifact `sbom` of a run holds
+    `sbom.cdx.json` with `"bomFormat": "CycloneDX"`
   - Since: this change
 
 ## Schema licences
@@ -386,3 +409,4 @@ None.
 | Locked environment | `pyproject.toml` (group `dev`), `uv.lock`, `.python-version` (CHK-17) |
 | Type check | `ty.toml`, `ty` from the lock (CHK-18) |
 | Secret scan | gitleaks release in `.github/workflows/check.yml`, hook in `.pre-commit-config.yaml` (CHK-20) |
+| SBOM | artifact `sbom` with `sbom.cdx.json`, CycloneDX 1.5 from `uv export` (CHK-22) |

@@ -16,6 +16,7 @@ WORKFLOW = Path(__file__).parent.parent / ".github" / "workflows" / "release.yml
 CHANGELOG = "# Changelog\n\n## 1.0.0\n\n- First.\n"
 INIT = 'import os\n\n__version__ = "1.0.0"\n'
 TYPED = "CHK-12: {} changes a version, which the release workflow writes (PUB-7)"
+SBOM = {"sbom/sbom.cdx.json": '{"bomFormat": "CycloneDX", "specVersion": "1.5"}\n'}
 NOT_THE_PLAN = ["CHK-16: the release pull request does not hold exactly the changes that tools/release.py computes for its base"]
 # What the stub of gh answers while the tag job builds the release pull request; case patterns on its arguments.
 GH = """*/git/ref/heads/main*) echo abc;;
@@ -260,10 +261,12 @@ class Workflow(unittest.TestCase):
 
     def test_an_existing_tag_is_skipped(self):
         gh = "*/git/ref/tags/a-v1.0.0*) exit 0;; */git/ref/tags/*) exit 1;; *) echo created;;"
-        code, out, calls = self.tag(gh, tags="a-v1.0.0 b-v2.0.0")
-        self.assertEqual((code, out), (0, "a-v1.0.0 exists\ncreated\n"))
-        self.assertEqual(calls[-1], "api repos/o/r/git/refs -f ref=refs/tags/b-v2.0.0 -f sha=abc --jq .ref")
-        self.assertEqual(len(calls), 3)
+        code, out, calls = self.tag(gh, tags="a-v1.0.0 b-v2.0.0", files=SBOM)
+        self.assertEqual((code, out), (0, "a-v1.0.0 exists\ncreated\ncreated\n"))
+        self.assertEqual(calls[2], "api repos/o/r/git/refs -f ref=refs/tags/b-v2.0.0 -f sha=abc --jq .ref")
+        # PUB-10: only the tag this run created gets a release, with the SBOM
+        self.assertTrue(calls[3].startswith("release create b-v2.0.0 sbom/sbom.cdx.json -R o/r --verify-tag --title b-v2.0.0 --notes "), calls[3])
+        self.assertEqual(len(calls), 4)
 
     def test_versions_become_a_pull_request_with_auto_merge(self):
         gh = GH + '\n*"-X PATCH"*) exit 1;;\n*/pulls\\?*) ;;\n*/pulls*) echo 7;;'
@@ -284,20 +287,21 @@ class Workflow(unittest.TestCase):
 
     def test_an_open_pull_request_is_updated_and_reviewed_again(self):
         gh = "*/git/ref/tags/*) exit 1;;\n" + GH + "\n*/pulls\\?*) echo 7;;"
-        code, _, calls = self.tag(gh, tags="c-v1.0.0", versions="a-v1.0.1", files={"release/a/CHANGELOG.md": "x"})
+        code, _, calls = self.tag(gh, tags="c-v1.0.0", versions="a-v1.0.1", files={"release/a/CHANGELOG.md": "x"} | SBOM)
         self.assertEqual(code, 0)
         self.assertEqual(calls[1], "api repos/o/r/git/refs -f ref=refs/tags/c-v1.0.0 -f sha=abc --jq .ref")
-        self.assertEqual(calls[5], "api repos/o/r/git/commits -f message=chore(release): a 1.0.1 |  | - a 1.0.1 -f tree=newtree -f parents[]=abc --jq .sha")
+        self.assertTrue(calls[2].startswith("release create c-v1.0.0 "), calls[2])
+        self.assertEqual(calls[6], "api repos/o/r/git/commits -f message=chore(release): a 1.0.1 |  | - a 1.0.1 -f tree=newtree -f parents[]=abc --jq .sha")
         # the branch exists, so it is moved and not created
-        self.assertEqual(calls[6], "api -X PATCH repos/o/r/git/refs/heads/chore/release -f sha=newcommit -F force=true --silent")
-        self.assertTrue(calls[8].startswith("api -X PATCH repos/o/r/pulls/7 -f title=chore(release): a 1.0.1 -f body="), calls[8])
-        self.assertEqual(calls[9:], ["api repos/o/r/pulls/7/requested_reviewers -f reviewers[]=neat-bot --silent", "pr merge 7 -R o/r --auto --squash"])
+        self.assertEqual(calls[7], "api -X PATCH repos/o/r/git/refs/heads/chore/release -f sha=newcommit -F force=true --silent")
+        self.assertTrue(calls[9].startswith("api -X PATCH repos/o/r/pulls/7 -f title=chore(release): a 1.0.1 -f body="), calls[9])
+        self.assertEqual(calls[10:], ["api repos/o/r/pulls/7/requested_reviewers -f reviewers[]=neat-bot --silent", "pr merge 7 -R o/r --auto --squash"])
 
     def test_a_run_of_an_older_commit_tags_and_leaves_the_pull_request(self):
         gh = "*/git/ref/heads/main*) echo def;;\n*/git/ref/tags/*) exit 1;;"
-        code, out, calls = self.tag(gh, tags="c-v1.0.0", versions="a-v1.0.1", files={"release/a/CHANGELOG.md": "x"})
+        code, out, calls = self.tag(gh, tags="c-v1.0.0", versions="a-v1.0.1", files={"release/a/CHANGELOG.md": "x"} | SBOM)
         self.assertEqual((code, out), (0, "main has moved, the run of the newer push proposes the versions\n"))
-        self.assertEqual([c.split()[1] for c in calls], ["repos/o/r/git/ref/tags/c-v1.0.0", "repos/o/r/git/refs", "repos/o/r/git/ref/heads/main"])
+        self.assertEqual([c.split()[1] for c in calls], ["repos/o/r/git/ref/tags/c-v1.0.0", "repos/o/r/git/refs", "create", "repos/o/r/git/ref/heads/main"])
 
     def test_unexpected_names_and_files_fail_before_anything_is_written(self):
         ok = {"release/a/CHANGELOG.md": "x"}
@@ -306,6 +310,8 @@ class Workflow(unittest.TestCase):
             ("a-v1.0.0", "a-v1.0.1-rc1", ok, "PUB-8: unexpected name a-v1.0.1-rc1"),
             ("a-v1.0.0", "a-v1.0.1", ok | {"release/tools/release.py": "x"}, "PUB-8: unexpected file tools/release.py"),
             ("a-v1.0.0", "a-v1.0.1", ok | {"release/a/tests/CHANGELOG.md": "x"}, "PUB-8: unexpected file a/tests/CHANGELOG.md"),
+            ("a-v1.0.0", "a-v1.0.1", ok, "PUB-8: unexpected SBOM"),
+            ("a-v1.0.0", "", {"sbom/sbom.cdx.json": '{"bomFormat": "SPDX"}'}, "PUB-8: unexpected SBOM"),
         )
         for tags, versions, files, message in cases:
             shutil.rmtree(self.tmp / "work", ignore_errors=True)
@@ -314,6 +320,16 @@ class Workflow(unittest.TestCase):
         (self.tmp / "work" / "release" / "a").mkdir(parents=True)
         (self.tmp / "work" / "release" / "a" / "CHANGELOG.md").symlink_to("/etc/hostname")
         self.assertEqual(self.tag("", "", "a-v1.0.1"), (1, "PUB-8: unexpected file a/CHANGELOG.md\n", []))
+        shutil.rmtree(self.tmp / "work")
+        (self.tmp / "work" / "sbom").mkdir(parents=True)
+        (self.tmp / "sbom.cdx.json").write_text(SBOM["sbom/sbom.cdx.json"])
+        (self.tmp / "work" / "sbom" / "sbom.cdx.json").symlink_to(self.tmp / "sbom.cdx.json")
+        self.assertEqual(self.tag("", "a-v1.0.0"), (1, "PUB-8: unexpected SBOM\n", []))
+
+    def test_the_tags_get_the_sbom_of_the_plan(self):
+        upload = next(s for s in self.jobs["plan"]["steps"] if s.get("with", {}).get("name") == "sbom")
+        download = next(s for s in self.jobs["tag"]["steps"] if s.get("with", {}).get("name") == "sbom")
+        self.assertEqual((upload["if"], download["if"], download["with"]["path"]), ("steps.plan.outputs.tags != ''", "needs.plan.outputs.tags != ''", "sbom"))
 
     def test_only_main_is_planned(self):
         self.assertEqual(self.jobs["plan"]["if"], "github.ref == 'refs/heads/main'")
@@ -329,7 +345,7 @@ class Workflow(unittest.TestCase):
 
     def test_the_tag_job_runs_no_code_of_this_repository(self):
         steps = self.jobs["tag"]["steps"]
-        self.assertEqual([s["uses"].split("@")[0] for s in steps if "uses" in s], ["actions/create-github-app-token", "actions/download-artifact"])
+        self.assertEqual([s["uses"].split("@")[0] for s in steps if "uses" in s], ["actions/create-github-app-token", "actions/download-artifact", "actions/download-artifact"])
         for step in steps:
             self.assertNotRegex(step.get("run", ""), r"tools/|\./|git |python")
 
