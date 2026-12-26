@@ -290,7 +290,7 @@ signatures with `freshclam`, or warns and scans with the shipped database.
   These are the unit tests (CHK-10), the tests of `tools/`, `ty` (CHK-18)
   and `tools/upstream.py`. CI and the documented commands use
   `uv run --locked`, which fails when the lock is stale. `tools/upstream.py`
-  runs with `--only-group upstream`, which installs PyYAML alone in the
+  runs with `--only-group upstream --no-default-groups`, which installs PyYAML alone in the
   interpreter that holds the App token (UPD-15). The lock holds
   development tools only; no generator ships it. `./check` installs the
   scanners from the registry's own lock (CHK-2), with `--no-config`, so
@@ -347,8 +347,23 @@ signatures with `freshclam`, or warns and scans with the shipped database.
   `.pre-commit-config.yaml` is pinned by commit SHA. The gate's scan of a
   generator tree (CHK-1) stays as it is.
 
-  - Test: workflow step "Secret scan"; manual: a commit that adds a private
-    key fails the hook and the step
+  - Test: workflow steps "Secret scan" and "Secret scan hook", which commits
+    a clean file and then a generated private key through the installed hook;
+    manual: a commit that adds a private key fails the "Secret scan" step
+  - Since: #303
+
+- CHK-23: The `check` workflow MUST validate `renovate.json` with
+  `renovate-config-validator --strict`, and MUST fail when Renovate extracts
+  no frozen `rev:` from `.pre-commit-config.yaml` or no registry commit
+  (CHK-21).
+
+  `tools/renovate-check` runs both in the Renovate image, pinned by digest,
+  with Renovate's `local` platform and `--dry-run=extract`. It needs no token
+  and looks up no new versions, so it does not show that an update would be
+  proposed. Renovate is AGPL-3.0 and runs unmodified in CI only
+  ([third-party.md](third-party.md)).
+
+  - Test: workflow step "Renovate config"
   - Since: #303
 
 - CHK-21: On a pull request or a push, the `check` workflow MUST run
@@ -418,5 +433,6 @@ None.
 | Unit tests | `.github/workflows/check.yml`, step for CHK-10 |
 | Locked environment | `pyproject.toml` (group `dev`), `uv.lock`, `.python-version` (CHK-17) |
 | Type check | `ty.toml`, `ty` from the lock (CHK-18) |
-| Secret scan | gitleaks release in `.github/workflows/check.yml`, hook in `.pre-commit-config.yaml` (CHK-20) |
+| Secret scan | gitleaks release in `.github/workflows/check.yml`, hook in `.pre-commit-config.yaml`, `pre-commit` from the lock (CHK-20) |
+| Renovate check | `tools/renovate-check` in `ghcr.io/renovatebot/renovate`, digest in `check.yml` (CHK-23) |
 | SBOM | artifact `sbom` with `sbom.cdx.json`, CycloneDX 1.5 from `uv export` (CHK-22) |
