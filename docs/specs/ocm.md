@@ -256,7 +256,7 @@ rules, and reading images from anything other than YAML.
 | Item | Value |
 |---|---|
 | Code | `ocm/__init__.py` (Kapitan entry), `ocm/constructor.py` (no Kapitan import) |
-| Unit tests | `ocm/tests/test_constructor.py`, run with `cd ocm && PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with jsonschema --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider tests` |
+| Unit tests | `ocm/tests/test_constructor.py`, run with `cd ocm && PYTHONDONTWRITEBYTECODE=1 uv run --locked python3 -m pytest -q -p no:cacheprovider tests` |
 | OCM schema | `ocm/tests/constructor.schema.json`, `open-component-model/open-component-model` v0.21.0 (`b51f193`), `bindings/go/constructor/spec/v1/resources/schema-2020-12.json` |
 | Fixture | `ocm/tests/fixtures`, targets `minimal` and `complete`, manifests in `manifests/` |
 | Input | `input_params.components`, `input_params.file`, compile entry `output_path: .` and `output_type: plain` |

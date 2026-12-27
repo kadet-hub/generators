@@ -1,8 +1,8 @@
 """Unit test of the opentelemetry-operator flat keys (README, Inventory Contract).
 
-Run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest
---with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider
---import-mode=importlib opentelemetry-operator/tests` (bytecode in the tree fails SEC-5).
+Run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run --locked python3 -m pytest -q
+-p no:cacheprovider --import-mode=importlib opentelemetry-operator/tests` (bytecode in the tree
+fails SEC-5).
 The directory name is no identifier and the gate rejects dynamic imports, so the test reads the
 flat keys from the source; the fixture target `complete` renders them through the gate.
 """

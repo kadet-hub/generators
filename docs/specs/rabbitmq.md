@@ -117,5 +117,5 @@ import policy allows.
 |---|---|
 | Resource names | `rabbitmq/__init__.py` (`generate_rabbitmq_obj`, `generate_rabbitmq_resources`, `main`) |
 | Secret and ConfigMap values | `rabbitmq/__init__.py` (`SharedConfig`) |
-| Unit tests | `rabbitmq/tests/test_names.py` and `rabbitmq/tests/test_data.py` with `conftest.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider rabbitmq/tests` (bytecode in the tree fails SEC-5) |
+| Unit tests | `rabbitmq/tests/test_names.py` and `rabbitmq/tests/test_data.py` with `conftest.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run --locked python3 -m pytest -q -p no:cacheprovider rabbitmq/tests` (bytecode in the tree fails SEC-5) |
 | Fixture | `rabbitmq/tests/fixtures`, targets `minimal` and `complete` |

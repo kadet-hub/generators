@@ -52,5 +52,5 @@ None.
 | Item | Value |
 |---|---|
 | Matchers | `grafana/__init__.py` (`GrafanaNotificationPolicyRoute._convert_matcher`, `MATCHER_TYPE_MAP`) |
-| Unit tests | `grafana/tests/test_matchers.py` with `conftest.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider grafana/tests` |
+| Unit tests | `grafana/tests/test_matchers.py` with `conftest.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run --locked python3 -m pytest -q -p no:cacheprovider grafana/tests` |
 | Fixture | `grafana/tests/fixtures`, targets `minimal` and `complete` |

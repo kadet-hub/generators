@@ -1,0 +1,8 @@
+#!/bin/sh
+# CHK-23: runs inside the Renovate image
+set -eu
+renovate-config-validator --strict
+LOG_LEVEL=debug RENOVATE_CONFIG_FILE=renovate.json renovate --platform=local --dry-run=extract >/tmp/extract.log
+# fail when a dependency is no longer extracted, and print it
+grep -E -B5 -A3 '"replaceString": "[0-9a-f]{40} # frozen: v' /tmp/extract.log
+grep -E -B5 -A3 '"replaceString": "# renovate: datasource=git-refs' /tmp/extract.log

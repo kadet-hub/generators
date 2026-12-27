@@ -91,5 +91,5 @@ chart under `spec.chart` or `spec.chartRef`.
 | Item | Value |
 |---|---|
 | Defaults | `flux/__init__.py` (`SECTIONS`, `_resource`) |
-| Unit tests | `flux/tests/test_defaults.py` with `conftest.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider flux/tests` (bytecode in the tree fails SEC-5) |
+| Unit tests | `flux/tests/test_defaults.py` with `conftest.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run --locked python3 -m pytest -q -p no:cacheprovider flux/tests` (bytecode in the tree fails SEC-5) |
 | Fixture | `flux/tests/fixtures`, targets `minimal` and `complete` |

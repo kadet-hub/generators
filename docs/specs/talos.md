@@ -268,5 +268,5 @@ endpoint moves, but leave the cluster on the old URL for good.
 | Item | Value |
 |---|---|
 | Code | `talos/multidoc.py` (`_component_images`, called from `split`; `IMAGES`; `append_documents`; `_cluster_docs` writes `KubeServiceAccountConfig`; `_disk_match`; `_pem`), `talos/__init__.py` (`DEFAULT_INSTALLER_IMAGE`; `main` takes `documents` out of the merged node config and calls `append_documents`; `_deep_merge`; `TalosNodeConfig` checks `machine.type`) |
-| Unit tests | `talos/tests/test_multidoc.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider talos/tests` |
+| Unit tests | `talos/tests/test_multidoc.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run --locked python3 -m pytest -q -p no:cacheprovider talos/tests` |
 | Upstream repositories | `ghcr.io/siderolabs/kubelet`, `registry.k8s.io/kube-apiserver`, `registry.k8s.io/kube-controller-manager`, `registry.k8s.io/kube-scheduler`, `registry.k8s.io/kube-proxy` |

@@ -95,6 +95,34 @@ in `check/release.py` of recipes#278. These alternatives were not taken:
     release's `index.json` and fails after a byte of it is changed
   - Since: #274
 
+## Why the status fails after tagging
+
+On 2026-12-26 the index, verified as in PUB-3, lacked the newest
+version of 24 of the 38 generators. The oldest, 20 of them, have been on
+`main` since 2026-12-13. Their tags exist on `origin`. The cause lies in
+kadet-hub/registry, not in the `release` workflow here:
+
+- The registry's `renovate.json` runs Renovate only on Mondays from 00:00
+  to 05:59 Europe/Berlin (`"schedule": ["* 0-5 * * 1"]`), with
+  `minimumReleaseAge: "3 days"`. A tag waits up to a week before its pin
+  is proposed.
+- Entry bumps never merge on their own (`automerge: false` for
+  `generators/*.yaml`, registry DEC-3). A maintainer approves each one.
+- Its Dependency Dashboard (registry issue 37) lists the bumps of the
+  older versions under "Awaiting Schedule" and those of certmanager,
+  kyverno, docker and linkerd under "Pending Status Checks", so Renovate
+  sees the tags. `generators/calico.yaml` still pins `calico-v1.1.4`.
+- Only one entry bump was ever opened: registry #743 (linkerd), opened on
+  2026-11-30 and merged 12 days later. In the window of 2026-12-21 Renovate
+  opened two pull requests, none for an entry. Why it opened no entry bump
+  then is not established.
+
+PUB-2's 24 hours therefore fail nearly every release, and the failure is
+correct: consumers do not get the version. A fix needs a change in
+kadet-hub/registry, such as a daily schedule for `generators/*.yaml` or a
+different approval rule. This repository has no credential for that and
+gets none, so the diagnosis stays here until the registry decides.
+
 ## Versions
 
 - PUB-6: For every generator that changed on `main` after its newest

@@ -69,5 +69,5 @@ None.
 |---|---|
 | Entry metadata | `certmanager/k8s.py` (`Base.body`, CM-1), `certmanager/__init__.py` (`main`, `ca_issuers`, CM-2) |
 | Resource names | `certmanager/__init__.py` (`_new_output`, CM-3) |
-| Unit tests | `certmanager/tests/test_metadata.py` and `certmanager/tests/test_names.py` with `conftest.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run -p 3.12 --with pytest --with 'kapitan==0.36.3' --with 'omegaconf==2.4.0.dev4' python3 -m pytest -q -p no:cacheprovider certmanager/tests` (bytecode in the tree fails SEC-5) |
+| Unit tests | `certmanager/tests/test_metadata.py` and `certmanager/tests/test_names.py` with `conftest.py`, run from the repository root with `PYTHONDONTWRITEBYTECODE=1 uv run --locked python3 -m pytest -q -p no:cacheprovider certmanager/tests` (bytecode in the tree fails SEC-5) |
 | Fixture | `certmanager/tests/fixtures`, targets `minimal` and `complete` |
