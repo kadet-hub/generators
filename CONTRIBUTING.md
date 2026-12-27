@@ -76,6 +76,7 @@ runs only in the gate ([docs/specs/check.md](docs/specs/check.md)).
 
 The `check` workflow runs the unit tests of every generator a pull request
 changes, before `./check` (CHK-10 in [docs/specs/check.md](docs/specs/check.md)).
+A change to `pyproject.toml`, `uv.lock` or `.python-version` runs every suite.
 To run them yourself for the generator you change, from the repository root:
 
 ```sh
@@ -87,8 +88,8 @@ The tests of `ocm` and `mutate` run from their own directory, and those of
 generators with a hyphen in their name need `--import-mode=importlib`, as
 their spec or test file says.
 
-A change to `tools/`, `.github/`, the lock, a schema or a generator's
-`k8s.py` also runs the tests of `tools/`, as CI does:
+A change to `tools/`, `.github/`, `pyproject.toml`, `uv.lock`, a schema or
+a generator's `k8s.py` also runs the tests of `tools/`, as CI does:
 
 ```sh
 uv run --locked python3 -m unittest discover -s tools
