@@ -76,7 +76,8 @@ runs only in the gate ([docs/specs/check.md](docs/specs/check.md)).
 
 The `check` workflow runs the unit tests of every generator a pull request
 changes, before `./check` (CHK-10 in [docs/specs/check.md](docs/specs/check.md)).
-A change to `pyproject.toml`, `uv.lock` or `.python-version` runs every suite.
+A change to `check`, `conftest.py`, `.github/workflows/check.yml`,
+`pyproject.toml`, `uv.lock` or `.python-version` runs every suite.
 To run them yourself for the generator you change, from the repository root:
 
 ```sh
