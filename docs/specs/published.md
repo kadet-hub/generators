@@ -14,7 +14,7 @@ the 38 generators was not published, 8 days after the tags were pushed.
 
 The commit status `published` on `main` now shows it. A job that waits for
 the release was rejected: two measured releases took 18 and 49 minutes after
-the pin was merged, and the approval before that can take days. A scheduled
+the pin was merged, and the approval before that could take days. A scheduled
 run asks again every hour instead.
 
 Pushing the tag took an admin, and on 2026-12-24 11 of the 23 unpublished
@@ -97,31 +97,24 @@ in `check/release.py` of recipes#278. These alternatives were not taken:
 
 ## Why the status fails after tagging
 
-On 2026-12-26 the index, verified as in PUB-3, lacked the newest
-version of 24 of the 38 generators. The oldest, 20 of them, have been on
-`main` since 2026-12-13. Their tags exist on `origin`. The cause lies in
-kadet-hub/registry, not in the `release` workflow here:
+The `release` workflow here only pushes the tag. The version is published
+when kadet-hub/registry pins the tag, builds the release and indexes it. On
+2026-12-28 the index, verified as in PUB-3, lacked the newest version of 24
+of the 38 generators, the oldest on `main` since 2026-12-13. The registry's
+entries still pinned older tags.
 
-- The registry's `renovate.json` runs Renovate only on Mondays from 00:00
-  to 05:59 Europe/Berlin (`"schedule": ["* 0-5 * * 1"]`), with
-  `minimumReleaseAge: "3 days"`. A tag waits up to a week before its pin
-  is proposed.
-- Entry bumps never merge on their own (`automerge: false` for
-  `generators/*.yaml`, registry DEC-3). A maintainer approves each one.
-- Its Dependency Dashboard (registry issue 37) lists the bumps of the
-  older versions under "Awaiting Schedule" and those of certmanager,
-  kyverno, docker and linkerd under "Pending Status Checks", so Renovate
-  sees the tags. `generators/calico.yaml` still pins `calico-v1.1.4`.
-- Only one entry bump was ever opened: registry #743 (linkerd), opened on
-  2026-11-30 and merged 12 days later. In the window of 2026-12-21 Renovate
-  opened two pull requests, none for an entry. Why it opened no entry bump
-  then is not established.
+The registry's Renovate proposed entry bumps only on Mondays, for tags at
+least three days old, and a maintainer approved each one.
+kadet-hub/registry#851, merged on 2026-12-28, lets it propose bumps from
+this repository at any time and merge them itself once the checks pass
+(registry REV-5). It opened the first two within two minutes of that merge,
+registry#853 (calico) and registry#854 (cilium).
 
-PUB-2's 24 hours therefore fail nearly every release, and the failure is
-correct: consumers do not get the version. A fix needs a change in
-kadet-hub/registry, such as a daily schedule for `generators/*.yaml` or a
-different approval rule. This repository has no credential for that and
-gets none, so the diagnosis stays here until the registry decides.
+The backlog does not clear at once. The registry's Dependency Dashboard
+(issue 37) lists the other bumps as rate-limited, and Renovate brings each
+pull request up to date with `main` before it merges it. How long the
+backlog takes is not measured. Until the last of these versions is
+published, PUB-2 fails the run, and the failure is correct.
 
 ## Versions
 
